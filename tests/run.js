@@ -43,6 +43,13 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   await pg.evaluate(() => localStorage.setItem("__nextuser", JSON.stringify({ uid: "u1", name: "測試弟弟" })));
   await pg.click(".loginBtn >> nth=0"); await wait(500);
   ok(await pg.isVisible("#wizard"), "wizard after first sign-in");
+  await pg.click("#acctBtn"); await wait(300);
+  ok(await pg.isVisible("#who") && await pg.isHidden("#wizard"), "account button works even before setup is finished");
+  ok(await pg.isVisible("#whoSwitch"), "picker offers switching to another Google account");
+  await pg.click("#whoBtns .tile >> nth=0"); await wait(300);
+  ok(await pg.isVisible("#wizard"), "picking yourself goes back to setup");
+  ok((await pg.isVisible("#fsheet")) && (await pg.innerText("#fsheet")).includes("要幫你的帳設密碼嗎"), "new account is asked once whether to set a password");
+  await pg.click("#fsCancel"); await wait(200);
   await pg.fill("#wzBody input", "14000"); await pg.click("#wizard button:has-text('下一題')");
   await wait(100); await pg.click("#wizard button:has-text('下一題')"); await wait(100);
   await pg.click("#wizard button:has-text('下一題')"); await wait(100);
@@ -52,8 +59,7 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   await pg.click("#wizard button:has-text('完成')"); await wait(400);
   ok(await pg.isVisible("#voice"), "home with 記一筆 after wizard");
   await wait(400);
-  ok((await pg.isVisible("#fsheet")) && (await pg.innerText("#fsheet")).includes("要幫你的帳設密碼嗎"), "new account is asked once whether to set a password");
-  await pg.click("#fsCancel"); await wait(200);
+  ok(!(await pg.isVisible("#fsheet")), "password offer is not repeated");
 
   // 3. rule-based parsing
   await pg.fill("#vtext", "午餐一百二十元 備註好吃，捷運 30"); await pg.click("#parse"); await wait(150);
@@ -61,12 +67,23 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   ok(pv.length === 2 && pv[0].includes("|120|") && pv[1].includes("|30|"), "parses 中文數字 and two items: " + JSON.stringify(pv));
   await pg.click("#confirm"); await wait(300);
   ok((await pg.innerText("#vmsg")).includes("已記帳"), "confirm writes entries");
+  ok(JSON.stringify(await pg.evaluate(() => localParse("活大素食 62 晚餐").map(x => [x.note, x.amount, x.remark]))) === JSON.stringify([["活大素食", 62, "晚餐"]]), "text after the amount becomes 備註");
 
   // 3b. 記事本：頁面、行程、總日曆、提醒、行事曆檔、筆記
+  await pg.evaluate(() => { localStorage.setItem("fl_fold_remind", "1"); localStorage.setItem("fl_fold_month", "1"); });
   await tab("#tabNote"); await wait(200);
   ok(await pg.isVisible("#nlView") && await pg.isVisible("#ncGrid") && await pg.isVisible("#nTabCal"), "notebook tab shows the overall calendar and page buttons");
+  await pg.click("#nRemind > :first-child"); await wait(150);
+  ok(await pg.isHidden("#nRemind .fbody"), "今明後天 folds when you tap its title");
+  await pg.click("#nRemind > :first-child"); await wait(150);
   ok(await pg.isHidden("#appTitle"), "app title hidden outside the home page");
-  await pg.click("#npAdd"); await pg.fill("#fs_t", "期中考"); await pg.click("#fsSave"); await wait(400);
+  ok(await pg.isHidden("#nTabsMore"), "other pages fold under 其他");
+  await pg.evaluate(() => { document.body.style.minHeight = "4000px"; window.scrollTo(0, 120); }); await wait(100);
+  const yb = await pg.evaluate(() => document.getElementById("nTabs").getBoundingClientRect().top);
+  await pg.evaluate(() => document.querySelector("#nTabs .ntab:nth-child(2)").click()); await wait(300);
+  ok(Math.abs(await pg.evaluate(() => document.getElementById("nTabs").getBoundingClientRect().top) - yb) < 2, "switching pages keeps the screen where it was");
+  await pg.evaluate(() => { document.getElementById("nTabCal").click(); document.body.style.minHeight = ""; window.scrollTo(0, 0); }); await wait(300);
+  if (await pg.isHidden("#npAdd")) await pg.click("#nTabMore"); await pg.click("#npAdd"); await pg.fill("#fs_t", "期中考"); await pg.click("#fsSave"); await wait(400);
   ok(await pg.isVisible("#npView") && (await pg.innerText("#nHead")) === "期中考", "new page opens");
   const tmr = await pg.evaluate(() => new Date(Date.now() + 8 * 3600e3 + 864e5).toISOString().slice(0, 10));
   await pg.click("#npItemAdd"); await pg.fill("#fs_d", tmr); await pg.fill("#fs_ti", "普化期中考"); await pg.fill("#fs_no", "第 1-5 章");
@@ -77,14 +94,23 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   await pg.click("#npItemAdd"); await pg.fill("#fs_d", tmr); await pg.fill("#fs_ti", "第三次作業");
   ok((await pg.inputValue("#fs_st")) === "1", "作業 is starred automatically"); await pg.click("#fsSave"); await wait(400);
   ok((await pg.$$eval("#npItems .ntbl tbody tr", r => r.length)) >= 1, "page shows a table by default");
+  await pg.click("#npItemAdd"); await pg.fill("#fs_d", tmr); await pg.fill("#fs_ti", "小組討論"); await pg.fill("#fs_sec", "小組討論"); await pg.click("#fsSave"); await wait(400);
+  ok(JSON.stringify(await pg.$$eval("#npItems .nsec", s => s.map(x => x.textContent))) === JSON.stringify(["課程", "小組討論"]) && (await pg.$$eval("#npItems .ntbl", t => t.length)) === 2, "a page can be split into sections, each with its own table");
+  await pg.check("#npStarOnly"); await wait(300);
+  ok(!(await pg.innerText("#npItems")).includes("還書") && (await pg.innerText("#npItems")).includes("普化期中考"), "只看 ★ hides items that are not on the calendar");
+  await pg.uncheck("#npStarOnly"); await wait(200);
   await pg.check("#npPastLast"); await wait(300);
   ok(await pg.evaluate(() => { const rs = [...document.querySelectorAll("#npItems .ntbl tbody tr")]; const i = rs.findIndex(r => r.classList.contains("sep")); return i < 0 || rs.slice(0, i).every(r => !r.classList.contains("past")); }), "過去的放最後 moves past weeks to the end");
   await pg.uncheck("#npPastLast"); await wait(200);
+  await pg.click("#npTools"); await wait(100);
   await pg.click("#npStarNone"); await pg.click("#npStarNone"); await wait(400);
   ok((await pg.$$eval("#npItems .nl.star", r => r.length)) === 0, "☆ 全部清除 removes every star on the page");
   await pg.click("#npStarAll"); await pg.click("#npStarAll"); await wait(400);
   ok((await pg.$$eval("#npItems .nl:not(.star)", r => r.length)) === 0, "★ 全部標上 stars every item");
   await pg.locator("#npItems .nl", { hasText: "還書" }).locator(".nstar").click(); await wait(400);
+  await pg.locator("#npItems .nl", { hasText: "還書" }).locator(".ntd").click(); await wait(400);
+  ok(await pg.evaluate(() => notes.some(p => (p.items || []).some(i => i.title === "還書" && i.todo))), "table row can be put into 待辦 directly");
+  await pg.locator("#npItems .nl", { hasText: "還書" }).locator(".ntd").click(); await wait(400);
   const rowStar = pg.locator("#npItems .nl", { hasText: "第三次作業" }).locator(".nstar");
   await rowStar.click(); await wait(400);
   ok((await rowStar.getAttribute("aria-pressed")) === "false", "row ★ button turns the star off directly");
@@ -109,8 +135,9 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   await pg.uncheck("#nSoon"); await wait(300);
   ok((await pg.innerText("#nRemind")).includes("普化期中考"), "explicit 通知 still shows with the 3-day reminder off");
   await pg.check("#nSoon"); await wait(200);
-  ok((await pg.$$eval("#nTabs .ntab", b => b.map(x => x.textContent))).includes("期中考"), "page has its own button");
-  ok((await pg.$$eval("#nTabs .ntab", b => b.map(x => x.textContent)))[1] === "待辦", "everyone gets a 待辦 page, first after 總日曆");
+  ok((await pg.$$eval("#nTabsMore .ntab", b => b.map(x => x.textContent))).includes("期中考"), "page has its own button under 其他");
+  ok((await pg.$$eval("#nTabs .ntab", b => b.map(x => x.textContent))).length === 3, "top row is just 總日曆 / 待辦 / 其他");
+  ok((await pg.$$eval("#nTabs .ntab", b => b.map(x => x.textContent)))[1] === "✅ 待辦", "everyone gets a 待辦 page, first after 總日曆");
   ok(await pg.evaluate(() => { const r = document.getElementById("nRemind"), c = document.querySelector(".ncal"); return !!(c.compareDocumentPosition(r) & Node.DOCUMENT_POSITION_FOLLOWING); }), "今明後天 sits under the calendar");
   const toTodo = async () => { await pg.click("#nTabs .ntab:has-text('待辦')"); await wait(300); };
   await toTodo();
@@ -139,9 +166,9 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   ok((await pg.locator("#nMemoSum .msr", { hasText: "看牙齒" }).locator(".ntodo").innerText()) === "已在待辦", "to-do items stay in 未來一個月, ticked");
   await toTodo();
   ok((await pg.innerText("#nTodoList")).includes("看牙齒"), "checking a memo line puts it into 待辦");
-  await pg.click("#npAdd"); await pg.fill("#fs_t", "行事曆"); await pg.click("#fsSave"); await wait(500);
+  if (await pg.isHidden("#npAdd")) await pg.click("#nTabMore"); await pg.click("#npAdd"); await pg.fill("#fs_t", "行事曆"); await pg.click("#fsSave"); await wait(500);
   await pg.click("#npEdit"); await pg.selectOption("#fs_pos", "0"); await pg.click("#fsSave"); await wait(600);
-  ok((await pg.$$eval("#nTabs .ntab", b => b.map(x => x.textContent)))[1] === "行事曆", "page can be moved to the front");
+  ok((await pg.$$eval("#nTabsMore .ntab", b => b.map(x => x.textContent)))[0] === "行事曆", "page can be moved to the front");
   await pg.click("#npEdit"); await pg.selectOption("#fs_kind", "todo"); await pg.click("#fsSave"); await wait(500);
   ok(await pg.isHidden("#npSched") && await pg.isVisible("#npView #nTodo") && (await pg.innerText("#nTodoList")).includes("領貨"), "a page can show the to-do list instead of a schedule");
   await pg.click("#nTabCal"); await wait(300);
@@ -151,12 +178,31 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   await tab("#tabCal"); await wait(300);
   ok((await pg.$$eval("#calGrid .l.plan", ls => ls.length)) === 0, "birthday calendar does not show notebook items");
   ok((await pg.innerText("#vCal .vhd h2")) === "朋友和家人生日", "birthday page has its heading");
-  ok(JSON.stringify(await pg.$$eval("#tabbar .tab span", s => s.map(x => x.textContent))) === JSON.stringify(["記帳", "記事本", "生日", "設定"]), "tab order 記帳・記事本・生日・設定");
+  ok(JSON.stringify(await pg.$$eval("#tabbar .tab span", s => s.map(x => x.textContent))) === JSON.stringify(["記帳", "記事本", "生日", "AI 輸入", "設定"]), "tab order 記帳・記事本・生日・AI 輸入・設定");
   await tab("#tabRec"); await wait(300);
   ok(await pg.isHidden("#homeRemind"), "home page no longer shows the 3-day reminder");
   ok(await pg.isVisible("#appTitle"), "app title shows on the home page");
   ok((await pg.innerText("#tabCal")).trim() === "生日", "second tab is named 生日");
   await shot("03b-notes");
+
+  // 3d. AI 幫你輸入：貼上 AI 回的 JSON，一鍵加入
+  await tab("#tabAi"); await wait(300);
+  ok(await pg.isVisible("#aiCopy") && await pg.isHidden("#aiApps"), "AI tab starts with the copy button only");
+  await pg.click("#aiCopy"); await wait(200);
+  ok(await pg.isVisible("#aiApps") && (await pg.$$eval("#aiApps button", b => b.map(x => x.textContent))).join() === "ChatGPT,Claude,Gemini", "after copying, the three AIs appear");
+  ok((await pg.evaluate(() => aiPrompt())).includes("family-ledger-ai") && (await pg.evaluate(() => aiPrompt())).includes("期中考"), "prompt includes the format and my pages");
+  const aiJson = '好的，整理如下：\n```json\n' + JSON.stringify({ app: "family-ledger-ai", v: 1, actions: [
+    { do: "addExpense", date: "2026-11-02", category: "餐飲", amount: 88, note: "AI午餐", remark: "" },
+    { do: "addIncome", date: "2026-11-02", amount: 300, note: "AI打工" },
+    { do: "addPage", title: "AI課表", short: "AI", text: "週一上課", items: [{ date: "2026-11-16", time: "10:20", title: "期中考", note: "第 11 週", star: true }, { date: "2026-11-09", time: "", title: "上課", note: "", star: false }] },
+    { do: "addTodo", title: "AI買文具", date: "", cat: "雜事", note: "" },
+    { do: "addBirthday", name: "AI同學", group: "同學", solar: [12, 1], lunar: null, year: 0 },
+    { do: "deleteAll" }] }) + '\n```';
+  await pg.fill("#aiIn", aiJson); await pg.click("#aiRead"); await wait(300);
+  ok((await pg.innerText("#aiPlan")).includes("要加入 5 筆") && (await pg.innerText("#aiPlan")).includes("看不懂"), "AI reply is previewed; unknown actions are skipped");
+  await pg.click("#aiPlan button:has-text('全部加入')"); await wait(1200);
+  ok((await pg.innerText("#aiMsg2")).includes("加入完成") && await pg.evaluate(() => Object.values(__store).some(v => v && v.note === "AI午餐" && v.amount === 88) && Object.values(__store).some(v => v && v.title === "AI課表" && v.items && v.items.length === 2) && notes.some(p => p.kind === "todo" && p.items.some(i => i.title === "AI買文具")) && bdays.some(b => b.name === "AI同學")), "AI data is added to the ledger, notebook, to-dos and birthdays");
+  await shot("06-ai");
 
   // 3c0. 每日一句先顯示選擇卡
   await tab("#tabRec"); await wait(300);
@@ -270,6 +316,21 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   await pg.click("#wizard button:has-text('先不用')"); await pg.click("#wizard button:has-text('完成')"); await wait(300); await noPin();
   await pg.evaluate(() => firebase.auth().signOut()); await wait(200);
   await loginAs("u1", "測試弟弟");
+  // 7b2. 音樂：古典樂
+  await pg.evaluate(() => window.scrollTo(0, 0)); await pg.click("#musicBtn"); await wait(150);
+  await pg.click("#mGenre button[data-g='classic']"); await wait(100);
+  ok((await pg.innerText("#mQ")).includes("古典樂"), "music pop-up offers 古典樂");
+  ok(await pg.evaluate(() => CLASSICS.length >= 10 && FOLK.length >= 4 && [...CLASSICS, ...FOLK].every(c => { const s = c.build(); return s.ev.length > 50 && s.ev.every(e => e.m > 20 && e.m < 100 && e.t >= 0 && e.d > 0); })), "every classical piece builds valid notes");
+  const e0 = errs.length; await pg.click("#mYes"); await wait(700); await pg.click("#mNext"); await wait(500);
+  ok(errs.length === e0 && (await pg.innerText("#mQ")).includes("CLASSICS" ? "《" : ""), "classical music plays and skips without errors");
+  const nm1 = await pg.innerText("#mQ"); await pg.click("#mPrev"); await wait(300);
+  ok((await pg.innerText("#mQ")) !== nm1 && (await pg.innerText("#mQ")).includes("巴哈"), "上一首 goes back a song");
+  const e1 = errs.length; await pg.click("#mGenre button[data-g='folk']"); await wait(600);
+  ok(errs.length === e1 && (await pg.innerText("#mQ")).includes("綠袖子"), "民謠 plays too");
+  await pg.click("#mClose"); await wait(100);
+  await tab("#tabSet"); await wait(300); await pg.click("#setMenu .mi:has-text('使用說明與示範')"); await wait(300);
+  ok(await pg.isVisible("#guideVid") && (await pg.$$("[data-sub='guide'] details")).length >= 10, "設定 has 使用說明與示範 with the video and a guide");
+  await pg.click("#setBack"); await wait(200); await tab("#tabRec"); await wait(200);
   // 7c. 一鍵邀請全家：一個連結，加入時選「我是哪一位」
   await pg.click("#acctBtn"); await wait(300);
   await pg.click("#whoBtns .tile:has-text('新增')"); await pg.fill("#fs_n", "爸爸"); await pg.click("#fsSave"); await wait(600);

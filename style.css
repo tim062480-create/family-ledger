@@ -529,3 +529,46 @@ body.signedout #tabbar{display:none!important}
 .jt .nm{font-size:13px}
 .jt.on .av{border-color:var(--accent)}
 #who .whoLock{display:block;margin:14px auto 0;font-size:12.5px;color:var(--muted)}
+
+.aiapps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.aia{padding:10px 8px;font-weight:700}
+.aiex{margin:6px 0 0;padding-left:20px;font-size:13.5px;line-height:1.8;color:var(--ink)}
+#aiIn,#aiPromptBox{width:100%;min-height:120px;font-size:13px;font-family:ui-monospace,Menlo,monospace}
+#aiPlan h3{margin:14px 0 2px;font-size:16px}
+.aip{display:flex;gap:10px;align-items:flex-start;padding:8px 2px;border-bottom:1px solid var(--line);font-size:14px;cursor:pointer}
+.aip input{width:19px;height:19px;margin:2px 0 0;flex:none;accent-color:var(--accent)}
+.aip .t small{display:block;color:var(--warn);font-size:12px}
+.aip.bad{opacity:.55}
+.tab{padding:4px 6px}
+.aicopy{display:block;width:100%;padding:12px;font-weight:700;margin-bottom:10px}
+.aiapps{grid-template-columns:repeat(3,minmax(0,1fr))}
+.aitip{background:color-mix(in srgb,var(--accent) 9%,var(--card))}
+.aitip h2{font-size:15.5px}
+
+.fold>:first-child{cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.fold>:first-child h2,.fold>h2:first-child{margin:0}
+.fold.open>:first-child{margin-bottom:8px}
+.farr{font-size:12.5px;color:var(--accent);font-weight:600;white-space:nowrap;margin-left:auto}
+.nsec{margin:16px 0 6px;font-size:15px;font-weight:800;color:var(--accent);border-left:4px solid var(--accent);padding-left:8px}
+.nsec:first-child{margin-top:4px}
+.npl2{margin-left:10px}
+.nbulk{flex-wrap:wrap;row-gap:6px}
+
+.ntools{margin:-2px 0 8px}
+.ntd{flex:none;font-size:11px;padding:2px 7px;border-radius:999px;background:none;border:1px solid var(--line);color:var(--muted);margin-right:2px;white-space:nowrap}
+.ntd.on{border-color:var(--good);color:var(--good);background:color-mix(in srgb,var(--good) 12%,transparent);font-weight:700}
+
+.ntabs.nmore{margin-top:-4px;padding:8px 10px 10px;background:color-mix(in srgb,var(--card) 70%,transparent);border:1px dashed var(--line);border-radius:14px}
+.nmore .ntab{padding:6px 12px;font-size:13px}
+#nTabs{padding-bottom:8px}
+.aihint{font-size:13px;font-weight:400;color:var(--muted);margin-left:6px;vertical-align:middle}
+
+.guide details{border-top:1px solid var(--line);padding:10px 0}
+.guide details:first-of-type{border-top:0}
+.guide summary{cursor:pointer;font-weight:700;font-size:16px;list-style:none}
+.guide summary::-webkit-details-marker{display:none}
+.guide summary::after{content:"▾";float:right;color:var(--muted)}
+.guide details[open] summary::after{content:"▴"}
+.guide p{margin:8px 0 0;color:var(--muted);line-height:1.7;font-size:15px}
+
+#who .whoSw{display:block;margin:12px auto 0;font-size:14px}

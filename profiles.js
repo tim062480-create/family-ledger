@@ -19,8 +19,8 @@ function devProfiles(){try{const v=JSON.parse(localStorage.getItem(DEV_KEY)||"[]
 function saveDevProfiles(list){try{localStorage.setItem(DEV_KEY,JSON.stringify(list.slice(0,6)))}catch(e){}}
 function rememberMe(){if(!myId)return;const l=devProfiles().filter(x=>x.uid!==myId);l.unshift({uid:myId,name:myName(),avatar:(profile&&profile.avatar)||"",avc:profile&&profile.avc,email:(me&&me.email)||""});saveDevProfiles(l)}
 const picked=()=>{try{return sessionStorage.getItem("fl_picked")===myId}catch(e){return true}};
-function setPicked(v){try{if(v)sessionStorage.setItem("fl_picked",myId);else sessionStorage.removeItem("fl_picked")}catch(e){}}
-const needWho=()=>!!(me&&curKey&&loaded&&settings&&!picked()&&!joinInfo);
+function setPicked(v){if(v)whoAsk=false;try{if(v)sessionStorage.setItem("fl_picked",myId);else sessionStorage.removeItem("fl_picked")}catch(e){}}
+const needWho=()=>!!(me&&curKey&&loaded&&(settings||whoAsk)&&!picked()&&!joinInfo);let whoAsk=false;
 
 // 每次打開網站（這個分頁第一次）先選人；signedOut：這台裝置記得的人
 function renderWho(mode){
@@ -52,6 +52,7 @@ function renderWho(mode){
   const pend=(household&&household.pending)||[];
   if(!whoEdit&&pend.length){const b=mkEl("button","whoAll","📨 一鍵邀請");b.type="button";b.onclick=inviteAll;c.appendChild(b)}
   if(!locked&&!whoEdit){const h=mkEl("button","ghost sm whoLock","不用再新增了");h.type="button";h.onclick=lockWho;c.appendChild(h)}
+  if(!whoEdit){const sw=mkEl("button","ghost sm whoSw","🔄 換別的 Google 帳號");sw.type="button";sw.id="whoSwitch";sw.onclick=()=>{try{sessionStorage.removeItem("fl_picked")}catch(e){}login()};c.appendChild(sw)}
 }
 // 一個連結邀請全家：傳到 LINE 群組，每個人點開後選「我是哪一位」
 const lineShareUrl=text=>"https://line.me/R/share?text="+encodeURIComponent(text);

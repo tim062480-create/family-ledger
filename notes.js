@@ -68,6 +68,20 @@ function ensureTodoPage(){
   const first=notes.length?Math.min(...notes.map(x=>x.order||0)):Date.now();
   notesRef.add({title:"待辦",kind:"todo",text:"",items:[],ts:Date.now(),order:first-1000}).catch(()=>{}).finally(()=>{setTimeout(()=>{todoMaking=false},3000)});
 }
+// 可以收起來的卡片：預設收起，只留標題；點標題打開（記在這台裝置）
+const foldOpen=k=>{try{return localStorage.getItem("fl_fold_"+k)==="1"}catch(e){return false}};
+function foldCard(box,key){
+  if(!box||box.hidden||!box.firstElementChild)return;
+  const hd=box.firstElementChild,body=mkEl("div","fbody");while(hd.nextSibling)body.appendChild(hd.nextSibling);box.appendChild(body);
+  const cnt=key==="remind"?body.querySelectorAll(".nit").length:null,open=foldOpen(key);
+  box.classList.add("fold");box.classList.toggle("open",open);body.hidden=!open;
+  const h2=hd.matches("h2")?hd:hd.querySelector("h2");
+  if(h2&&cnt!=null&&!h2.querySelector(".nct"))h2.appendChild(mkEl("small","nct",cnt?`${cnt} 件`:"沒有事"));
+  const ar=mkEl("span","farr",open?"收起 ▴":"展開 ▾");hd.appendChild(ar);
+  hd.setAttribute("role","button");hd.tabIndex=0;hd.setAttribute("aria-expanded",open?"true":"false");
+  const tg=()=>{const o=body.hidden;body.hidden=!o;box.classList.toggle("open",o);ar.textContent=o?"收起 ▴":"展開 ▾";hd.setAttribute("aria-expanded",o?"true":"false");try{localStorage.setItem("fl_fold_"+key,o?"1":"0")}catch(e){}};
+  hd.onclick=e=>{if(e.target.closest("button"))return;tg()};hd.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();tg()}};
+}
 function notesReset(){memoRef=null;memoText="";notes=[];notesRef=null;notesLoaded=false;noteSel=null;noteImgs=[];if(noteImgOff){try{noteImgOff()}catch(e){}noteImgOff=null}}
 
 // ---- 畫面 ----
@@ -75,7 +89,7 @@ function renderNotes(){
   let p=noteSel?notes.find(x=>x.id===noteSel):null;
   if(noteSel&&!p&&notesLoaded){closePage();p=null}
   $("nlView").hidden=!!p;$("npView").hidden=!p;$("npEdit").hidden=!p;$("nHead").textContent=p?(p.title||"未命名"):"記事本";
-  renderTabs(p);if(p)$("nRemind").hidden=true;else renderRemindCard($("nRemind"),false);
+  renderTabs(p);if(p)$("nRemind").hidden=true;else{renderRemindCard($("nRemind"),false);foldCard($("nRemind"),"remind")}
   // 「待辦清單」頁（例如代辦）：不顯示行程表，改顯示跟總日曆一樣的待辦清單
   {const tc=$("nTodo"),tp=!!(p&&p.kind==="todo");$("npSched").hidden=tp;
    if(tp){if(tc.parentElement!==$("npView"))$("npView").insertBefore(tc,$("npSched"));renderTodos()}
@@ -142,6 +156,12 @@ async function toggleTodo(pid,id,btn){
   if(btn){btn.classList.toggle("on",v);btn.textContent=v?"已在待辦":"＋待辦";btn.setAttribute("aria-pressed",v?"true":"false");btn.disabled=true}
   try{await notesRef.doc(pid).update({items:list});toast(v?"已放進待辦 ✓":"已從待辦拿掉")}catch(e){toast("沒有存到，請再試一次");if(btn)btn.disabled=false}
 }
+async function toggleManyTodo(pid,ids,v,btn){
+  const p=notes.find(x=>x.id===pid);if(!p||!notesRef)return;const set=new Set(ids);
+  const list=(p.items||[]).map(x=>set.has(x.id)?{...x,todo:v,pri:x.pri||(v?autoCat(x.title+" "+(p.title||"")):x.pri)||null}:x);
+  if(btn){btn.classList.toggle("on",v);btn.setAttribute("aria-pressed",v?"true":"false");btn.disabled=true}
+  try{await notesRef.doc(pid).update({items:list});toast(v?"已放進待辦":"已從待辦拿掉")}catch(e){toast("沒有存到，請再試一次");if(btn)btn.disabled=false}
+}
 async function toggleMany(pid,ids,v,btn){
   const p=notes.find(x=>x.id===pid);if(!p||!notesRef)return;const set=new Set(ids);
   const list=(p.items||[]).map(x=>set.has(x.id)?{...x,star:v}:x);
@@ -161,13 +181,21 @@ function renderTodos(){
   if(!all.length){box.appendChild(mkEl("p","sub",tab==="all"?"要做的事放這裡，例如「領貨」「準備面試」；有日期的行程按「＋待辦」也會出現在這裡。做完就打勾。":`「${PRI_TXT[tab]}」沒有要做的事 🎉`));return}
   let last=null;all.forEach(it=>{const g=it.done?"done":(it.pri||"");if(g!==last){last=g;if(tab!=="all"&&g!=="done")return box.appendChild(itemRow(it,true,true));box.appendChild(mkEl("div","nmh",g==="done"?"✓ 做完了":(PRI[g]?PRI[g]+" "+PRI_TXT[g]:"其他")))}box.appendChild(itemRow(it,true,true))});
 }
+let moreOpen=false;
 function renderTabs(p){
-  const box=$("nTabs");box.innerHTML="";
-  const mk=(label,on,fn,id)=>{const b=mkEl("button","ntab"+(on?" on":""),label);b.type="button";b.setAttribute("role","tab");b.setAttribute("aria-selected",on?"true":"false");if(id)b.id=id;b.onclick=fn;box.appendChild(b);return b};
-  mk("📅 總日曆",!p,()=>{if(noteSel){closePage();render();window.scrollTo(0,0)}},"nTabCal");
-  notes.forEach(x=>mk(x.title||"未命名",p&&p.id===x.id,()=>{if(noteSel!==x.id){flushText();openPage(x.id)}}));
-  const add=mk("＋",false,newPage,"npAdd");add.setAttribute("aria-label","新增頁面");add.classList.add("add");add.removeAttribute("role");
-  const on=box.querySelector(".ntab.on");if(on)requestAnimationFrame(()=>{const l=on.offsetLeft-16;if(l<box.scrollLeft||l+on.offsetWidth>box.scrollLeft+box.clientWidth)box.scrollLeft=Math.max(0,l)});
+  const box=$("nTabs"),more=$("nTabsMore");box.innerHTML="";more.innerHTML="";
+  const mk=(to,label,on,fn,id)=>{const b=mkEl("button","ntab"+(on?" on":""),label);b.type="button";b.setAttribute("role","tab");b.setAttribute("aria-selected",on?"true":"false");if(id)b.id=id;b.onclick=fn;to.appendChild(b);return b};
+  const go=x=>()=>{if(noteSel!==x.id){flushText();openPage(x.id,true)}};
+  mk(box,"📅 總日曆",!p,()=>{if(noteSel)keepTabs(()=>{closePage();render()})},"nTabCal");
+  const main=notes.filter(x=>x.kind==="todo"),rest=notes.filter(x=>x.kind!=="todo");
+  main.forEach(x=>mk(box,"✅ "+(x.title||"待辦"),p&&p.id===x.id,go(x)));
+  const inRest=!!(p&&p.kind!=="todo");if(inRest)moreOpen=true;
+  const ob=mk(box,`📂 其他${rest.length?` ${rest.length}`:""} ${moreOpen?"▴":"▾"}`,inRest,()=>{moreOpen=!moreOpen;keepTabs(()=>renderTabs(p))},"nTabMore");
+  ob.removeAttribute("role");ob.setAttribute("aria-expanded",moreOpen?"true":"false");ob.setAttribute("aria-controls","nTabsMore");
+  more.hidden=!moreOpen;
+  rest.forEach(x=>mk(more,x.title||"未命名",p&&p.id===x.id,go(x)));
+  const add=mk(more,"＋ 新增頁面",false,newPage,"npAdd");add.setAttribute("aria-label","新增頁面");add.classList.add("add");add.removeAttribute("role");
+  const on=more.querySelector(".ntab.on");if(on)requestAnimationFrame(()=>{const l=on.offsetLeft-16;if(l<more.scrollLeft||l+on.offsetWidth>more.scrollLeft+more.clientWidth)more.scrollLeft=Math.max(0,l)});
 }
 function renderNoteCal(){
   if(!ncY){const t=today();ncY=+t.slice(0,4);ncM=+t.slice(5,7);ncSel=t}
@@ -219,21 +247,29 @@ function renderPage(p){
   $("npPastLast").checked=pastLast();
   const tbl=pageMode()==="table";$("npModeT").classList.toggle("on",tbl);$("npModeL").classList.toggle("on",!tbl);
   $("npModeT").setAttribute("aria-pressed",tbl?"true":"false");$("npModeL").setAttribute("aria-pressed",tbl?"false":"true");
-  if(tbl){const dated=its.filter(x=>x.date);if(dated.length)box.appendChild(weekTable(dated))}
-  else if(pastLast()){const dd=its.filter(x=>x.date),fu=dd.filter(x=>nDays(x.date)>=0),pa=dd.filter(x=>nDays(x.date)<0);
+  // 一頁可以分好幾段（例如「課程」和「小組討論」），每段各一張表，不會混在一起
+  $("npStarOnly").checked=starOnly();
+  const datedAll=its.filter(x=>x.date&&(!starOnly()||x.star||x.todo)),secNames=[...new Set(datedAll.map(x=>x.sec||""))].sort((a,b)=>(a?1:0)-(b?1:0));
+  const multi=secNames.length>1;
+  secNames.forEach(sn=>{
+    const dated=datedAll.filter(x=>(x.sec||"")===sn);if(!dated.length)return;
+    if(multi)box.appendChild(mkEl("div","nsec",sn||"課程"));
+    if(tbl){box.appendChild(weekTable(dated,datedAll));return}
     const grp=list=>{let lastM="";list.forEach(it=>{const mk=it.date.slice(0,7);if(mk!==lastM){lastM=mk;box.appendChild(mkEl("div","nmh",`${+mk.slice(0,4)} 年 ${+mk.slice(5,7)} 月`))}box.appendChild(itemRow(it,false))})};
-    grp(fu);if(pa.length){box.appendChild(mkEl("div","npast","已經過去"));grp(pa)}}
-  else{let lastM="";its.filter(x=>x.date).forEach(it=>{const mk=it.date.slice(0,7);if(mk!==lastM){lastM=mk;box.appendChild(mkEl("div","nmh",`${+mk.slice(0,4)} 年 ${+mk.slice(5,7)} 月`))}box.appendChild(itemRow(it,false))})}
+    if(pastLast()){const fu=dated.filter(x=>nDays(x.date)>=0),pa=dated.filter(x=>nDays(x.date)<0);grp(fu);if(pa.length){box.appendChild(mkEl("div","npast","已經過去"));grp(pa)}}
+    else grp(dated);
+  });
   const ta=$("npText");if(document.activeElement!==ta&&!noteTxtTimer)ta.value=p.text||"";
   renderPageImgs();
 }
 // ---- 表格：像學校課表一樣，一週一列，一眼看完 ----
+const starOnly=()=>!!(curPrefs&&curPrefs.noteStarOnly);
 const pastLast=()=>!!(curPrefs&&curPrefs.notePastLast);
 const pageMode=()=>(curPrefs&&curPrefs.noteView)==="list"?"list":"table";
 const nMon=k=>{const t=new Date(k+"T00:00:00Z");t.setUTCDate(t.getUTCDate()-((t.getUTCDay()+6)%7));return t.toISOString().slice(0,10)};
-function weekTable(items){
+function weekTable(items,ref){
   let m0=null,n0=0;
-  for(const it of items){const m=/第\s*(\d+)\s*週/.exec(it.note||"");if(m){m0=nMon(it.date);n0=+m[1];break}}
+  for(const it of (ref||items)){const m=/第\s*(\d+)\s*週/.exec(it.note||"");if(m){m0=nMon(it.date);n0=+m[1];break}}
   const rows=new Map();
   items.forEach(it=>{const mk=nMon(it.date);if(!rows.has(mk))rows.set(mk,[]);rows.get(mk).push(it)});
   const t=mkEl("table","ntbl"),hd=document.createElement("tr");
@@ -264,7 +300,10 @@ function weekTable(items){
       const sb=mkEl("button","nstar sm"+(it.star?" on":""),it.star?"★":"☆");sb.type="button";
       sb.setAttribute("aria-pressed",it.star?"true":"false");sb.setAttribute("aria-label",`${it.title||""}：顯示在總日曆`);
       sb.onclick=()=>toggleMany(it.pid,g.its.map(x=>x.id),!it.star,sb);
-      l.append(b,sb);c.appendChild(l);
+      const allTodo=g.its.every(x=>x.todo),tb=mkEl("button","ntd"+(allTodo?" on":""),"待辦");tb.type="button";
+      tb.setAttribute("aria-pressed",allTodo?"true":"false");tb.setAttribute("aria-label",`${it.title||""}：放進待辦`);tb.title=allTodo?"已在待辦，點一下拿掉":"點一下放進待辦";
+      tb.onclick=()=>toggleManyTodo(it.pid,g.its.map(x=>x.id),!allTodo,tb);
+      l.append(b,tb,sb);c.appendChild(l);
     });
     tr.appendChild(c);tb.appendChild(tr);
   });
@@ -293,7 +332,10 @@ function watchImgs(pid){
   const off=notesRef.doc(pid).collection("imgs").onSnapshot(sn=>{if(noteSel!==pid)return;noteImgs=sn.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.ts||0)-(b.ts||0));if(view==="note")renderPageImgs()},()=>{});
   noteImgOff=off;unsubs.push(off);
 }
-function openPage(pid){noteSel=pid;$("npBulkMsg").textContent="";$("npText").value=(notes.find(x=>x.id===pid)||{}).text||"";$("npImgMsg").textContent="";$("npTextMsg").textContent="";watchImgs(pid);view="note";render();window.scrollTo(0,0)}
+function keepTabs(fn){const el=$("nTabs"),y0=el&&!el.hidden&&el.offsetParent?el.getBoundingClientRect().top:null;fn();
+  if(y0==null)return window.scrollTo(0,0);const y1=el.getBoundingClientRect().top;if(y1!==y0)window.scrollBy(0,y1-y0)}
+function openPage(pid,keep){if(keep)return keepTabs(()=>openPage0(pid));openPage0(pid);window.scrollTo(0,0)}
+function openPage0(pid){noteSel=pid;$("npBulkMsg").textContent="";$("npText").value=(notes.find(x=>x.id===pid)||{}).text||"";$("npImgMsg").textContent="";$("npTextMsg").textContent="";watchImgs(pid);view="note";render()}
 function closePage(){flushText();noteSel=null;noteImgs=[];if(noteImgOff){try{noteImgOff()}catch(e){}noteImgOff=null}}
 function newPage(){
   openForm({title:"新增頁面",sub:"一個主題一頁，例如「這學期課表」「期中考」「社團」。",fields:[{key:"t",label:"頁面名稱",value:"",full:true,placeholder:"例如：這學期課表"}],
@@ -325,10 +367,11 @@ function itemFields(it,pageSel){
     {key:"st",label:"顯示在總日曆",options:[["1","★ 顯示"],["0","不顯示"]],value:it.id?(it.star?"1":"0"):(autoStar(it.title)?"1":"0")},
     {key:"rm",label:"通知",options:RM_OPTS,value:nHasRm(it)?String(it.remind):""},
     {key:"td",label:"放進待辦",options:[["1","✓ 放進待辦"],["0","不放"]],value:(it.todo!==undefined?it.todo:it.date==="")?"1":"0"},
+    ...(it.date!==""&&!it.todo?[{key:"sec",label:"分段（可不填，例如「小組討論」）",value:it.sec||"",full:true,list:[...new Set(notes.flatMap(p=>(p.items||[]).map(x=>x.sec).filter(Boolean)))]}]:[]),
     {key:"pr",label:"分類",options:PRI_OPTS.concat(it.pri&&!PRI_OPTS.some(o=>o[0]===it.pri)?[[it.pri,PRI[it.pri]+" "+PRI_TXT[it.pri]]]:[]),value:it.pri!==undefined&&it.pri!==null?it.pri:(it.date?"":autoCat(it.title)),full:true});
   return f;
 }
-function readItem(id){const rm=fv("rm"),pr=fv("pr"),dd=fv("d");return{id,pri:pr||null,todo:!dd||fv("td")==="1",date:dd,time:fv("tm"),title:fv("ti").slice(0,80),note:fv("no").slice(0,120),star:fv("st")!=="0",remind:rm===""?null:+rm}}
+function readItem(id){const rm=fv("rm"),pr=fv("pr"),dd=fv("d");return{id,pri:pr||null,todo:!dd||fv("td")==="1",sec:(fv("sec")||"").slice(0,20),date:dd,time:fv("tm"),title:fv("ti").slice(0,80),note:fv("no").slice(0,120),star:fv("st")!=="0",remind:rm===""?null:+rm}}
 function wireAutoStar(){
   const ti=$("fs_ti"),st=$("fs_st"),pr=$("fs_pr"),d=$("fs_d");if(!ti||!st)return;let manual=false,manualP=false;
   st.addEventListener("change",()=>{manual=true});if(pr)pr.addEventListener("change",()=>{manualP=true});
@@ -393,7 +436,8 @@ async function memoToTodo(o,box){
   const it={id:"m"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:o.date,time:memoTime(o.txt),title:memoTitle(o.txt),note:(/前/.test(o.txt)?`${nMD(o.date)} 前・`:"")+"來自隨手記",star:true,todo:true,pri:autoCat(o.txt+" "+((o.sec&&o.sec.h)||"")),remind:null,ts:Date.now()};
   try{if(p)await notesRef.doc(p.id).update({items:(p.items||[]).concat([it])});else await notesRef.add({title:"學校",text:"",items:[it],ts:Date.now(),order:Date.now()});toast("已放進待辦，也加到總日曆 ✓")}catch(e){toast("沒有存到，請再試一次")}
 }
-function renderMemoSum(){
+function renderMemoSum(){renderMemoSum0();foldCard($("nMemoSum"),"month")}
+function renderMemoSum0(){
   const box=$("nMemoSum");if(!box)return;box.innerHTML="";
   const t=today(),end=addDays(t,30),inR=k=>k&&k>=t&&k<=end;
   const seen=new Set(),rows=[];
@@ -471,6 +515,13 @@ function initNotes(){
     try{await notesRef.doc(p.id).update({items:(p.items||[]).map(x=>x.date?{...x,star:v}:x)});toast(v?`已標上 ${chg} 個 ★`:`已清除 ${chg} 個 ★`);$("npBulkMsg").textContent=""}catch(e){$("npBulkMsg").textContent="沒有存到，請再試一次"}
     btn.disabled=false}};
   bulk($("npStarAll"),true,"★ 全部標上");bulk($("npStarNone"),false,"☆ 全部清除");
+  $("npTools").onclick=()=>{const b=$("npToolsBox"),o=b.hidden;b.hidden=!o;$("npTools").textContent=o?"整理 ▴":"整理 ▾";$("npTools").setAttribute("aria-expanded",o?"true":"false")};
+  $("npStarOnly").onchange=e=>{const v=e.target.checked;curPrefs={...(curPrefs||{}),noteStarOnly:v};if(prefsRef)prefsRef.set({noteStarOnly:v},{merge:true}).catch(()=>{});const p=notes.find(x=>x.id===noteSel);if(p)renderPage(p)};
+  {const b=$("npDelPlain");b.onclick=async()=>{const p=notes.find(x=>x.id===noteSel);if(!p)return;const del=(p.items||[]).filter(x=>x.date&&!x.star&&!x.todo);
+    if(!del.length){$("npBulkMsg").textContent="沒有沒標 ★ 的行程";return}
+    if(b.dataset.arm!=="1"){b.dataset.arm="1";b.textContent=`確定刪除 ${del.length} 個？不能復原`;setTimeout(()=>{b.dataset.arm="";b.textContent="🗑 刪除沒 ★ 的"},4000);return}
+    b.dataset.arm="";b.textContent="🗑 刪除沒 ★ 的";const ids=new Set(del.map(x=>x.id));
+    try{await notesRef.doc(p.id).update({items:(p.items||[]).filter(x=>!ids.has(x.id))});toast(`已刪除 ${del.length} 個沒標 ★ 的行程`)}catch(e){$("npBulkMsg").textContent="沒有刪到，請再試一次"}}}
   $("npPastLast").onchange=e=>{const v=e.target.checked;curPrefs={...(curPrefs||{}),notePastLast:v};if(prefsRef)prefsRef.set({notePastLast:v},{merge:true}).catch(()=>{});const p=notes.find(x=>x.id===noteSel);if(p)renderPage(p)};
   $("npModeT").onclick=()=>setPageMode("table");$("npModeL").onclick=()=>setPageMode("list");
   $("nTodoAdd").onclick=()=>newItemOn("",{todo:true,...(todoTab()!=="all"?{pri:todoTab()}:{})});

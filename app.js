@@ -45,7 +45,7 @@ function render(){
   $("tabbar").hidden=true;
   $("appTitle").hidden=!!(curKey&&loaded&&settings&&view!=="home");
   renderMonths();
-  $("vHome").hidden=view!=="home";$("vMonth").hidden=view!=="month";$("vSet").hidden=view!=="set";$("vCal").hidden=view!=="cal";$("vBd").hidden=view!=="bd";$("vNote").hidden=view!=="note";
+  $("vHome").hidden=view!=="home";$("vMonth").hidden=view!=="month";$("vSet").hidden=view!=="set";$("vCal").hidden=view!=="cal";$("vBd").hidden=view!=="bd";$("vNote").hidden=view!=="note";$("vAi").hidden=view!=="ai";
   $("backBtn").hidden=view!=="month"||!settings;
   {const [yy,mm]=cur.split("-").map(Number);$("monthTitle").textContent=`${yy} 年 ${mm} 月`}
   $("status").hidden=true;
@@ -54,15 +54,15 @@ function render(){
   $("quote").hidden=!quoteOn();$("subline").hidden=false;$("datebar").hidden=false;$("musicBtn").hidden=false;
   $("subline").textContent=curKey==="fam"?`${hhName()}・全家共同帳：家裡每個人都看得到、都可以記。`:"你的帳只有你自己看得到；要不要分享給家人、分享多少，都由你決定。";
   if(!loaded){$("status").hidden=false;$("status").textContent="載入中…";$("wizard").hidden=true;$("app").hidden=true;return}
+  if(needWho()){renderWho("in");["app","wizard","quote","subline","datebar","ledgerSw","tabbar","acctBtn","musicBtn"].forEach(i=>{$(i).hidden=true});$("backBtn").hidden=true;$("appTitle").hidden=false;return}
+  $("who").hidden=true;
   if(!settings){showWizard();$("app").hidden=true;$("backBtn").hidden=true;return}
   $("wizard").hidden=true;
-  if(needWho()){renderWho("in");["app","quote","subline","datebar","ledgerSw","tabbar","acctBtn","musicBtn"].forEach(i=>{$(i).hidden=true});$("backBtn").hidden=true;$("appTitle").hidden=false;return}
-  $("who").hidden=true;
-  {const inSet=view==="set"||view==="cal"||view==="bd"||view==="note";$("quote").hidden=inSet||!quoteOn();$("subline").hidden=inSet;$("datebar").hidden=inSet}
+  {const inSet=view==="set"||view==="cal"||view==="bd"||view==="note"||view==="ai";$("quote").hidden=inSet||!quoteOn();$("subline").hidden=inSet;$("datebar").hidden=inSet}
   if(view==="set")renderSet();
   {const v=$("voice");if(view==="month"){if(v.parentElement!==$("vMonth"))$("vMonth").insertBefore(v,$("monthTitle").nextSibling)}else if(v.parentElement!==$("vHome"))$("vHome").insertBefore(v,$("vHome").firstChild)}
   {const hr=$("homeRemind"),vh=$("vHome");if(vh.firstChild!==hr)vh.insertBefore(hr,vh.firstChild)}
-  $("tabbar").hidden=false;requestAnimationFrame(fitQuote);$("tabRec").classList.toggle("on",view!=="set"&&view!=="cal"&&view!=="bd"&&view!=="note");$("tabNote").classList.toggle("on",view==="note");if(view==="note")renderNotes();$("homeRemind").hidden=true;$("tabSet").classList.toggle("on",view==="set");$("tabCal").classList.toggle("on",view==="cal"||view==="bd");if(view==="cal")renderCal();if(view==="bd")renderBdList();
+  $("tabbar").hidden=false;requestAnimationFrame(fitQuote);$("tabRec").classList.toggle("on",view!=="set"&&view!=="cal"&&view!=="bd"&&view!=="note"&&view!=="ai");$("tabNote").classList.toggle("on",view==="note");$("tabAi").classList.toggle("on",view==="ai");if(view==="ai")renderAi();if(view==="note")renderNotes();$("homeRemind").hidden=true;$("tabSet").classList.toggle("on",view==="set");$("tabCal").classList.toggle("on",view==="cal"||view==="bd");if(view==="cal")renderCal();if(view==="bd")renderBdList();
   $("app").hidden=false;
   const ex=expenses.filter(e=>e.month===cur).sort((a,b)=>b.date.localeCompare(a.date));
   const spent=ex.reduce((s,e)=>s+(+e.amount||0),0),incM=incomeSum(cur),allow=allowanceOf(cur)+incM;
@@ -222,8 +222,14 @@ function localParse(t0){
   const re=/([^\d]*?)(\d+)\s*(?:元|塊|块)?\s*(?:備注\s*([^\d\s,，、;；。\n]*))?/g;let m;
   const clean=s=>s.replace(/^[\s元塊块,，、;；。.]+/,"").replace(/NT\$?|花了|花|共|買了|買|還有|然後|以及|和|跟|加上/gi," ").replace(/[,，、;；。.]/g," ").replace(/\s+/g," ").trim();
   const raw=x=>x.replace(/^[\s,，、;；。.]+|[\s,，、;；。.]+$/g,"");
+  const addRem=(it,x)=>{x=ub(clean(x));if(!x||!it)return;it.remark=it.remark?it.remark+"・"+x:x};
+  let lastEnd=0;
   while((m=re.exec(rest))){
-    const pre=m[1]||"";let desc="",remark="";const k=pre.indexOf("備注");
+    let pre=m[1]||"";let desc="",remark="";
+    // 金額後面、下一個分隔符號前的字，算上一筆的備註（例如「活大素食 62 晚餐，捷運 30」）
+    if(out.length){const sp=pre.search(/[,，、;；。\n]/);if(sp>=0){addRem(out[out.length-1],pre.slice(0,sp));pre=pre.slice(sp+1)}}
+    lastEnd=re.lastIndex;
+    const k=pre.indexOf("備注");
     const raw=x=>x.replace(/^[\s,，、;；。.]+|[\s,，、;；。.]+$/g,"");
     if(k>=0){
       const after=pre.slice(k+2).replace(/^\s+/,""),sp=after.search(/\s/);
@@ -235,7 +241,10 @@ function localParse(t0){
     let cat=guess(desc+" "+remark),nd=desc;
     if(/券|劵|禮物卡/.test(desc+remark)){const st=desc.replace(/用|使用|付了|付|買了|買/g,"");cat="coupon:"+st;nd=toT(st).replace(CPW,"").trim()||desc}
     out.push({category:cat,amount:+m[2],date:f.date,note:nd,remark});
+    if(re.lastIndex===m.index)re.lastIndex++;
   }
+  // 最後一個金額後面剩下的字，也算最後一筆的備註
+  if(out.length){const tail=rest.slice(lastEnd);if(tail&&!/\d/.test(tail))addRem(out[out.length-1],tail.replace(/^\s*備注\s*/,""))}
   return out;
 }
 function renderPreview(){
@@ -681,7 +690,7 @@ $("rcAdd").onclick=async()=>{
 };
 
 // ---- settings menu ----
-const SETS=[["cat","額度與類別"],["recur","固定支出"],["family","家庭成員與邀請"],["share","分享給家人"],["goal","家庭存錢目標"],["remind","每日記帳提醒"],["look","背景與每日一句"],["export","匯出與備份"],["feedback","意見回饋"],["account","帳號"]];
+const SETS=[["guide","使用說明與示範"],["cat","額度與類別"],["recur","固定支出"],["family","家庭成員與邀請"],["share","分享給家人"],["goal","家庭存錢目標"],["remind","每日記帳提醒"],["look","背景與每日一句"],["export","匯出與備份"],["feedback","意見回饋"],["account","帳號"]];
 const setsFor=()=>SETS.filter(([k])=>!(curKey==="fam"&&k==="share"));
 function setTitle(k){if(curKey==="fam"&&k==="cat")return"共同帳的預算與類別";return(SETS.find(x=>x[0]===k)||["",""])[1]}
 function setValue(k){
@@ -711,6 +720,7 @@ function renderSet(){
   if(setSub==="feedback")openFeedback();
   if(setSub==="family")renderFamilyPage();
   if(setSub==="account")renderAccount();
+  if(setSub!=="guide"){const gv=$("guideVid");if(gv&&!gv.paused)gv.pause()}
   if(setSub==="look")renderLook();
   if(setSub==="remind")renderReminder();
   if(setSub==="share"){$("privacy").hidden=false;$("shareNoHH").hidden=!!hid;$("shareLevel").disabled=!hid;$("shareLevel").value=(settings&&settings.share)||"none"}
@@ -1072,6 +1082,79 @@ const MOODS=[
   {name:"雨天窗邊",bpm:60,root:57,wave:"sine",scale:[0,3,5,7,10],prog:[[0,3,7,10],[-4,0,3,7],[3,7,10,14],[-2,2,5,10]]},
   {name:"星空晚安",bpm:52,root:55,wave:"sine",scale:[0,2,4,7,9],prog:[[0,4,7,11],[5,9,12,16],[-3,0,4,7],[2,6,9,12]]}
 ];
+// 古典樂：曲子本身已是公有領域，這裡是網頁自己用合成音色演奏，沒有用任何人的錄音
+const CLASSICS=[
+  {name:"巴哈《C 大調前奏曲》",bpm:66,build(){const B=[[60,64,67,72,76],[60,62,69,74,77],[59,62,67,74,77],[60,64,67,72,76],[60,64,69,76,81],[60,62,66,69,74],[59,62,67,74,79],[59,60,64,67,72],[57,60,64,67,72],[50,57,62,66,72],[55,59,62,67,71],[55,58,64,67,73],[53,57,62,69,74],[53,56,62,65,71],[52,55,60,67,72],[52,53,57,60,65],[50,53,57,60,65],[43,50,55,59,65],[48,52,55,60,64],[48,55,58,60,64],[41,53,57,60,64],[42,48,57,60,63],[44,53,59,60,62],[43,53,55,59,62],[43,52,55,60,64],[43,50,55,60,65],[43,50,55,59,65],[43,51,57,60,66],[43,52,55,60,67],[43,50,55,60,65],[43,50,55,59,65],[36,48,55,58,64],[36,48,53,57,64],[36,47,55,62,65]];
+    const ev=[],pat=[0,1,2,3,4,2,3,4];B.forEach((c,i)=>{const t0=i*4;for(let h=0;h<2;h++){ev.push({t:t0+h*2,m:c[0],d:2,v:.07},{t:t0+h*2+.25,m:c[1],d:1.75,v:.06});for(let k=2;k<8;k++)ev.push({t:t0+h*2+k*.25,m:c[pat[k]],d:.9,v:.06})}});
+    const e=B.length*4;[36,48,64,67,72].forEach(m=>ev.push({t:e,m,d:6,v:.07}));return{ev,len:e+6}}},
+  {name:"帕海貝爾《D 大調卡農》",bpm:60,build(){const bass=[50,45,47,42,43,38,43,45],ch=[[62,66,69],[61,64,69],[62,66,71],[61,66,69],[62,67,71],[62,66,69],[62,67,71],[61,64,69]],
+    mel=[[],[78,76,74,73,71,69,71,73],[74,73,71,69,67,66,67,64],[66,69,67,66,64,66,62,61,59,62,69,67,71,69,67,69]],ev=[];let t=0;
+    mel.forEach(line=>{for(let r=0;r<2;r++){bass.forEach((b,i)=>{const t0=t+i*2;ev.push({t:t0,m:b,d:2.2,v:.08});ch[i].forEach((m,k)=>ev.push({t:t0+.5+k*.5,m,d:1.2,v:.035}))});
+      if(line.length){const st=16/line.length;line.forEach((m,k)=>ev.push({t:t+k*st,m,d:st*1.1,v:.075}))}t+=16}});
+    [38,50,62,66,69,74].forEach(m=>ev.push({t,m,d:6,v:.06}));return{ev,len:t+6}}},
+  {name:"貝多芬《給愛麗絲》",bpm:72,build(){const ev=[],A=[45,52,57],E=[40,52,56],x=.5;let t=0;const n=(m,d=x,v=.08)=>{ev.push({t,m,d:d*1.6,v});t+=d},
+    arp=(c,top)=>{c.forEach((m,k)=>ev.push({t:t+k*x,m,d:1.6,v:.045}));top.forEach(m=>n(m))};
+    const head=()=>{[76,75,76,75,76,71,74,72].forEach(m=>n(m));arp(A,[69,60,64,69]);arp(E,[71,64,68,71]);arp(A,[72,64,76,75])};
+    const head2=()=>{[76,75,76,75,76,71,74,72].forEach(m=>n(m));arp(A,[69,60,64,69]);arp(E,[71,64,72,71]);arp(A,[69,null,null,null].filter(Boolean));t+=x*3};
+    for(let r=0;r<2;r++){head();head2()}
+    const mid=[[48,[71,72,74]],[43,[76,67,77,76]],[45,[74,65,76,74]],[40,[72,64,74,72]],[40,[71,64,64,76]]];mid.forEach(([b,top])=>{ev.push({t,m:b,d:1.6,v:.05});ev.push({t:t+x,m:b+7,d:1.2,v:.04});top.forEach(m=>n(m))});
+    head2();return{ev:ev.filter(e=>e.m),len:t+4}}},
+  {name:"薩替《吉諾佩第一號》",bpm:72,build(){const ev=[],bars=[[43,[59,62,66]],[38,[57,61,66]]];
+    const mel=[[0,0],[0,1],[78,1],[81,1],[79,1],[78,1],[73,1],[71,1],[73,1],[74,1],[69,3],[66,3],[66,3],[66,3],[0,3],[78,1],[81,1],[79,1],[78,1],[73,1],[71,1],[73,1],[74,1],[69,3],[73,3],[78,3],[76,6]];
+    const total=mel.reduce((a,[,d])=>a+d,0),nb=Math.ceil(total/3)+8;for(let i=0;i<nb;i++){const[b,c]=bars[i%2],t0=i*3;ev.push({t:t0,m:b,d:3.4,v:.07});c.forEach(m=>ev.push({t:t0+1,m,d:2.4,v:.035}))}
+    let t=24;mel.forEach(([m,d])=>{if(m)ev.push({t,m,d:d*1.3,v:.07});t+=d});return{ev,len:nb*3+3}}}
+];
+// 依旋律＋和弦自動配伴奏（曲子都是公有領域：作曲家過世超過百年，或是傳統民謠）
+const NN={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+function pn(x){const m=/^([A-G])([#b]?)(-?\d)$/.exec(x);return m?12*(+m[3]+1)+NN[m[1]]+(m[2]==="#"?1:m[2]==="b"?-1:0):0}
+function chordOf(c){const m=/^([A-G][#b]?)(m?)(7?)$/.exec(c);const r=pn(m[1]+"3")%12,iv=m[2]?[0,3,7]:[0,4,7];if(m[3])iv.push(10);
+  return{bass:(r<5?48:36)+r,tri:iv.map(i=>{let n=r+i;while(n<55)n+=12;while(n>67)n-=12;return n})}}
+function tune(name,bpm,meter,mel,chords,rep=2){return{name,bpm,build(){
+  const ev=[],M=mel.trim().split(/\s+/).map(t=>{const[a,b]=t.split(":");return[a==="r"?0:pn(a),b?+b:1]}),C=chords.trim().split(/\s+/);let t=0;
+  const len=C.length*meter;
+  for(let r=0;r<rep;r++){
+    let u=t;M.forEach(([m,d])=>{if(m)ev.push({t:u,m,d:d*1.15,v:.08});u+=d});
+    C.forEach((cc,bi)=>{const parts=cc.split("|"),pl=meter/parts.length;parts.forEach((p,pi)=>{const{bass,tri}=chordOf(p),t0=t+bi*meter+pi*pl;
+      ev.push({t:t0,m:bass,d:pl*1.1,v:.06});
+      if(meter===3)[1,2].forEach(k=>tri.forEach(m=>ev.push({t:t0+k,m,d:.9,v:.025})));
+      else if(meter===6&&pl===6)[1,2,3,4,5].forEach(k=>ev.push({t:t0+k,m:tri[[0,1,2,1,0][k-1]],d:1.4,v:.03}));
+      else{const st=pl>=4?[.5,1,1.5,2,2.5,3,3.5]:pl>=3?[1,1.5,2]:[.5,1,1.5];st.filter(k=>k<pl).forEach((k,i)=>ev.push({t:t0+k,m:k===2?bass+7:tri[i%3],d:.9,v:.028}))}})});
+    t+=len}
+  const{bass,tri}=chordOf(C[C.length-1].split("|").pop());[bass,...tri].forEach(m=>ev.push({t,m,d:4,v:.05}));return{ev,len:t+4}}}}
+const MORE_CLASSICS=[
+  tune("貝多芬《快樂頌》",104,4,"E5 E5 F5 G5 G5 F5 E5 D5 C5 C5 D5 E5 E5:1.5 D5:.5 D5:2 E5 E5 F5 G5 G5 F5 E5 D5 C5 C5 D5 E5 D5:1.5 C5:.5 C5:2 D5 D5 E5 C5 D5 E5:.5 F5:.5 E5 C5 D5 E5:.5 F5:.5 E5 D5 C5 D5 G4:2 E5 E5 F5 G5 G5 F5 E5 D5 C5 C5 D5 E5 D5:1.5 C5:.5 C5:2",
+    "C G C G C G C G|C G G|C G C|G C G C G|C"),
+  tune("巴哈《G 大調小步舞曲》",104,3,"D5 G4:.5 A4:.5 B4:.5 C5:.5 D5 G4 G4 E5 C5:.5 D5:.5 E5:.5 F#5:.5 G5 G4 G4 C5 D5:.5 C5:.5 B4:.5 A4:.5 B4 C5:.5 B4:.5 A4:.5 G4:.5 F#4 G4:.5 A4:.5 B4:.5 G4:.5 A4:3 D5 G4:.5 A4:.5 B4:.5 C5:.5 D5 G4 G4 E5 C5:.5 D5:.5 E5:.5 F#5:.5 G5 G4 G4 C5 D5:.5 C5:.5 B4:.5 A4:.5 B4 C5:.5 B4:.5 A4:.5 G4:.5 A4 B4:.5 A4:.5 G4:.5 F#4:.5 G4:3",
+    "G G C G C G D D G G C G C G D G"),
+  tune("布拉姆斯《搖籃曲》",84,3,"r:2 E5:.5 E5:.5 G5:2 E5:.5 E5:.5 G5:2 E5:.5 G5:.5 C6 B5:1.5 A5:.5 A5 G5 D5:.5 E5:.5 F5 D5 D5:.5 E5:.5 F5:2 D5:.5 F5:.5 B5:.5 A5:.5 G5 B5 C6:3",
+    "C C C F C G G G C",3),
+  tune("莫札特《小星星變奏曲》主題",92,4,"C5 C5 G5 G5 A5 A5 G5:2 F5 F5 E5 E5 D5 D5 C5:2 G5 G5 F5 F5 E5 E5 D5:2 G5 G5 F5 F5 E5 E5 D5:2 C5 C5 G5 G5 A5 A5 G5:2 F5 F5 E5 E5 D5 D5 C5:2",
+    "C F|C F|C G|C C|F C|G C|F C|G C F|C F|C G|C"),
+  tune("德弗札克《新世界》慢板",54,4,"E5:1.5 G5:.5 G5:2 E5:1.5 D5:.5 C5:2 D5 E5 G5 E5 D5:4 E5:1.5 G5:.5 G5:2 E5:1.5 D5:.5 C5:2 D5 E5 D5 C5 C5:4",
+    "C C G G C C|F G C"),
+  tune("莫札特《小夜曲》",120,4,"G5 r:.5 D5:.5 G5 r:.5 D5:.5 G5:.5 D5:.5 G5:.5 B5:.5 D6:2 C6 r:.5 A5:.5 C6 r:.5 A5:.5 C6:.5 A5:.5 F#5:.5 A5:.5 D5:2 G5 G5:.5 B5:.5 A5:.5 G5:.5 G5:.5 F#5:.5 F#5:.5 A5:.5 C6:.5 F#5:.5 A5:.5 G5:.5 G5:1 G5:2 D5 G4",
+    "G G D D G|D D|G G")
+];
+const FOLK=[
+  tune("英格蘭民謠《綠袖子》",150,6,"r:5 A4 C5:2 D5 E5:1.5 F5:.5 E5 D5:2 B4 G4:1.5 A4:.5 B4 C5:2 A4 A4:1.5 G#4:.5 A4 B4:2 G#4 E4:2 A4 C5:2 D5 E5:1.5 F5:.5 E5 D5:2 B4 G4:1.5 A4:.5 B4 C5:1.5 B4:.5 A4 G#4:1.5 F#4:.5 G#4 A4:6 G5:3 G5:1.5 F#5:.5 E5 D5:2 B4 G4:1.5 A4:.5 B4 C5:2 A4 A4:1.5 G#4:.5 A4 B4:2 G#4 E4:3 G5:3 G5:1.5 F#5:.5 E5 D5:2 B4 G4:1.5 A4:.5 B4 C5:1.5 B4:.5 A4 G#4:1.5 F#4:.5 G#4 A4:6",
+    "Am Am G Am E Am G Am|E Am C G Am E C G Am|E Am"),
+  tune("美國聖詩《奇異恩典》",76,3,"r:2 G4 C5:2 E5:.5 C5:.5 E5:2 D5 C5:2 A4 G4:2 G4 C5:2 E5:.5 C5:.5 E5:2 D5 G5:3 G5:2 E5 G5:2 E5:.5 G5:.5 E5:2 C5 G4:2 A4 C5:2 A4 G4:2 G4 C5:2 E5:.5 C5:.5 E5:2 D5 C5:3",
+    "C C C F C C C G G C C F C C C G C"),
+  tune("中國民謠《茉莉花》",72,4,"E5 E5:.5 G5:.5 A5:.5 C6:.5 C6:.5 A5:.5 G5 G5:.5 A5:.5 G5:2 E5 E5:.5 G5:.5 A5:.5 C6:.5 C6:.5 A5:.5 G5 G5:.5 A5:.5 G5:2 G5 G5 G5 E5:.5 G5:.5 A5 A5 G5:2 E5 D5:.5 E5:.5 G5 E5:.5 D5:.5 C5 C5:.5 D5:.5 C5:2 E5:.5 D5:.5 C5:.5 E5:.5 D5:1.5 E5:.5 G5 A5:.5 C6:.5 G5:2 D5 E5:.5 G5:.5 D5:.5 E5:.5 C5:.5 A4:.5 G4:2 A4 C5 D5 E5:.5 C5:.5 D5:.5 C5:.5 A4:.5 G4:.5 G4:4",
+    "C C C C C F|C C|G C C|G F|C G|Am C|F G|C C"),
+  tune("蘇格蘭民謠《驪歌》",80,4,"r:3 G4 C5:1.5 C5:.5 C5 E5 D5:1.5 C5:.5 D5 E5:.5 D5:.5 C5:1.5 C5:.5 E5 G5 A5:3 A5 G5:1.5 E5:.5 E5 C5 D5:1.5 C5:.5 D5 E5:.5 D5:.5 C5:1.5 A4:.5 A4 G4 C5:3 A5 G5:1.5 E5:.5 E5 C5 D5:1.5 C5:.5 D5 A5 G5:1.5 E5:.5 E5 G5 A5:3 C6 G5:1.5 E5:.5 E5 C5 D5:1.5 C5:.5 D5 E5:.5 D5:.5 C5:1.5 A4:.5 A4 G4 C5:4",
+    "C C G C F C G F|G C C G C F C G F|G C")
+];
+CLASSICS.push(...MORE_CLASSICS);
+const MLIST={classic:CLASSICS,folk:FOLK},mList=()=>MLIST[mGenre]||CLASSICS,isSeq=()=>!!MLIST[mGenre];
+let mGenre="soft";try{mGenre=localStorage.getItem("mGenre")||"soft"}catch(e){}
+let cIdxs={classic:0,folk:0};let cIdx=0,cSong=null,cEv=0,cT0=0;
+function cStart(at){cIdx=cIdxs[mGenre]||0;cSong=mList()[cIdx].build();cSong.ev.sort((a,b)=>a.t-b.t);cEv=0;cT0=at}
+function cSchedule(){
+  const S=mList()[cIdx],sec=60/S.bpm;
+  while(cEv<cSong.ev.length){const e=cSong.ev[cEv],at=cT0+e.t*sec;if(at>AC.currentTime+.5)break;if(at>=AC.currentTime-.05)mNote(e.m,at,Math.max(.4,e.d*sec),e.v,"triangle");cEv++}
+  if(cEv>=cSong.ev.length&&AC.currentTime>cT0+cSong.len*sec){cIdxs[mGenre]=(cIdx+1)%mList().length;cStart(AC.currentTime+.3);mUI()}
+}
 let AC=null,mOut=null,mIn=null,mTimer=null,mPlaying=false,mIdx=0,nextT=0,stepN=0;
 const mf=m=>440*Math.pow(2,(m-69)/12);
 function mInit(){
@@ -1110,7 +1193,10 @@ function silentWav(){
 }
 function mUI(){
   $("mAsk").hidden=mPlaying;$("mCtl").hidden=!mPlaying;
-  $("mQ").textContent=mPlaying?"正在播放："+MOODS[mIdx].name:"要播放輕音樂嗎？";
+  const cl=isSeq(),gn={soft:"輕音樂",classic:"古典樂",folk:"民謠"}[mGenre]||"音樂";
+  $("mQ").textContent=mPlaying?"正在播放："+(cl?mList()[cIdxs[mGenre]||0].name:MOODS[mIdx].name):`要播放${gn}嗎？`;
+  document.querySelectorAll("#mGenre button").forEach(b=>{const on=b.dataset.g===mGenre;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on?"true":"false")});
+  $("mFoot").textContent=cl?(mGenre==="folk"?"傳統民謠（公有領域），":"古典名曲（作曲家都已過世百年，曲子是公有領域），")+"由網頁即時用合成音色演奏，沒有用任何人的錄音。手機若開靜音可能聽不到。":"原創輕音樂，由網頁即時產生。手機若開靜音可能聽不到。";
   $("musicBtn").classList.toggle("on",mPlaying);
 }
 function mPlay(){
@@ -1119,7 +1205,8 @@ function mPlay(){
     if(!mSilent){mSilent=new Audio(silentWav());mSilent.loop=true}
     const pr=mSilent.play();if(pr&&pr.catch)pr.catch(()=>{});
     if(!AC)mInit();AC.resume();nextT=AC.currentTime+.1;stepN=0;clearInterval(mTimer);
-    mTimer=setInterval(()=>{mSchedule();if(stepN>=8*40){mIdx=(mIdx+1)%MOODS.length;stepN=0;mUI()}},100);mPlaying=true;
+    if(isSeq())cStart(AC.currentTime+.15);
+    mTimer=setInterval(()=>{if(isSeq())return cSchedule();mSchedule();if(stepN>=8*40){mIdx=(mIdx+1)%MOODS.length;stepN=0;mUI()}},100);mPlaying=true;
   }catch(e){$("mQ").textContent="這台裝置沒辦法播放"}
   mUI();
 }
@@ -1129,7 +1216,10 @@ $("mYes").onclick=()=>mPlay();
 $("mNo").onclick=()=>{$("musicPop").hidden=true};
 $("mClose").onclick=()=>{mStop();$("musicPop").hidden=true};
 $("mStopBtn").onclick=()=>mStop();
-$("mNext").onclick=()=>{mIdx=(mIdx+1)%MOODS.length;stepN=0;if(AC)nextT=AC.currentTime+.15;mUI()};
+function mSkip(d){if(isSeq()){const L=mList().length;cIdxs[mGenre]=((cIdxs[mGenre]||0)+d+L)%L;if(AC&&mPlaying)cStart(AC.currentTime+.4)}else{mIdx=(mIdx+d+MOODS.length)%MOODS.length;stepN=0;if(AC)nextT=AC.currentTime+.15}mUI()}
+$("mNext").onclick=()=>mSkip(1);$("mPrev").onclick=()=>mSkip(-1);
+document.querySelectorAll("#mGenre button").forEach(b=>b.onclick=()=>{if(mGenre===b.dataset.g)return;mGenre=b.dataset.g;try{localStorage.setItem("mGenre",mGenre)}catch(e){}
+  if(mPlaying&&AC){nextT=AC.currentTime+.4;stepN=0;if(isSeq())cStart(AC.currentTime+.4)}mUI()});
 $("mVol").oninput=e=>{if(mOut)mOut.gain.value=+e.target.value};
 
 
@@ -1842,10 +1932,10 @@ $("backBtn").onclick=()=>{view="home";cur=today().slice(0,7);$("vdate").value=to
 document.querySelectorAll(".loginBtn").forEach(b=>{b.onclick=login});
 $("copyUrl").onclick=async()=>{toast(await copyText(location.href)?"已複製網址，貼到 Safari 或 Chrome 打開":"請長按網址列複製")};
 [...$("ledgerSw").children].forEach(b=>{b.onclick=()=>{if(b.dataset.k!==curKey)enterLedger(b.dataset.k)}});
-$("acctBtn").onclick=()=>{whoEdit=false;setPicked(false);render();window.scrollTo(0,0)};
+$("acctBtn").onclick=()=>{whoEdit=false;whoAsk=true;setPicked(false);render();window.scrollTo(0,0)};
 $("hAllowBox").onclick=editAllowance;$("hAllowBox").onkeydown=e=>{if(e.key==="Enter")editAllowance()};
 $("tabCal").onclick=()=>{view="cal";const t=today();calY=+t.slice(0,4);calM=+t.slice(5,7);calSel=t;render();window.scrollTo(0,0)};
-initNotes();
+initNotes();initAi();
 $("tabSet").onclick=()=>{view="set";setSub=null;sstate=null;setupOpen=false;render();window.scrollTo(0,0)};
 $("tabRec").onclick=()=>{view="home";cur=today().slice(0,7);$("vdate").value=today();sstate=null;setupOpen=false;render();window.scrollTo(0,0)};
 $("add").date.value=today();$("vdate").value=today();
