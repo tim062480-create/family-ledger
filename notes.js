@@ -54,11 +54,19 @@ function notesSub(){
   notesLoaded=false;notes=[];notesRef=DB.collection(`users/${myId}/notes`);
   unsubs.push(notesRef.onSnapshot(sn=>{
     notes=sn.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.order||0)-(b.order||0)||(a.ts||0)-(b.ts||0));notesLoaded=true;
+    ensureTodoPage();
     if(loaded&&(view==="note"||view==="cal"||view==="home"))render();
   },()=>{}));
   memoRef=DB.doc(`users/${myId}/prefs/memo`);
   unsubs.push(memoRef.onSnapshot(sn=>{const d=sn.exists?sn.data():null;memoText=(d&&d.text)||"";const ta=$("nMemo");if(ta&&document.activeElement!==ta&&!memoTimer)ta.value=memoText;if(view==="note"&&!noteSel)renderMemoSum()},()=>{}));
   if(noteSel)watchImgs(noteSel);
+}
+// 每個人都有一頁「待辦」（顯示成待辦清單），放在最前面
+let todoMaking=false;
+function ensureTodoPage(){
+  if(todoMaking||!notesRef||notes.some(x=>x.kind==="todo"))return;todoMaking=true;
+  const first=notes.length?Math.min(...notes.map(x=>x.order||0)):Date.now();
+  notesRef.add({title:"待辦",kind:"todo",text:"",items:[],ts:Date.now(),order:first-1000}).catch(()=>{}).finally(()=>{setTimeout(()=>{todoMaking=false},3000)});
 }
 function notesReset(){memoRef=null;memoText="";notes=[];notesRef=null;notesLoaded=false;noteSel=null;noteImgs=[];if(noteImgOff){try{noteImgOff()}catch(e){}noteImgOff=null}}
 
@@ -67,7 +75,7 @@ function renderNotes(){
   let p=noteSel?notes.find(x=>x.id===noteSel):null;
   if(noteSel&&!p&&notesLoaded){closePage();p=null}
   $("nlView").hidden=!!p;$("npView").hidden=!p;$("npEdit").hidden=!p;$("nHead").textContent=p?(p.title||"未命名"):"記事本";
-  renderTabs(p);renderRemindCard($("nRemind"),!!p);
+  renderTabs(p);if(p)$("nRemind").hidden=true;else renderRemindCard($("nRemind"),false);
   // 「待辦清單」頁（例如代辦）：不顯示行程表，改顯示跟總日曆一樣的待辦清單
   {const tc=$("nTodo"),tp=!!(p&&p.kind==="todo");$("npSched").hidden=tp;
    if(tp){if(tc.parentElement!==$("npView"))$("npView").insertBefore(tc,$("npSched"));renderTodos()}
@@ -116,7 +124,7 @@ function itemRow(it,showPage,inTodo){
   const sb=mkEl("button","nstar"+(it.star?" on":""),it.star?"★":"☆");sb.type="button";
   sb.setAttribute("aria-pressed",it.star?"true":"false");sb.setAttribute("aria-label",`${it.title||""}：顯示在總日曆`);sb.title=it.star?"已顯示在總日曆，點一下取消":"點一下顯示在總日曆";
   sb.onclick=()=>toggleField(it.pid,it.id,"star",sb);
-  const tb=mkEl("button","ntodo"+(it.todo?" on":""),it.todo?"✓待辦":"＋待辦");tb.type="button";
+  const tb=mkEl("button","ntodo"+(it.todo?" on":""),it.todo?"已在待辦":"＋待辦");tb.type="button";
   tb.setAttribute("aria-pressed",it.todo?"true":"false");tb.setAttribute("aria-label",`${it.title||""}：放進待辦`);
   tb.onclick=()=>toggleTodo(it.pid,it.id,tb);
   r.append(mb,tb,sb);
@@ -131,7 +139,7 @@ async function toggleField(pid,id,k,btn){
 async function toggleTodo(pid,id,btn){
   const p=notes.find(x=>x.id===pid);if(!p||!notesRef)return;
   const list=(p.items||[]).map(x=>x.id===id?{...x,todo:!x.todo,pri:x.pri||(!x.todo?autoCat(x.title):x.pri)||null}:x),v=!!list.find(x=>x.id===id).todo;
-  if(btn){btn.classList.toggle("on",v);btn.textContent=v?"✓待辦":"＋待辦";btn.setAttribute("aria-pressed",v?"true":"false");btn.disabled=true}
+  if(btn){btn.classList.toggle("on",v);btn.textContent=v?"已在待辦":"＋待辦";btn.setAttribute("aria-pressed",v?"true":"false");btn.disabled=true}
   try{await notesRef.doc(pid).update({items:list});toast(v?"已放進待辦 ✓":"已從待辦拿掉")}catch(e){toast("沒有存到，請再試一次");if(btn)btn.disabled=false}
 }
 async function toggleMany(pid,ids,v,btn){
@@ -299,14 +307,14 @@ async function movePage(pid,to){
 }
 function editPage(){
   const p=notes.find(x=>x.id===noteSel);if(!p)return;
-  const others=notes.filter(x=>x.id!==p.id),idx=notes.findIndex(x=>x.id===p.id);
+  const others=notes.filter(x=>x.id!==p.id),idx=notes.findIndex(x=>x.id===p.id),lastTodo=p.kind==="todo"&&notes.filter(x=>x.kind==="todo").length===1;
   const posOpts=[["0","最前面（總日曆後面）"]].concat(others.map((x,i)=>[String(i+1),`「${x.title||"未命名"}」後面`]));
   openForm({title:"編輯頁面",fields:[{key:"t",label:"頁面名稱",value:p.title||"",full:true},{key:"s",label:"總日曆上的簡稱（例如：生資；空白就不顯示）",value:pageTag(p),full:true},
       {key:"pos",label:"按鈕位置",options:posOpts,value:String(idx),full:true},
-      {key:"kind",label:"這頁顯示成",options:[["sched","行程表（課表、行事曆）"],["todo","待辦清單（跟總日曆的待辦一樣）"]],value:p.kind==="todo"?"todo":"sched",full:true}],
+      ...(lastTodo?[]:[{key:"kind",label:"這頁顯示成",options:[["sched","行程表（課表、行事曆）"],["todo","待辦清單"]],value:p.kind==="todo"?"todo":"sched",full:true}])],
     validate:()=>fv("t")?"":"請輸入頁面名稱",
-    onSave:async()=>{await notesRef.doc(p.id).update({title:fv("t").slice(0,40),short:fv("s").slice(0,6),kind:fv("kind")});const to=+fv("pos");if(to!==idx)await movePage(p.id,to)},
-    onDelete:async()=>{const pid=p.id;closePage();const sn=await notesRef.doc(pid).collection("imgs").get();for(const d of sn.docs||[])await notesRef.doc(pid).collection("imgs").doc(d.id).delete();await notesRef.doc(pid).delete();render()}});
+    onSave:async()=>{await notesRef.doc(p.id).update({title:fv("t").slice(0,40),short:fv("s").slice(0,6),kind:lastTodo?"todo":fv("kind")});const to=+fv("pos");if(to!==idx)await movePage(p.id,to)},
+    onDelete:lastTodo?null:async()=>{const pid=p.id;closePage();const sn=await notesRef.doc(pid).collection("imgs").get();for(const d of sn.docs||[])await notesRef.doc(pid).collection("imgs").doc(d.id).delete();await notesRef.doc(pid).delete();render()}});
 }
 function itemFields(it,pageSel){
   const f=[];
@@ -383,7 +391,7 @@ function memoPage(txt){
 async function memoToTodo(o,box){
   if(!notesRef)return;const p=memoPage(o.txt);
   const it={id:"m"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:o.date,time:memoTime(o.txt),title:memoTitle(o.txt),note:(/前/.test(o.txt)?`${nMD(o.date)} 前・`:"")+"來自隨手記",star:true,todo:true,pri:autoCat(o.txt+" "+((o.sec&&o.sec.h)||"")),remind:null,ts:Date.now()};
-  try{if(p)await notesRef.doc(p.id).update({items:(p.items||[]).concat([it])});else await notesRef.add({title:"學校",text:"",items:[it],ts:Date.now(),order:Date.now()});toast("已放進待辦，也加到總日曆 ✓")}catch(e){toast("沒有存到，請再試一次");if(box)box.checked=false}
+  try{if(p)await notesRef.doc(p.id).update({items:(p.items||[]).concat([it])});else await notesRef.add({title:"學校",text:"",items:[it],ts:Date.now(),order:Date.now()});toast("已放進待辦，也加到總日曆 ✓")}catch(e){toast("沒有存到，請再試一次")}
 }
 function renderMemoSum(){
   const box=$("nMemoSum");if(!box)return;box.innerHTML="";
@@ -413,10 +421,9 @@ function renderMemoSum(){
     if(it){if(it.ptag)tx.appendChild(mkEl("span","ptag",it.ptag));tx.appendChild(document.createTextNode((it.star?"★ ":"")+it.title));const sub=[it.time&&!(it.note||"").includes(it.time)?it.time:"",it.note].filter(Boolean).join("・");if(sub)tx.appendChild(mkEl("small",null,sub));
       tx.onclick=()=>{const p=notes.find(x=>x.id===it.pid);if(p)editItem(p,p.items.find(x=>x.id===it.id))}}
     else{tx.appendChild(document.createTextNode(memoTitle(o.txt)));tx.appendChild(mkEl("small",null,"隨手記"+(o.sec&&o.sec.h?"・"+(o.sec.c?o.sec.c+" ":"")+o.sec.h:"")+(o.time?"・"+o.time:"")));tx.onclick=()=>{const ta=$("nMemo");ta.focus();ta.scrollIntoView({block:"center"})}}
-    const lb=mkEl("label","tdck"),cb=document.createElement("input");cb.type="checkbox";cb.checked=!!(it&&it.todo);
-    cb.setAttribute("aria-label",`${it?it.title:memoTitle(o.txt)}：放進待辦`);
-    cb.onchange=()=>{cb.disabled=true;if(it)toggleTodo(it.pid,it.id,null);else memoToTodo(o,cb)};
-    lb.append(cb,document.createTextNode("待辦"));
+    const on=!!(it&&it.todo),lb=mkEl("button","ntodo"+(on?" on":""),on?"已在待辦":"＋待辦");lb.type="button";
+    lb.setAttribute("aria-pressed",on?"true":"false");lb.setAttribute("aria-label",`${it?it.title:memoTitle(o.txt)}：放進待辦`);
+    lb.onclick=()=>{lb.disabled=true;if(it)toggleTodo(it.pid,it.id,lb);else memoToTodo(o,null)};
     r.append(dt,tx,lb);box.appendChild(r);
   });
 }

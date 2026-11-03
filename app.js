@@ -56,11 +56,13 @@ function render(){
   if(!loaded){$("status").hidden=false;$("status").textContent="載入中…";$("wizard").hidden=true;$("app").hidden=true;return}
   if(!settings){showWizard();$("app").hidden=true;$("backBtn").hidden=true;return}
   $("wizard").hidden=true;
+  if(needWho()){renderWho("in");["app","quote","subline","datebar","ledgerSw","tabbar","acctBtn","musicBtn"].forEach(i=>{$(i).hidden=true});$("backBtn").hidden=true;$("appTitle").hidden=false;return}
+  $("who").hidden=true;
   {const inSet=view==="set"||view==="cal"||view==="bd"||view==="note";$("quote").hidden=inSet||!quoteOn();$("subline").hidden=inSet;$("datebar").hidden=inSet}
   if(view==="set")renderSet();
   {const v=$("voice");if(view==="month"){if(v.parentElement!==$("vMonth"))$("vMonth").insertBefore(v,$("monthTitle").nextSibling)}else if(v.parentElement!==$("vHome"))$("vHome").insertBefore(v,$("vHome").firstChild)}
   {const hr=$("homeRemind"),vh=$("vHome");if(vh.firstChild!==hr)vh.insertBefore(hr,vh.firstChild)}
-  $("tabbar").hidden=false;requestAnimationFrame(fitQuote);$("tabRec").classList.toggle("on",view!=="set"&&view!=="cal"&&view!=="bd"&&view!=="note");$("tabNote").classList.toggle("on",view==="note");if(view==="note")renderNotes();renderRemindCard($("homeRemind"),true);$("tabSet").classList.toggle("on",view==="set");$("tabCal").classList.toggle("on",view==="cal"||view==="bd");if(view==="cal")renderCal();if(view==="bd")renderBdList();
+  $("tabbar").hidden=false;requestAnimationFrame(fitQuote);$("tabRec").classList.toggle("on",view!=="set"&&view!=="cal"&&view!=="bd"&&view!=="note");$("tabNote").classList.toggle("on",view==="note");if(view==="note")renderNotes();$("homeRemind").hidden=true;$("tabSet").classList.toggle("on",view==="set");$("tabCal").classList.toggle("on",view==="cal"||view==="bd");if(view==="cal")renderCal();if(view==="bd")renderBdList();
   $("app").hidden=false;
   const ex=expenses.filter(e=>e.month===cur).sort((a,b)=>b.date.localeCompare(a.date));
   const spent=ex.reduce((s,e)=>s+(+e.amount||0),0),incM=incomeSum(cur),allow=allowanceOf(cur)+incM;
@@ -330,7 +332,7 @@ function enterLedger(kind){
   unsubs.push(cpCol.onSnapshot(sn=>{coupons=sn.docs.map(d=>({id:d.id,...d.data()}));if(loaded)renderCoupons()},()=>{}));
   unsubs.push(incCol.onSnapshot(sn=>{incomes=sn.docs.map(d=>({id:d.id,...d.data()}));if(loaded)render();schedulePublish()},()=>{}));
   notesSub();
-  unsubs.push(prefsRef.onSnapshot(sn=>{const d=sn.exists?sn.data():null;curPrefs=d;prefsSeen=true;applyBg(d&&d.bg);setQuote();if(view==="set"&&setSub==="look")renderLook();if(loaded)render()},()=>{}));
+  unsubs.push(prefsRef.onSnapshot(sn=>{const d=sn.exists?sn.data():null;curPrefs=d;prefsSeen=true;applyBg(d&&d.bg);applyAppIcon();setQuote();if(view==="set"&&setSub==="look")renderLook();if(loaded)render()},()=>{}));
   render();window.scrollTo(0,0);
 }
 function renderLedgerSw(){
@@ -339,8 +341,7 @@ function renderLedgerSw(){
 }
 function renderAcct(){
   const b=$("acctBtn");b.hidden=!me||!curKey;if(b.hidden)return;
-  const im=$("acctImg"),ph=(me&&me.photoURL)||"";im.hidden=!ph;if(ph&&im.getAttribute("src")!==ph)im.src=ph;
-  $("acctIni").hidden=!!ph;$("acctIni").textContent=myName().slice(0,1);
+  $("acctImg").hidden=true;const s=$("acctIni");s.hidden=false;s.innerHTML="";s.appendChild(faceEl(myFace(),myId,"hav"));b.setAttribute("aria-label","換人（"+myName()+"）");
 }
 
 // ---- wizard ----
@@ -381,7 +382,7 @@ function showWizard(){
     nx.disabled=true;
     const chosen=wz.list.filter(c=>c.on),allow=Math.max(0,+wz.allow||0);
     const data={categories:chosen.map(c=>({name:c.name,budget:Math.max(0,+c.budget||0)})),allowance:{[cur]:allow},defaultAllowance:allow,...(fam?{createdBy:myId}:{share:"none"})};
-    try{await base.set(data);wz=null;view="home"}
+    try{await base.set(data);wz=null;view="home";setPicked(true);if(curKey==="me")offerPin()}
     catch(e){$("wzMsg").textContent="儲存失敗，請稍後再試";nx.disabled=false}
   };
   nav.appendChild(nx);
@@ -686,7 +687,7 @@ function setTitle(k){if(curKey==="fam"&&k==="cat")return"共同帳的預算與�
 function setValue(k){
   if(k==="family")return hid?hhName():"還沒有";
   if(k==="account")return(me&&me.email)||"";
-  if(k==="look")return(curPrefs&&curPrefs.bg?"有背景":"無背景")+"・"+(quoteOn()?"每日一句開":"每日一句關")+(myQuotes().length?`・自己的句子 ${myQuotes().length} 則`:"");
+  if(k==="look")return(curPrefs&&curPrefs.bg?"有背景":"無背景")+"・"+(quoteOn()?"每日一句開":"每日一句關")+(quoteSetKey()?`・${quoteSetName(quoteSetKey())}`:"");
   if(k==="remind"){const t=curPrefs&&curPrefs.remindTime;return t?"每天 "+t:"未設定"}
   if(k==="goal")return goal?goal.name:(hid?"未設定":"需先加入家庭");
   if(!settings)return"";
@@ -769,15 +770,16 @@ $("fbSend").onclick=async()=>{
 // ---- generic form sheet ----
 let fsCfg=null,fsDelArmed=false;
 function openForm(cfg){
-  fsCfg=cfg;fsDelArmed=false;$("fsTitle").textContent=cfg.title;$("fsSave").textContent=cfg.okLabel||"儲存";$("fsMsg").textContent="";
+  fsCfg=cfg;fsDelArmed=false;$("fsTitle").textContent=cfg.title;$("fsCancel").textContent=cfg.cancelLabel||"取消";$("fsSave").textContent=cfg.okLabel||"儲存";$("fsMsg").textContent="";
   $("fsSub").hidden=!cfg.sub;$("fsSub").textContent=cfg.sub||"";
   const box=$("fsFields");box.innerHTML="";
   cfg.fields.forEach(f=>{
+    if(f.custom){const l=document.createElement("div");l.className="full fcust";l.appendChild(mkEl("span","fl",f.label));f.custom(l);box.appendChild(l);return}
     const l=document.createElement("label");if(f.full)l.className="full";l.append(document.createTextNode(f.label));
     let inp;
     if(f.options){inp=document.createElement("select");f.options.forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;inp.appendChild(o)})}
     else if(f.textarea){inp=document.createElement("textarea");inp.rows=4;inp.maxLength=400;if(f.placeholder)inp.placeholder=f.placeholder}
-    else{inp=document.createElement("input");inp.type=f.type||"text";if(f.type==="number"){inp.min="0";inp.inputMode="numeric"}if(f.placeholder)inp.placeholder=f.placeholder}
+    else{inp=document.createElement("input");inp.type=f.type||"text";if(f.type==="number"){inp.min="0";inp.inputMode="numeric"}if(f.inputmode)inp.inputMode=f.inputmode;if(f.placeholder)inp.placeholder=f.placeholder;if(f.type==="password")inp.autocomplete="off"}
     inp.id="fs_"+f.key;inp.value=f.value==null?"":f.value;
     if(f.list){const dl=document.createElement("datalist");dl.id="dl_"+f.key;f.list.forEach(v=>{const o=document.createElement("option");o.value=v;dl.appendChild(o)});inp.setAttribute("list",dl.id);l.appendChild(dl)}
     l.appendChild(inp);box.appendChild(l);
@@ -790,7 +792,7 @@ const fv=k=>{const e=$("fs_"+k);return e?e.value.trim():""};
 $("fsCancel").onclick=closeForm;
 $("fsSave").onclick=async()=>{
   if(!fsCfg)return;const r=fsCfg.validate?fsCfg.validate():"";if(r){$("fsMsg").textContent=r;return}
-  $("fsSave").disabled=true;try{await fsCfg.onSave();closeForm()}catch(e){$("fsMsg").textContent="儲存失敗，請稍後再試"}$("fsSave").disabled=false;
+  $("fsSave").disabled=true;try{await fsCfg.onSave();closeForm()}catch(e){$("fsMsg").textContent=(e&&e.userMsg)||"儲存失敗，請稍後再試"}$("fsSave").disabled=false;
 };
 $("fsDel").onclick=async()=>{
   if(!fsCfg||!fsCfg.onDelete)return;
@@ -1005,23 +1007,55 @@ function renderReminder(){
 
 // ---- look: background + daily quote ----
 function renderLook(){
-  $("quoteOn").checked=quoteOn();$("quoteSrc").value=quoteSrc();$("quoteSet").value=quoteSetKey()||"";
+  renderAppIcons();
+  $("quoteOn").checked=quoteOn();
+  {const sel=$("quoteSet"),cur=quoteSetKey()||"";sel.innerHTML="";
+   const og=(label,opts)=>{const g=document.createElement("optgroup");g.label=label;opts.forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;g.appendChild(o)});sel.appendChild(g)};
+   if(!cur){const o=document.createElement("option");o.value="";o.textContent="還沒選";o.disabled=true;sel.appendChild(o)}
+   og("內建主題",QUOTE_SETS.map(s=>[s.k,`${s.name}：${s.desc}`]));
+   const th=myThemes();if(th.length)og("我的主題",(th.length>1?[["my:*","我自己的全部句子"]]:[]).concat(th.map(t=>["my:"+t,t])));
+   sel.value=cur}
   const box=$("myQuoteList");box.innerHTML="";const list=myQuotes();
-  if(!list.length){box.appendChild(mkEl("p","sub","還沒有自己的句子。按「＋ 新增句子」寫下喜歡的話、座右銘或提醒自己的事。"));return}
-  list.forEach((q,i)=>{const b=mkEl("button","mqr");b.type="button";b.appendChild(mkEl("span","t",q.t));if(q.src)b.appendChild(mkEl("small",null,"— "+q.src));b.onclick=()=>editMyQuote(i);box.appendChild(b)});
+  if(!list.length){box.appendChild(mkEl("p","sub","還沒有自己的主題。按「＋ 新增句子」寫下喜歡的話，可以取一個主題名稱，例如「我的座右銘」「考試加油」。"));return}
+  myThemes().forEach(th=>{
+    const its=list.map((q,i)=>({q,i})).filter(x=>myThemeOf(x.q)===th);
+    const hd=mkEl("div","mqh");hd.appendChild(mkEl("b",null,`${th}（${its.length}）`));
+    if(quoteSetKey()!=="my:"+th){const u=mkEl("button","ghost sm","用這個主題");u.type="button";u.onclick=()=>pickQuoteSet("my:"+th);hd.appendChild(u)}else hd.appendChild(mkEl("small","m","使用中"));
+    box.appendChild(hd);
+    its.forEach(({q,i})=>{const b=mkEl("button","mqr");b.type="button";b.appendChild(mkEl("span","t",q.t));if(q.src)b.appendChild(mkEl("small",null,"— "+q.src));b.onclick=()=>editMyQuote(i);box.appendChild(b)});
+  });
 }
 function editMyQuote(i){
   const list=myQuotes(),isNew=i==null,q=isNew?{}:list[i];
-  openForm({title:isNew?"新增句子":"修改句子",sub:"每天會從句子裡依序換一則顯示在首頁。",fields:[{key:"qt",label:"句子",value:q.t||"",full:true,textarea:true,placeholder:"例如：今天也要好好照顧自己。"},{key:"qs",label:"出處（可不填）",value:q.src||"",full:true,placeholder:"例如：自己、某本書、某個人"}],
+  const curK=quoteSetKey()||"",defTh=isNew?(curK.startsWith("my:")&&curK!=="my:*"?curK.slice(3):(myThemes()[0]||MY_DEF)):myThemeOf(q);
+  openForm({title:isNew?"新增句子":"修改句子",sub:"每天會從選的主題裡依序換一則顯示在首頁。",fields:[{key:"qt",label:"句子",value:q.t||"",full:true,textarea:true,placeholder:"例如：今天也要好好照顧自己。"},{key:"qs",label:"出處（可不填）",value:q.src||"",full:true,placeholder:"例如：自己、某本書、某個人"},{key:"qth",label:"主題（打新的名字就會新增一個主題）",value:defTh,full:true,list:myThemes().length?myThemes():[MY_DEF],placeholder:"例如：我的座右銘"}],
     validate:()=>fv("qt")?"":"請輸入句子",
-    onSave:async()=>{const nq={id:q.id||("q"+Date.now().toString(36)),t:fv("qt").slice(0,400),src:fv("qs").slice(0,60)};const nl=isNew?list.concat([nq]):list.map((x,j)=>j===i?nq:x);
-      const patch={myQuotes:nl};if(isNew&&!list.length&&!(curPrefs&&curPrefs.quoteSrc))patch.quoteSrc="both";
+    onSave:async()=>{const th=(fv("qth")||MY_DEF).slice(0,20),nq={id:q.id||("q"+Date.now().toString(36)),t:fv("qt").slice(0,400),src:fv("qs").slice(0,60),theme:th};const nl=isNew?list.concat([nq]):list.map((x,j)=>j===i?nq:x);
+      const patch={myQuotes:nl};if(isNew&&!(curPrefs&&curPrefs.quoteSet))patch.quoteSet="my:"+th;
       curPrefs={...(curPrefs||{}),...patch};renderLook();setQuote();await prefsRef.set(patch,{merge:true})},
     onDelete:isNew?null:async()=>{const nl=list.filter((x,j)=>j!==i);curPrefs={...(curPrefs||{}),myQuotes:nl};renderLook();setQuote();await prefsRef.set({myQuotes:nl},{merge:true})}});
 }
+// 主畫面圖示：每個人可以選自己喜歡的（iPhone 加入主畫面時會用頁面上的 apple-touch-icon）
+const APP_ICONS=[["coral","暖橘記帳本"],["piggy","小豬撲滿"],["home","溫暖小家"],["calendar","日曆"],["wallet","錢包"],["ji","記"]];
+function applyAppIcon(){
+  const k=curPrefs&&curPrefs.appIcon,img=curPrefs&&curPrefs.appIconImg;
+  const href=k==="custom"&&img?img:`icons/home/${APP_ICONS.some(x=>x[0]===k)?k:"coral"}-180.png`;
+  let l=document.querySelector('link[rel="apple-touch-icon"]');if(!l){l=document.createElement("link");l.rel="apple-touch-icon";document.head.appendChild(l)}
+  if(l.getAttribute("href")!==href)l.setAttribute("href",href);
+}
+function renderAppIcons(){
+  const g=$("appIconGrid");if(!g)return;g.innerHTML="";const cur=(curPrefs&&curPrefs.appIcon)||"coral";
+  APP_ICONS.forEach(([k,n])=>{const b=mkEl("button","aib"+(cur===k?" on":""));b.type="button";b.setAttribute("aria-pressed",cur===k?"true":"false");
+    const im=document.createElement("img");im.src=`icons/home/${k}-180.png`;im.alt="";b.append(im,mkEl("span",null,n));b.onclick=()=>setAppIcon(k);g.appendChild(b)});
+  if(curPrefs&&curPrefs.appIconImg){const b=mkEl("button","aib"+(cur==="custom"?" on":""));b.type="button";const im=document.createElement("img");im.src=curPrefs.appIconImg;im.alt="";b.append(im,mkEl("span",null,"我的照片"));b.onclick=()=>setAppIcon("custom");g.appendChild(b)}
+}
+async function setAppIcon(k,img){
+  const patch={appIcon:k,...(img?{appIconImg:img}:{})};curPrefs={...(curPrefs||{}),...patch};applyAppIcon();renderAppIcons();
+  $("appIconMsg").textContent="選好了！刪掉主畫面舊的圖示，再「加入主畫面」一次就會換新。";try{await prefsRef.set(patch,{merge:true})}catch(e){}
+}
+$("appIconOwn").onclick=()=>{const fi=document.createElement("input");fi.type="file";fi.accept="image/*";fi.onchange=async()=>{const f=fi.files&&fi.files[0];if(!f)return;try{setAppIcon("custom",await squareThumb(f,180))}catch(e){$("appIconMsg").textContent="這張照片讀不出來"}};fi.click()};
 $("myQuoteAdd").onclick=()=>editMyQuote(null);
 $("quoteSet").onchange=e=>{const v=e.target.value;if(v)pickQuoteSet(v)};
-$("quoteSrc").onchange=async e=>{const v=e.target.value;if(v==="mine"&&!myQuotes().length){$("quoteMsg").textContent="先新增至少一句自己的句子，才能只用自己的句子。";e.target.value=quoteSrc();return}$("quoteMsg").textContent="";curPrefs={...(curPrefs||{}),quoteSrc:v};setQuote();try{await prefsRef.set({quoteSrc:v},{merge:true})}catch(err){}};
 $("quoteOn").onchange=async e=>{try{await prefsRef.set({quote:e.target.checked},{merge:true})}catch(err){}};
 $("bgFile").onchange=async e=>{
   const f=e.target.files&&e.target.files[0];if(!f||!prefsRef)return;
@@ -1350,15 +1384,41 @@ const QUOTE_SETS=[
     QL("偶爾發呆，也是在幫自己充電。","輕鬆小品"),QL("把桌上收乾淨一角，心情也會跟著清爽。","輕鬆小品"),
     QL("今天走路的時候，抬頭看看樹。","輕鬆小品"),QL("累了就休息，明天的你會感謝現在的你。","輕鬆小品"),
     QL("存下的每一塊錢，都是給未來自己的禮物。","輕鬆小品"),QL("給自己一點掌聲，你已經很努力了。","輕鬆小品"),
-    QL("一杯熱茶、一首喜歡的歌，就是很好的晚上。","輕鬆小品"),QL("把今天最開心的一件事記下來吧。","輕鬆小品")]}
+    QL("一杯熱茶、一首喜歡的歌，就是很好的晚上。","輕鬆小品"),QL("把今天最開心的一件事記下來吧。","輕鬆小品")]},
+  {k:"daojia",name:"道家智慧",desc:"老子、莊子的話",list:[
+    QL("上善若水。水善利萬物而不爭。","《老子・第八章》"),QL("知人者智，自知者明。勝人者有力，自勝者強。","《老子・第三十三章》"),
+    QL("知足者富，強行者有志。","《老子・第三十三章》"),QL("天下難事，必作於易；天下大事，必作於細。","《老子・第六十三章》"),
+    QL("合抱之木，生於毫末；九層之臺，起於累土。","《老子・第六十四章》"),QL("禍兮福之所倚，福兮禍之所伏。","《老子・第五十八章》"),
+    QL("大方無隅，大器晚成，大音希聲，大象無形。","《老子・第四十一章》"),QL("吾生也有涯，而知也無涯。","《莊子・養生主》"),
+    QL("君子之交淡若水，小人之交甘若醴。","《莊子・山木》"),QL("北冥有魚，其名為鯤。鯤之大，不知其幾千里也。","《莊子・逍遙遊》"),
+    QL("至人無己，神人無功，聖人無名。","《莊子・逍遙遊》"),QL("井蛙不可以語於海者，拘於虛也。","《莊子・秋水》")]},
+  {k:"licai",name:"理財小語",desc:"跟錢好好相處的小提醒",list:[
+    QL("記帳不是為了不花錢，是為了知道錢去了哪裡。","理財小語"),QL("先存錢，再花錢。","理財小語"),
+    QL("想買的東西先放進購物車，等三天再決定。","理財小語"),QL("比價之前，先問自己：真的需要嗎？","理財小語"),
+    QL("固定支出先算好，剩下的才是能自由花的錢。","理財小語"),QL("每個月存下一點點，時間會幫你變多。","理財小語"),
+    QL("別讓分期付款，變成分期煩惱。","理財小語"),QL("把存錢目標寫下來，就比較容易達成。","理財小語"),
+    QL("買之前想一想：這個東西我會用幾次？","理財小語"),QL("偶爾犒賞自己沒關係，記下來就好。","理財小語"),
+    QL("緊急備用金，是給未來的自己一份安心。","理財小語"),QL("今天少喝一杯飲料，就離目標近一步。","理財小語")]},
+  {k:"jiaren",name:"家人溫暖",desc:"想到家人的小提醒",list:[
+    QL("今天記得跟家人一起吃頓飯。","家人溫暖"),QL("打通電話給好久沒聊的家人吧。","家人溫暖"),
+    QL("一句「辛苦了」，就能讓家人開心一整天。","家人溫暖"),QL("回家的時候，記得說聲「我回來了」。","家人溫暖"),
+    QL("幫家裡做一件小事，例如倒垃圾或洗碗。","家人溫暖"),QL("把今天發生的趣事，跟家人分享。","家人溫暖"),
+    QL("家人的生日快到了嗎？可以先想想禮物。","家人溫暖"),QL("拍一張全家的合照，留住今天。","家人溫暖"),
+    QL("吵架了也沒關係，先說對不起的人最勇敢。","家人溫暖"),QL("謝謝家人，一直在身邊。","家人溫暖")]}
 ];
-const quoteSetKey=()=>{const k=curPrefs&&curPrefs.quoteSet;return QUOTE_SETS.some(s=>s.k===k)?k:null};
-const quoteSetList=()=>{const s=QUOTE_SETS.find(x=>x.k===quoteSetKey());return s?s.list:QUOTES};
+const MY_DEF="我的句子";
+const myThemeOf=q=>(q&&q.theme)||MY_DEF;
+const myThemes=()=>[...new Set(myQuotes().map(myThemeOf))];
+const quoteSetKey=()=>{const k=curPrefs&&curPrefs.quoteSet;if(QUOTE_SETS.some(s=>s.k===k))return k;
+  if(typeof k==="string"&&k.startsWith("my:")&&myQuotes().length&&(k==="my:*"||myThemes().includes(k.slice(3))))return k;
+  if(!k&&myQuotes().length)return "my:*";return null};
+const quoteSetList=()=>{const k=quoteSetKey()||"";if(k.startsWith("my:")){const l=k==="my:*"?myQuotes():myQuotes().filter(q=>myThemeOf(q)===k.slice(3));return l.length?l:QUOTES}const s=QUOTE_SETS.find(x=>x.k===k);return s?s.list:QUOTES};
+const quoteSetName=k=>{if(!k)return"";if(k==="my:*")return"我自己的全部句子";if(k.startsWith("my:"))return k.slice(3);const s=QUOTE_SETS.find(x=>x.k===k);return s?s.name:""};
 let prefsSeen=false;
 // 自己的句子：存在 prefs/ui.myQuotes；quoteSrc = builtin（內建）／mine（只用我的）／both（兩種都用）
 const myQuotes=()=>(curPrefs&&Array.isArray(curPrefs.myQuotes))?curPrefs.myQuotes.filter(x=>x&&x.t):[];
 const quoteSrc=()=>{const s=curPrefs&&curPrefs.quoteSrc;if(s==="builtin"||s==="mine"||s==="both")return s;return myQuotes().length?"both":"builtin"};
-function quotePool(){const mine=myQuotes(),s=quoteSrc(),base=quoteSetList();if(s==="mine"&&mine.length)return mine;if(s==="both"){const l=(quoteSetKey()?base:[]).concat(mine);return l.length?l:base}return base}
+function quotePool(){return quoteSetList()}
 let lastQuoteKey="";
 // 還沒選過主題（也沒有自己的句子）：先顯示選擇卡，不直接顯示太上感應篇
 function quotePicker(){
@@ -1367,13 +1427,15 @@ function quotePicker(){
   const g=mkEl("div","qpg");
   QUOTE_SETS.forEach(s=>{const b=mkEl("button","qpb");b.type="button";b.append(mkEl("b",null,s.name),mkEl("small",null,s.desc),mkEl("span",null,"「"+s.list[(s.k==="gaiming"?7:0)].t.slice(0,26)+(s.list[(s.k==="gaiming"?7:0)].t.length>26?"…":"")+"」"));
     b.onclick=e=>{e.stopPropagation();pickQuoteSet(s.k)};g.appendChild(b)});
+  {const b=mkEl("button","qpb qpown");b.type="button";b.append(mkEl("b",null,"✏️ 自己寫"),mkEl("small",null,"建立自己的主題"),mkEl("span",null,"寫下喜歡的話、座右銘、提醒自己的事"));
+   b.onclick=e=>{e.stopPropagation();view="set";setSub="look";render();window.scrollTo(0,0);setTimeout(()=>editMyQuote(null),50)};g.appendChild(b)}
   q.appendChild(g);
   const off=mkEl("button","ghost sm qpoff","先不用");off.type="button";off.onclick=async e=>{e.stopPropagation();curPrefs={...(curPrefs||{}),quote:false};render();try{await prefsRef.set({quote:false},{merge:true})}catch(err){}};q.appendChild(off);
 }
 async function pickQuoteSet(k){curPrefs={...(curPrefs||{}),quoteSet:k};lastQuoteKey="";setQuote();requestAnimationFrame(fitQuote);if(view==="set"&&setSub==="look")renderLook();try{await prefsRef.set({quoteSet:k},{merge:true})}catch(e){}}
 function setQuote(){
   {const q=$("quote");if(!prefsSeen){q.textContent="";lastQuoteKey="";return}
-   if(!quoteSetKey()&&!myQuotes().length&&!(curPrefs&&curPrefs.quoteSrc)){quotePicker();return}
+   if(!quoteSetKey()){quotePicker();return}
    q.classList.remove("qpick")}
   const pool=quotePool(),d=new Date(today()+"T00:00:00Z"),n=Math.floor((d-QSTART)/864e5),k=((n%pool.length)+pool.length)%pool.length,item=pool[k];
   const key=today()+"|"+item.t+"|"+(item.src||"");if(key===lastQuoteKey&&$("quote").firstChild)return;lastQuoteKey=key;
@@ -1511,15 +1573,15 @@ const inviteUrl=(h,t)=>`${SITE_URL}?join=${h}.${t}&openExternalBrowser=1`;
 async function createHousehold(name){
   const ref=DB.collection("households").doc(),b=DB.batch();
   b.set(ref,{name,owner:myId,createdAt:Date.now()});
-  b.set(ref.collection("members").doc(myId),{name:myName(),photo:(me&&me.photoURL)||"",invite:"",joinedAt:Date.now()});
+  b.set(ref.collection("members").doc(myId),{name:myName(),photo:(me&&me.photoURL)||"",avatar:(profile&&profile.avatar)||"",avc:Number.isInteger(profile&&profile.avc)?profile.avc:avcOf(null,myId),invite:"",joinedAt:Date.now()});
   await b.commit();
   await saveProfile({hids:[...new Set([...(profile.hids||[]),ref.id])],cur:ref.id});
   pickHousehold(ref.id);
 }
 let lastInvite=null;
-async function createInvite(){
+async function createInvite(extra){
   const t=randToken();
-  await DB.doc(`households/${hid}/invites/${t}`).set({by:myId,byName:myName(),hname:hhName(),createdAt:Date.now(),expiresAt:firebase.firestore.Timestamp.fromMillis(Date.now()+7*864e5)});
+  await DB.doc(`households/${hid}/invites/${t}`).set({...(extra||{}),by:myId,byName:myName(),hname:hhName(),createdAt:Date.now(),expiresAt:firebase.firestore.Timestamp.fromMillis(Date.now()+7*864e5)});
   lastInvite={h:hid,t,url:inviteUrl(hid,t)};return lastInvite;
 }
 let invites=[],invSub=null,invFor=null;
@@ -1532,6 +1594,7 @@ async function copyText(t){try{await navigator.clipboard.writeText(t);return tru
 function toast(t){const el=$("toast");el.textContent=t;el.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>{el.hidden=true},2600)}
 function mkEl(tag,cls,txt){const x=document.createElement(tag);if(cls)x.className=cls;if(txt!=null)x.textContent=txt;return x}
 function avatarEl(m){
+  if(m&&(m.avatar||!m.photo||m.id))return faceEl(m,(m&&m.id)||(m&&m.name),"mav");
   const a=mkEl("span","mav");
   if(m&&m.photo){const im=document.createElement("img");im.src=m.photo;im.alt="";im.referrerPolicy="no-referrer";im.onerror=()=>{im.remove();a.textContent=((m&&m.name)||"?").slice(0,1)};a.appendChild(im)}
   else a.textContent=((m&&m.name)||"?").slice(0,1);
@@ -1643,7 +1706,7 @@ async function prepareJoin(){
   try{
     const sn=await DB.doc(`households/${h}/invites/${t}`).get();
     if(!sn.exists)joinInfo.state="bad";
-    else{const d=sn.data(),exp=d.expiresAt&&d.expiresAt.toMillis?d.expiresAt.toMillis():0;joinInfo={h,t,state:exp<Date.now()?"expired":"ready",hname:d.hname||"家人的家",byName:d.byName||"家人"}}
+    else{const d=sn.data(),exp=d.expiresAt&&d.expiresAt.toMillis?d.expiresAt.toMillis():0;joinInfo={h,t,state:exp<Date.now()?"expired":"ready",hname:d.hname||"家人的家",byName:d.byName||"家人",pid:d.pid||"",pname:d.pname||"",pend:Array.isArray(d.pend)?d.pend:[]}}
   }catch(e){joinInfo.state="bad"}
   render();
 }
@@ -1655,15 +1718,24 @@ function renderJoinCard(){
     const b=mkEl("button","","先進入我的帳");b.type="button";b.onclick=()=>{joinDone=true;joinInfo=null;history.replaceState(null,"",SITE_URL);startLedgers()};c.appendChild(b);return;
   }
   c.append(mkEl("h2","",`${j.byName}邀請你加入「${j.hname}」`),mkEl("p","sub","加入以後可以一起記「全家的帳」，也能選擇要不要分享自己的帳給家人看。你自己的帳只有你看得到。"));
-  const l=mkEl("label","jl","在這個家你叫什麼？");const inp=document.createElement("input");inp.value=(profile&&profile.name)||"";inp.placeholder="例如 媽媽、姐姐、弟弟";inp.maxLength=20;l.appendChild(inp);c.appendChild(l);
+  const l=mkEl("label","jl","在這個家你叫什麼？");const inp=document.createElement("input");inp.value=j.pname||(profile&&profile.name)||"";inp.placeholder="例如 媽媽、姐姐、弟弟";inp.maxLength=20;l.appendChild(inp);
+  // 全家一起邀請的連結：先選「我是哪一位」
+  if(!j.pid&&j.pend&&j.pend.length){
+    c.appendChild(mkEl("div","jwho","你是哪一位？"));const g=mkEl("div","jtiles");
+    const mk=(p,label)=>{const b=mkEl("button","tile jt"+(j.pick===(p?p.id:"")?" on":""));b.type="button";b.appendChild(p?faceEl(p,p.id):addFace());b.appendChild(mkEl("span","nm",label));
+      b.onclick=()=>{j.pick=p?p.id:"";j.pid=p?p.id:"";inp.value=p?p.name:((profile&&profile.name)||"");g.querySelectorAll(".jt").forEach(x=>x.classList.toggle("on",x===b));j.pid="";j.chosen=p?p.id:""};g.appendChild(b)};
+    j.pend.forEach(p=>mk(p,p.name));mk(null,"都不是");c.appendChild(g);
+  }
+  c.appendChild(l);
   const r=mkEl("div","bt"),ok=mkEl("button","","加入"),no=mkEl("button","ghost","先不要");ok.type=no.type="button";const msg=mkEl("small","m");
   ok.onclick=async()=>{const n=inp.value.trim();if(!n){msg.textContent="請填一個稱呼";return}ok.disabled=true;try{await doJoin(n)}catch(e){msg.textContent="加入失敗，連結可能過期了，請家人再傳一次";ok.disabled=false}};
   no.onclick=()=>{joinDone=true;joinInfo=null;history.replaceState(null,"",SITE_URL);startLedgers()};
   r.append(ok,no,msg);c.appendChild(r);
 }
 async function doJoin(name){
-  const {h,t,hname}=joinInfo;
-  await DB.doc(`households/${h}/members/${myId}`).set({name,photo:(me&&me.photoURL)||"",invite:t,joinedAt:Date.now()});
+  const {h,t,hname}=joinInfo,pid=joinInfo.pid||joinInfo.chosen||"";
+  await DB.doc(`households/${h}/members/${myId}`).set({name,photo:(me&&me.photoURL)||"",avatar:(profile&&profile.avatar)||"",avc:Number.isInteger(profile&&profile.avc)?profile.avc:avcOf(null,myId),invite:t,joinedAt:Date.now()});
+  await claimPending(h,pid);
   await saveProfile({hids:[...new Set([...(profile.hids||[]),h])],cur:h});
   finishJoin(h,hname);
 }
@@ -1676,10 +1748,17 @@ function finishJoin(h,hname){
 // ---- account ----
 function renderAccount(){
   const c=$("acctCard");c.innerHTML="";if(!me)return;
-  const r=mkEl("div","mem");r.appendChild(avatarEl({photo:me.photoURL,name:me.displayName||myName()}));
+  const r=mkEl("div","mem");r.appendChild(faceEl(myFace(),myId,"mav"));
   const w=mkEl("div","mwho");w.append(mkEl("b","",me.displayName||myName()),mkEl("small","",me.email||""));r.appendChild(w);c.appendChild(r);
-  const lo=mkEl("button","ghost","登出");lo.type="button";lo.onclick=()=>fbAuth.signOut();
-  const row=mkEl("div","bt");row.appendChild(lo);c.appendChild(row);
+  const lo=mkEl("button","ghost","登出");lo.type="button";lo.onclick=()=>{setPicked(false);fbAuth.signOut()};
+  const ea=mkEl("button","ghost","換頭像、改稱呼");ea.type="button";ea.onclick=editMe;
+  const row=mkEl("div","bt");row.append(ea,lo);c.appendChild(row);
+  c.appendChild(mkEl("div","bdgrp","密碼鎖"));
+  c.appendChild(mkEl("p","sub",profile&&profile.pinHash?"已設定 🔒：在「選擇使用者」點你的頭像要輸入密碼。":"可以設一組 4–6 位數字的密碼，別人拿到你的手機也不能點進你的帳。")).style.margin="0 0 8px";
+  {const pb=mkEl("button","ghost",profile&&profile.pinHash?"更改或取消密碼":"設定密碼");pb.type="button";pb.onclick=editPin;const r3=mkEl("div","bt");r3.appendChild(pb);c.appendChild(r3)}
+  c.appendChild(mkEl("div","bdgrp","選人畫面"));
+  {const lk=!!(profile&&profile.whoLocked);c.appendChild(mkEl("p","sub",lk?"「新增」和「編輯」已經收起來了。":"「誰要記帳？」畫面上有「新增」和「編輯」，可以新增家人、換頭像。")).style.margin="0 0 8px";
+   const b=mkEl("button","ghost",lk?"重新顯示「新增」和「編輯」":"收起「新增」和「編輯」");b.type="button";b.onclick=lk?unlockWho:lockWho;const r4=mkEl("div","bt");r4.appendChild(b);c.appendChild(r4)}
   c.appendChild(mkEl("div","bdgrp","刪除帳號"));
   c.appendChild(mkEl("p","sub","會刪除你的帳、照片、生日名單和設定，並離開所有家庭。刪除後不能復原；想留著資料，先到「匯出與備份」下載備份檔。")).style.margin="0 0 8px";
   const del=mkEl("button","ghost","刪除我的帳號和資料");del.type="button";const msg=mkEl("small","m");
@@ -1696,13 +1775,16 @@ async function deleteAccount(){
    for(const d of sn.docs||[]){const ic=nc.doc(d.id).collection("imgs"),si=await ic.get().catch(()=>({docs:[]}));for(const x of si.docs||[])await ic.doc(x.id).delete().catch(()=>{});await nc.doc(d.id).delete().catch(()=>{})}}
   for(const p of["prefs/bdays","prefs/ui","prefs/memo"])await DB.doc(`users/${myId}/${p}`).delete().catch(()=>{});
   await DB.doc(`users/${myId}`).delete().catch(()=>{});
+  saveDevProfiles(devProfiles().filter(x=>x.uid!==myId));
   try{await me.delete()}catch(e){if(e&&e.code==="auth/requires-recent-login"){await me.reauthenticateWithPopup(new firebase.auth.GoogleAuthProvider());await me.delete()}else throw e}
 }
 
 // ---- landing / sign-in gate ----
 function renderGate(){
   const out=authState==="out"||authState==="nocfg";
-  $("landing").hidden=!out;
+  const devWho=out&&authState==="out"&&!JOIN&&!whoForceLanding&&devProfiles().length>0;
+  $("landing").hidden=!out||devWho;
+  if(devWho)renderWho("out");else if(!me||!needWho())$("who").hidden=true;
   $("joinHint").hidden=!(out&&JOIN);
   $("inapp").hidden=!(INAPP&&out);
   $("nocfg").hidden=authState!=="nocfg";
@@ -1724,7 +1806,7 @@ function loginErr(e){
   const c=(e&&e.code)||"";if(!c||c==="auth/popup-closed-by-user"||c==="auth/cancelled-popup-request")return;
   $("loginMsg").textContent=c==="auth/unauthorized-domain"?"這個網址還沒加到 Firebase 的授權網域。":c==="auth/network-request-failed"?"網路連線有問題，請再試一次。":c==="auth/disallowed-useragent"?"這個 App 內建的瀏覽器不能用 Google 登入，請改用 Safari 或 Chrome 打開。":"登入失敗（"+c+"），請再試一次。";
 }
-function stopAll(){stopSubs();notesReset();hhStop();clearTimeout(pubTimer);curKey=null;loaded=false;settings=null;expenses=[];incomes=[];coupons=[];bdays=[];curPrefs=null;hid=null;household=null;members={};others={};goal=null;contribs=[];view="home";setSub=null;applyBg("")}
+function stopAll(){whoEdit=false;stopSubs();notesReset();hhStop();clearTimeout(pubTimer);curKey=null;loaded=false;settings=null;expenses=[];incomes=[];coupons=[];bdays=[];curPrefs=null;hid=null;household=null;members={};others={};goal=null;contribs=[];view="home";setSub=null;applyBg("")}
 async function onUser(u){
   stopAll();me=u||null;joinInfo=null;
   if(!u){myId=null;profile=null;authState="out";render();return}
@@ -1735,7 +1817,7 @@ async function onUser(u){
     if(!profile){profile={name:u.displayName||"我",photo:u.photoURL||"",hids:[],cur:"",createdAt:Date.now()};await ref.set(profile)}
     else if(u.photoURL&&profile.photo!==u.photoURL)ref.update({photo:u.photoURL}).catch(()=>{});
   }catch(e){$("status").hidden=false;$("status").textContent="讀取帳號資料失敗，請重新整理。";return}
-  authState="in";
+  authState="in";rememberMe();whoForceLanding=false;
   if(JOIN&&!joinDone){await prepareJoin();return}
   startLedgers();
 }
@@ -1760,7 +1842,7 @@ $("backBtn").onclick=()=>{view="home";cur=today().slice(0,7);$("vdate").value=to
 document.querySelectorAll(".loginBtn").forEach(b=>{b.onclick=login});
 $("copyUrl").onclick=async()=>{toast(await copyText(location.href)?"已複製網址，貼到 Safari 或 Chrome 打開":"請長按網址列複製")};
 [...$("ledgerSw").children].forEach(b=>{b.onclick=()=>{if(b.dataset.k!==curKey)enterLedger(b.dataset.k)}});
-$("acctBtn").onclick=()=>{view="set";setSub="account";sstate=null;render();window.scrollTo(0,0)};
+$("acctBtn").onclick=()=>{whoEdit=false;setPicked(false);render();window.scrollTo(0,0)};
 $("hAllowBox").onclick=editAllowance;$("hAllowBox").onkeydown=e=>{if(e.key==="Enter")editAllowance()};
 $("tabCal").onclick=()=>{view="cal";const t=today();calY=+t.slice(0,4);calM=+t.slice(5,7);calSel=t;render();window.scrollTo(0,0)};
 initNotes();
@@ -1771,6 +1853,14 @@ setupEvents();setupVoice();
 $("add").onsubmit=async ev=>{ev.preventDefault();const f=ev.target;if(!col)return;
   try{await col.add({...byFields(),date:f.date.value,month:f.date.value.slice(0,7),category:f.category.value,amount:+f.amount.value,note:f.note.value.trim(),remark:f.remark.value.trim()});f.amount.value="";f.note.value="";f.remark.value=""}catch(e){}
 };
+// 有新版本時跳出提醒：打開網站、回到網站時，看看伺服器上的 index.html 是不是比較新
+{const mine=((document.querySelector('script[src*="app.js"]')||{}).src||"").match(/v=([\w-]+)/);let shown=false;
+ const check=async()=>{if(shown||!mine)return;try{const r=await fetch("index.html?_="+Date.now(),{cache:"no-store"});const t=await r.text();const m=t.match(/app\.js\?v=([\w-]+)/);
+   if(m&&m[1]!==mine[1]){shown=true;const b=document.createElement("div");b.id="updBar";b.setAttribute("role","status");const s=document.createElement("span");s.textContent="✨ 家庭記帳本有新版本";const btn=document.createElement("button");btn.type="button";btn.textContent="更新";btn.onclick=()=>{location.replace(SITE_URL+"?u="+Date.now())};b.append(s,btn);document.body.appendChild(b)}}catch(e){}};
+ setTimeout(check,4000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")check()});setInterval(check,30*60e3)}
+// 下面那排分頁：捲到最上面才出現，往下看內容時藏起來，不擋視線
+{let tk=0;const tb=$("tabbar"),upd=()=>{tk=0;tb.classList.toggle("away",window.scrollY>60)};
+ window.addEventListener("scroll",()=>{if(!tk)tk=requestAnimationFrame(upd)},{passive:true});upd()}
 setQuote();setDate();
 render();
 bootFirebase();

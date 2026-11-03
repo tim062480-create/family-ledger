@@ -482,3 +482,50 @@ body.signedout #tabbar{display:none!important}
 .qpb small{font-size:11.5px;color:var(--muted)}
 .qpb span{font-size:12.5px;line-height:1.5;color:var(--ink);font-family:"Noto Serif TC","Songti TC","PMingLiU",serif;margin-top:4px}
 .qpoff{margin-top:8px}
+
+#whoBtns{grid-template-columns:repeat(3,minmax(0,1fr));max-width:420px;gap:22px 16px}
+.tile .av{font-size:40px;color:var(--muted)}
+.tile .av.add{background:var(--track);border:2px dashed var(--line);box-shadow:none}
+.tile.edit .av{outline:3px dashed var(--accent);outline-offset:3px}
+.tile .bd{font-size:11.5px}
+#who .whoLand{display:block;margin:22px auto 0}
+.hav{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.hav img{width:100%;height:100%;object-fit:cover}
+.acct span#acctIni{display:flex}
+.mav{overflow:hidden}
+.mav img{width:100%;height:100%;object-fit:cover}
+.fcust{display:block}
+.fcust .fl{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+.avf{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.avpv .av{width:88px;height:88px;border-radius:20px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.avpv .av img{width:100%;height:100%;object-fit:cover}
+.avsw{display:flex;gap:8px;flex-wrap:wrap}
+.avsw .sw{width:32px;height:32px;border-radius:10px;padding:0;border:2px solid transparent}
+.avsw .sw.on{border-color:var(--ink)}
+/* 有背景圖時，選人畫面墊一層半透明底，字才看得清楚 */
+.hasbg #who{background:color-mix(in srgb,var(--card) 84%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-radius:24px;padding:18px 14px 22px;box-shadow:0 4px 18px rgba(0,0,0,.12)}
+.hasbg #who .sub,.hasbg #who .tile .bd{color:var(--ink);opacity:.75}
+
+#tabbar{transition:transform .25s ease,opacity .25s ease}
+#tabbar.away{transform:translateY(120%);opacity:0;pointer-events:none}
+.ntodo.on{background:color-mix(in srgb,var(--good) 12%,transparent)}
+.mqh{display:flex;justify-content:space-between;align-items:center;margin:12px 0 2px;font-size:14px}
+.qpown{border-style:dashed}
+
+.aig{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.aib{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:none;padding:4px;color:var(--ink);border-radius:14px}
+.aib img{width:100%;aspect-ratio:1;border-radius:22%;box-shadow:0 2px 8px rgba(0,0,0,.15);border:3px solid transparent}
+.aib.on img{border-color:var(--accent)}
+.aib span{font-size:11.5px}
+
+.subpg[data-sub="look"] .card>h2:first-child{display:block}
+#updBar{position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:60;display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--ink);color:var(--bg);border-radius:16px;padding:10px 14px;box-shadow:0 8px 24px rgba(0,0,0,.25);font-size:14px}
+#updBar button{background:var(--accent);color:var(--onaccent);border:none;padding:6px 14px;font-weight:700}
+
+.whoAll{display:block;margin:20px auto 0;padding:10px 18px;font-weight:700}
+.jwho{font-weight:700;margin:8px 0 6px}
+.jtiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.jt .av{border-radius:18px}
+.jt .nm{font-size:13px}
+.jt.on .av{border-color:var(--accent)}
+#who .whoLock{display:block;margin:14px auto 0;font-size:12.5px;color:var(--muted)}
