@@ -68,6 +68,8 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   await pg.click("#confirm"); await wait(300);
   ok((await pg.innerText("#vmsg")).includes("已記帳"), "confirm writes entries");
   ok(JSON.stringify(await pg.evaluate(() => localParse("活大素食 62 晚餐").map(x => [x.note, x.amount, x.remark]))) === JSON.stringify([["活大素食", 62, "晚餐"]]), "text after the amount becomes 備註");
+  ok(JSON.stringify(await pg.evaluate(() => localParse("豆花 65 下午茶 小時堂 100 午餐 蛋餅 25 早餐").map(x => [x.note, x.amount, x.remark, x.category]))) === JSON.stringify([["豆花", 65, "下午茶", "餐飲"], ["小時堂", 100, "午餐", "餐飲"], ["蛋餅", 25, "早餐", "餐飲"]]), "meal words without commas stay with their own item; 豆花 is 餐飲");
+  ok(await pg.evaluate(() => ["回台北 150", "回家車錢 200", "客運 120", "統聯 280"].every(x => localParse(x)[0].category === "交通")), "回台北、客運 count as 交通");
 
   // 3b. 記事本：頁面、行程、總日曆、提醒、行事曆檔、筆記
   await pg.evaluate(() => { localStorage.setItem("fl_fold_remind", "1"); localStorage.setItem("fl_fold_month", "1"); });
@@ -127,6 +129,8 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   ok(await pg.isHidden("#ncDay"), "day details hidden until a date is tapped");
   await pg.click(`#ncGrid .cday[data-key="${tmr}"]`); await wait(200);
   ok(await pg.isVisible("#ncDay") && (await pg.innerText("#ncDay")).includes("普化期中考"), "tapping a date pops up its items over the calendar");
+  ok(await pg.evaluate(() => { const b = document.getElementById("ncDay").getBoundingClientRect(), e = document.elementFromPoint(b.left + b.width / 2, b.top + 20); return document.getElementById("ncDay").contains(e) && b.bottom <= innerHeight; }), "day pop-up sits on top of everything, inside the screen");
+  ok(await pg.isVisible("#ncDayAdd") && await pg.isVisible("#ncAdd"), "add buttons are visible on the calendar and in the day pop-up");
   await pg.click("#ncDay .npx2"); await wait(150);
   ok(await pg.isHidden("#ncDay"), "pop-up closes");
   const [nics] = await Promise.all([pg.waitForEvent("download"), pg.click("#nIcs")]);
@@ -189,7 +193,8 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   await tab("#tabAi"); await wait(300);
   ok(await pg.isVisible("#aiCopy") && await pg.isHidden("#aiApps"), "AI tab starts with the copy button only");
   await pg.click("#aiCopy"); await wait(200);
-  ok(await pg.isVisible("#aiApps") && (await pg.$$eval("#aiApps button", b => b.map(x => x.textContent))).join() === "ChatGPT,Claude,Gemini", "after copying, the three AIs appear");
+  ok(await pg.isVisible("#aiApps") && (await pg.$$eval("#aiApps a[target=_blank]", b => b.map(x => x.textContent))).join() === "ChatGPT,Claude,Gemini", "after copying, the three AIs appear");
+  ok(await pg.evaluate(() => { const it = aiItem({ date: "2026-12-07", title: "完成 E", todo: true, cat: "功課" }); return it.todo === true && !!it.pri; }), "AI items can go straight into 待辦");
   ok((await pg.evaluate(() => aiPrompt())).includes("family-ledger-ai") && (await pg.evaluate(() => aiPrompt())).includes("期中考"), "prompt includes the format and my pages");
   const aiJson = '好的，整理如下：\n```json\n' + JSON.stringify({ app: "family-ledger-ai", v: 1, actions: [
     { do: "addExpense", date: "2026-11-02", category: "餐飲", amount: 88, note: "AI午餐", remark: "" },
