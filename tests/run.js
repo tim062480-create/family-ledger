@@ -1,4 +1,5 @@
 // End-to-end smoke test with a mock Firebase: node tests/run.js
+{ const r = require("child_process").spawnSync(process.execPath, [__dirname + "/parse_harness.js"], { encoding: "utf8" }); console.log((r.status === 0 ? "PASS " : "FAIL ") + "記帳句子解析：" + r.stdout.trim().split("\n").pop()); if (r.status) console.log(r.stdout); }
 // Needs Playwright (and a Chromium it can launch). Optional: BACKUP=path/to/backup.json to test importing it.
 const { chromium } = require("playwright");
 const http = require("http"), fs = require("fs"), path = require("path");
@@ -36,6 +37,7 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   // 1. landing
   await pg.goto(BASE); await wait(400);
   ok(await pg.isVisible("#landing"), "landing page shows when signed out");
+  ok(await pg.isVisible("#lpSkit") && await pg.isVisible("#lpPromo"), "landing page shows the AI skit and promo video");
   ok((await pg.title()).includes("家庭記帳本"), "title has 家庭記帳本");
   await shot("01-landing");
 
@@ -50,6 +52,8 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   ok(await pg.isVisible("#wizard"), "picking yourself goes back to setup");
   ok((await pg.isVisible("#fsheet")) && (await pg.innerText("#fsheet")).includes("要幫你的帳設密碼嗎"), "new account is asked once whether to set a password");
   await pg.click("#fsCancel"); await wait(200);
+  ok((await pg.innerText("#wzBody")).includes("你想用哪些功能") && (await pg.$$("#wzBody .opt.feat.on")).length === 4, "first question asks which features to use (all on by default)");
+  await pg.click("#wizard button:has-text('下一題')"); await wait(100);
   await pg.fill("#wzBody input", "14000"); await pg.click("#wizard button:has-text('下一題')");
   await wait(100); await pg.click("#wizard button:has-text('下一題')"); await wait(100);
   await pg.click("#wizard button:has-text('下一題')"); await wait(100);
@@ -182,7 +186,7 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   await tab("#tabCal"); await wait(300);
   ok((await pg.$$eval("#calGrid .l.plan", ls => ls.length)) === 0, "birthday calendar does not show notebook items");
   ok((await pg.innerText("#vCal .vhd h2")) === "朋友和家人生日", "birthday page has its heading");
-  ok(JSON.stringify(await pg.$$eval("#tabbar .tab span", s => s.map(x => x.textContent))) === JSON.stringify(["記帳", "記事本", "生日", "AI 輸入", "設定"]), "tab order 記帳・記事本・生日・AI 輸入・設定");
+  ok(JSON.stringify(await pg.$$eval("#tabbar .tab span", s => s.map(x => x.textContent))) === JSON.stringify(["記帳", "記事本", "日記", "生日", "AI 輸入", "設定"]), "tab order 記帳・記事本・日記・生日・AI 輸入・設定");
   await tab("#tabRec"); await wait(300);
   ok(await pg.isHidden("#homeRemind"), "home page no longer shows the 3-day reminder");
   ok(await pg.isVisible("#appTitle"), "app title shows on the home page");
@@ -262,7 +266,7 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   await pg.fill("#joinCard input", "媽媽"); await pg.click("#joinCard button:has-text('加入')"); await wait(600);
   ok(!pg.url().includes("join="), "join param removed from URL");
   ok(await pg.isVisible("#wizard"), "new member gets own ledger wizard");
-  for (let i = 0; i < 3; i++) { await pg.click("#wizard button:has-text('下一題')"); await wait(80); }
+  for (let i = 0; i < 4; i++) { await pg.click("#wizard button:has-text('下一題')"); await wait(80); }
   await pg.click("#wizard button:has-text('先不用')"); await pg.click("#wizard button:has-text('完成')"); await wait(300); await noPin();
   await pg.click("#ledgerSw button[data-k=fam]"); await wait(400);
   ok(!(await pg.isVisible("#wizard")) && (await pg.innerText("#monthList")).includes("花"), "member sees the shared family ledger");
@@ -317,7 +321,7 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   ok((await pg.inputValue("#joinCard input")) === "姐姐", "join form is pre-filled with the tile's name");
   await pg.click("#joinCard button:has-text('加入')"); await wait(800);
   ok(await pg.evaluate(() => { const k = Object.keys(__store).find(k => /^households\/[^/]+$/.test(k)); return !(__store[k].pending || []).length && __store[k.replace(/$/, "/members/u3")].name === "姐姐"; }), "joining takes over the 待邀請 tile");
-  for (let i = 0; i < 3; i++) { await pg.click("#wizard button:has-text('下一題')"); await wait(80); }
+  for (let i = 0; i < 4; i++) { await pg.click("#wizard button:has-text('下一題')"); await wait(80); }
   await pg.click("#wizard button:has-text('先不用')"); await pg.click("#wizard button:has-text('完成')"); await wait(300); await noPin();
   await pg.evaluate(() => firebase.auth().signOut()); await wait(200);
   await loginAs("u1", "測試弟弟");
@@ -335,6 +339,40 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   await pg.click("#mClose"); await wait(100);
   await tab("#tabSet"); await wait(300); await pg.click("#setMenu .mi:has-text('使用說明與示範')"); await wait(300);
   ok(await pg.isVisible("#guideVid") && (await pg.$$("[data-sub='guide'] details")).length >= 10, "設定 has 使用說明與示範 with the video and a guide");
+  ok(await pg.isVisible("#gdSkit") && await pg.isVisible("#gdPromo"), "guide page also has the AI skit and the promo video");
+  await pg.click("#setBack"); await wait(200); await pg.click("#setMenu .mi:has-text('帳號')"); await wait(300);
+  await pg.click("#feat_rec"); await wait(200); await pg.click("#feat_bd"); await wait(300);
+  ok(await pg.isHidden("#tabRec") && await pg.isHidden("#tabCal") && await pg.isVisible("#tabNote"), "turning off 記帳 and 生日 in 設定 hides their tabs");
+  await pg.evaluate(() => { view = "home"; render(); }); await wait(300);
+  ok(await pg.evaluate(() => view === "note"), "with 記帳 off, home goes to 記事本");
+  await tab("#tabSet"); await wait(200); await pg.click("#setMenu .mi:has-text('帳號')"); await wait(300);
+  await pg.click("#feat_rec"); await wait(200); await pg.click("#feat_bd"); await wait(300);
+  ok(await pg.isVisible("#tabRec") && await pg.isVisible("#tabCal"), "turning them back on shows the tabs again");
+  // 日記
+  await tab("#tabDiary"); await wait(400);
+  ok(await pg.isVisible("#vDiary") && (await pg.innerText("#dyTitle")).includes("今天"), "日記 opens on today");
+  await pg.fill("#dyText", "今天去攀岩，手好痠。"); await wait(1200);
+  ok(await pg.evaluate(() => Object.entries(__store).some(([k, v]) => /^users\/u1\/diary\//.test(k) && (v.text || "").includes("攀岩"))), "diary text auto-saves");
+  await pg.click("#dyMoods .dymood >> nth=0"); await wait(300);
+  ok(await pg.evaluate(() => !document.querySelector("#dyGrid")) && (await pg.$$("#vDiary .dyed")).length === 1, "today's editor is on top, no big calendar");
+  await pg.fill("#dyJump", "2025-03-14"); await pg.dispatchEvent("#dyJump", "change"); await wait(300);
+  ok((await pg.innerText("#dyTitle")).includes("2025 年 3 月 14 日") && await pg.isVisible("#dyToday"), "the small box can open any past date");
+  await pg.fill("#dyText", "一年前的日記"); await pg.click("#dyToday"); await wait(1000);
+  ok(await pg.evaluate(() => (__store["users/u1/diary/2025-03-14"] || {}).text === "一年前的日記"), "switching days saves what was typed");
+  ok((await pg.innerText("#dyTitle")).includes("今天") && (await pg.innerText("#dyList")).includes("一年前的日記"), "back on today, the other day is listed below");
+  await pg.click("#dyList .dypast >> nth=0"); await wait(300);
+  ok((await pg.innerText("#dyTitle")).includes("2025 年 3 月 14 日"), "tapping a listed day opens it");
+  await pg.click("#dyToday"); await wait(300);
+  await pg.click("#dyLockBtn"); await wait(200); await pg.fill("#fs_d1", "2468"); await pg.fill("#fs_d2", "2468"); await pg.click("#fsSave"); await wait(400);
+  await pg.evaluate(() => { dyOpen = false; renderDiary(); }); await wait(200);
+  ok(await pg.isVisible("#dyLocked") && await pg.isHidden("#dyBody"), "with a password the diary is locked");
+  await pg.fill("#dyPin", "1111"); await pg.click("#dyUnlock"); await wait(300);
+  ok((await pg.innerText("#dyPinMsg")).includes("不對") && await pg.isHidden("#dyBody"), "wrong diary password stays locked");
+  await pg.fill("#dyPin", "2468"); await pg.click("#dyUnlock"); await wait(300);
+  ok(await pg.isVisible("#dyBody"), "right password opens the diary");
+  await pg.click("#dyLockBtn"); await wait(200); await pg.click("#fsDel"); await pg.click("#fsDel"); await wait(400);
+  ok(await pg.evaluate(() => !curPrefs.diaryPin), "diary password can be removed");
+  await tab("#tabSet"); await wait(200); await pg.click("#setMenu .mi:has-text('帳號')"); await wait(300);
   await pg.click("#setBack"); await wait(200); await tab("#tabRec"); await wait(200);
   // 7c. 一鍵邀請全家：一個連結，加入時選「我是哪一位」
   await pg.click("#acctBtn"); await wait(300);
@@ -350,7 +388,7 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   ok((await pg.innerText("#joinCard")).includes("你是哪一位"), "group invite asks who you are");
   await pg.click("#joinCard .jt:has-text('爸爸')"); await pg.click("#joinCard button:has-text('加入')"); await wait(800);
   ok(await pg.evaluate(() => { const k = Object.keys(__store).find(k => /^households\/[^/]+$/.test(k)); return !(__store[k].pending || []).some(p => p.name === "爸爸") && __store[k + "/members/u4"].name === "爸爸"; }), "picking your tile takes it over");
-  for (let i = 0; i < 3; i++) { await pg.click("#wizard button:has-text('下一題')"); await wait(80); }
+  for (let i = 0; i < 4; i++) { await pg.click("#wizard button:has-text('下一題')"); await wait(80); }
   await pg.click("#wizard button:has-text('先不用')"); await pg.click("#wizard button:has-text('完成')"); await wait(300); await noPin();
   await pg.evaluate(() => firebase.auth().signOut()); await wait(200);
   await loginAs("u1", "測試弟弟");

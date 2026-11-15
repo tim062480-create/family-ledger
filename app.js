@@ -9,16 +9,18 @@ const KEYS={
  "居住":/房租|水電|瓦斯|網路費|管理費/,
  "醫療":/看診|醫|藥|掛號|牙|診所/,
  "教育":/書|學費|課|補習|文具|影印/,
- "通訊":/電話費|手機費|月租|話費/,
+ "通訊":/電話費|手機費|月租|話費|網卡|esim|sim卡|icloud|cloud|雲端|google one|dropbox/i,
  "運動":/運動|健身|球|游泳|攀岩|岩館/,
  "旅遊":/旅|住宿|機票|民宿|門票/,
  "人情禮物":/禮|紅包|送禮|份子/,
  "捐款":/捐/
 };
-KEYS["餐飲"]=/飯|饭|麵|面|早餐|午餐|晚餐|宵夜|消夜|餐|吃|喝|飲|饮|茶|咖啡|便當|便当|零食|麥當勞|麦当劳|素食|吐司|豆花|甜點|甜点|蛋糕|蛋餅|蛋饼|飯糰|饭团|麵包|面包|雞排|鸡排|鹹酥雞|滷味|卤味|火鍋|火锅|壽司|寿司|漢堡|汉堡|披薩|披萨|點心|点心|豆漿|豆浆|粥|燒肉|烧肉|牛排|小吃|冰|珍奶|奶茶|水餃|水饺|鍋貼|锅贴|肉圓|蚵仔煎|臭豆腐|鬆餅|松饼|可頌|三明治|沙拉|拉麵|拉面|丼|咖哩|便利商店|超商|7-?11|全家|萊爾富|摩斯|肯德基|星巴克|路易莎/i;
+KEYS["餐飲"]=/飯|饭|麵|面|早餐|午餐|晚餐|宵夜|消夜|餐|吃|喝|飲|饮|茶|咖啡|便當|便当|零食|麥當勞|麦当劳|素食|吐司|豆花|甜點|甜点|蛋糕|蛋餅|蛋饼|飯糰|饭团|麵包|面包|雞排|鸡排|鹹酥雞|滷味|卤味|火鍋|火锅|壽司|寿司|漢堡|汉堡|披薩|披萨|點心|点心|豆漿|豆浆|粥|燒肉|烧肉|牛排|小吃|冰|珍奶|奶茶|水餃|水饺|鍋貼|锅贴|肉圓|蚵仔煎|臭豆腐|鬆餅|松饼|可頌|三明治|沙拉|拉麵|拉面|丼|咖哩|便利商店|超商|7-?11|全家|請客|請吃|聚餐|飲料|手搖|萊爾富|摩斯|肯德基|星巴克|路易莎/i;
 KEYS["食物"]=KEYS["餐飲"];
-KEYS["交通"]=/捷運|捷运|公車|公车|火車|火车|高鐵|高铁|台鐵|臺鐵|台铁|區間車|自強號|莒光號|客運|客运|統聯|统联|國光|国光|車票|车票|機票|机票|船票|車錢|车钱|車資|车资|路費|路费|過路費|etag|計程|计程|小黃|uber|ubike|youbike|加油|機車|机车|停車|停车|油錢|悠遊卡|一卡通|交通|(?:回|去|到|往|搭車到|坐車回)(?:台北|臺北|台北市|新北|桃園|桃园|新竹|苗栗|台中|臺中|彰化|南投|雲林|云林|嘉義|嘉义|台南|臺南|高雄|屏東|屏东|宜蘭|宜兰|花蓮|花莲|台東|臺東|基隆|澎湖|金門|金门|馬祖|马祖|家|老家|宿舍|學校|学校|公司)/i;
+KEYS["交通"]=/捷運|捷运|公車|公车|火車|火车|高鐵|高铁|台鐵|臺鐵|台铁|區間車|自強號|莒光號|客運|客运|統聯|统联|國光|国光|車票|车票|機票|机票|船票|車錢|车钱|車資|车资|路費|路费|過路費|etag|計程|计程|小黃|uber|ubike|youbike|加油|機車|机车|停車|停车|油錢|悠遊卡|一卡通|交通|(?:回|去|到|往|搭車到|坐車回)(?:羅東|罗东|礁溪|頭城|头城|蘇澳|苏澳|冬山|五結|三星|壯圍|員山|淡水|板橋|板桥|永和|中和|新店|三重|新莊|新庄|土城|汐止|林口|竹北|中壢|中坜|台大|臺大|台北|臺北|台北市|新北|桃園|桃园|新竹|苗栗|台中|臺中|彰化|南投|雲林|云林|嘉義|嘉义|台南|臺南|高雄|屏東|屏东|宜蘭|宜兰|花蓮|花莲|台東|臺東|基隆|澎湖|金門|金门|馬祖|马祖|家|老家|宿舍|學校|学校|公司)/i;
 KEYS["攀岩"]=/攀岩|岩館|岩馆|抱石|岩鞋|粉袋/;
+KEYS["洗衣服"]=/洗衣|烘衣|洗衣服|自助洗|投幣洗/;
+KEYS["捐款"]=/捐/;
 const SITE_URL=location.origin+location.pathname.replace(/index\.html$/,"");
 const REPO_URL="https://github.com/tim062480-create/family-ledger";
 const JOIN=(new URLSearchParams(location.search).get("join")||"").trim();
@@ -45,7 +47,7 @@ function render(){
   $("tabbar").hidden=true;
   $("appTitle").hidden=!!(curKey&&loaded&&settings&&view!=="home");
   renderMonths();
-  $("vHome").hidden=view!=="home";$("vMonth").hidden=view!=="month";$("vSet").hidden=view!=="set";$("vCal").hidden=view!=="cal";$("vBd").hidden=view!=="bd";$("vNote").hidden=view!=="note";$("vAi").hidden=view!=="ai";
+  $("vHome").hidden=view!=="home";$("vMonth").hidden=view!=="month";$("vSet").hidden=view!=="set";$("vCal").hidden=view!=="cal";$("vBd").hidden=view!=="bd";$("vNote").hidden=view!=="note";$("vAi").hidden=view!=="ai";$("vDiary").hidden=view!=="diary";
   $("backBtn").hidden=view!=="month"||!settings;
   {const [yy,mm]=cur.split("-").map(Number);$("monthTitle").textContent=`${yy} 年 ${mm} 月`}
   $("status").hidden=true;
@@ -58,11 +60,14 @@ function render(){
   $("who").hidden=true;
   if(!settings){showWizard();$("app").hidden=true;$("backBtn").hidden=true;return}
   $("wizard").hidden=true;
-  {const inSet=view==="set"||view==="cal"||view==="bd"||view==="note"||view==="ai";$("quote").hidden=inSet||!quoteOn();$("subline").hidden=inSet;$("datebar").hidden=inSet}
+  {const inSet=view==="set"||view==="cal"||view==="bd"||view==="note"||view==="ai"||view==="diary";$("quote").hidden=inSet||!quoteOn();$("subline").hidden=inSet;$("datebar").hidden=inSet}
   if(view==="set")renderSet();
   {const v=$("voice");if(view==="month"){if(v.parentElement!==$("vMonth"))$("vMonth").insertBefore(v,$("monthTitle").nextSibling)}else if(v.parentElement!==$("vHome"))$("vHome").insertBefore(v,$("vHome").firstChild)}
   {const hr=$("homeRemind"),vh=$("vHome");if(vh.firstChild!==hr)vh.insertBefore(hr,vh.firstChild)}
-  $("tabbar").hidden=false;requestAnimationFrame(fitQuote);$("tabRec").classList.toggle("on",view!=="set"&&view!=="cal"&&view!=="bd"&&view!=="note"&&view!=="ai");$("tabNote").classList.toggle("on",view==="note");$("tabAi").classList.toggle("on",view==="ai");if(view==="ai")renderAi();if(view==="note")renderNotes();$("homeRemind").hidden=true;$("tabSet").classList.toggle("on",view==="set");$("tabCal").classList.toggle("on",view==="cal"||view==="bd");if(view==="cal")renderCal();if(view==="bd")renderBdList();
+  {const homeish=!["set","cal","bd","note","ai","diary"].includes(view);
+   if(curKey==="me"&&((homeish&&!feat("rec"))||(view==="note"&&!feat("note"))||((view==="cal"||view==="bd")&&!feat("bd"))||(view==="diary"&&!feat("diary")))){const fv=firstView();if(fv!==view&&!(homeish&&fv==="home")){view=fv;if(fv==="note"&&typeof goNotes==="function"){goNotes();return}return render()}}
+   const me1=curKey==="me";$("tabRec").hidden=me1&&!feat("rec");$("tabNote").hidden=me1&&!feat("note");$("tabCal").hidden=me1&&!feat("bd");$("tabDiary").hidden=!me1||!feat("diary");$("tabAi").hidden=me1&&!feat("rec")&&!feat("note")}
+  $("tabbar").hidden=false;requestAnimationFrame(fitQuote);$("tabRec").classList.toggle("on",view!=="set"&&view!=="cal"&&view!=="bd"&&view!=="note"&&view!=="ai"&&view!=="diary");$("tabDiary").classList.toggle("on",view==="diary");if(view==="diary")renderDiary();$("tabNote").classList.toggle("on",view==="note");$("tabAi").classList.toggle("on",view==="ai");if(view==="ai")renderAi();if(view==="note")renderNotes();$("homeRemind").hidden=true;$("tabSet").classList.toggle("on",view==="set");$("tabCal").classList.toggle("on",view==="cal"||view==="bd");if(view==="cal")renderCal();if(view==="bd")renderBdList();
   $("app").hidden=false;
   const ex=expenses.filter(e=>e.month===cur).sort((a,b)=>b.date.localeCompare(a.date));
   const spent=ex.reduce((s,e)=>s+(+e.amount||0),0),incM=incomeSum(cur),allow=allowanceOf(cur)+incM;
@@ -174,10 +179,13 @@ function setupEvents(){
 
 // ---- parsing ----
 function guess(s){
-  const cs=cats();
-  for(const c of cs){if(KEYS[c.name]&&KEYS[c.name].test(s))return c.name}
-  for(const c of cs){if(s.includes(c.name))return c.name}
-  const o=cs.find(c=>["其他","杂项","雜項"].includes(c.name));return o?o.name:(cs[cs.length-1]||{name:"其他"}).name;
+  // 每個類別的關鍵字都比一比，配到最長、最具體的那個；使用者自己的類別名稱直接出現在句子裡最優先
+  const cs=cats(),on=new Set(cs.map(c=>c.name));let best=null,bl=0;
+  for(const name in KEYS){const m=String(s).match(KEYS[name]);if(m&&(m[0].length>bl||(m[0].length===bl&&!on.has(best)&&on.has(name)))){best=name;bl=m[0].length}}
+  for(const c of cs){if(c.name&&String(s).includes(c.name)&&c.name.length+10>bl){best=c.name;bl=c.name.length+10}}
+  if(best&&on.has(best))return best;
+  if(best==="餐飲"&&on.has("食物"))return"食物";
+  const o=cs.find(c=>["其他","杂项","雜項","雜支","其它"].includes(c.name));return o?o.name:(cs[cs.length-1]||{name:"其他"}).name;
 }
 function findDate(t){
   const base=new Date(today()+"T00:00:00Z");
@@ -209,45 +217,71 @@ function preNorm(t){
 }
 const unBrand=(x,keep)=>String(x||"").replace(/\uE000([\uE100-\uE1FF])/g,(m,c)=>keep[c.charCodeAt(0)-0xE100]||"");
 const CNUM={"一":1,"二":2,"兩":2,"两":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9,"十":10};
+const MEAL_W=/^\s*(早午餐|早餐|午餐|晚餐|宵夜|消夜|下午茶|點心|午茶|早點)(?=\s|$)/;
+const QTY_AFTER=/^(杯|份|個|个|張|张|件|顆|颗|包|瓶|罐|盒|次|人|樓|楼|週|周|號|号|天|入|片|支|條|条|碗|盤|盘|串)/;
+const escRe=s=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
 function localParse(t0){
   const pn=preNorm(t0),t=pn.t,ub=x=>unBrand(x,pn.keep);
-  const out=[],f=findDate(t);
+  const f=findDate(t);
   if(/新增|拿到|收到|加入|多了/.test(f.rest)&&/券|禮物卡/.test(f.rest)){
     const nums=[...f.rest.matchAll(/(\d+)/g)].map(x=>+x[1]);const cm=f.rest.match(/(\d+|[一二兩两三四五六七八九十])\s*[張张]/);
     const count=cm?(CNUM[cm[1]]||+cm[1]):1,face=nums.find(n=>!cm||n!==+cm[1])||nums[0]||0;
     const store=f.rest.replace(/新增|拿到|收到|加入|多了|了|面額|一共|共/g,"").replace(/\d+\s*(元|塊|块)?/g,"").replace(/[一二兩两三四五六七八九十]?\s*[張张]/g,"").replace(/[,，、。\s]/g,"");
     if(face)return[{category:"cpadd:"+ub(store),face,count,amount:face*count,date:f.date,note:"",remark:""}];
   }
-  const rest=f.rest.replace(/備註|備考|备注|备註/g,"備注");
-  const re=/([^\d]*?)(\d+)\s*(?:元|塊|块)?\s*(?:備注\s*([^\d\s,，、;；。\n]*))?/g;let m;
-  const clean=s=>s.replace(/^[\s元塊块,，、;；。.]+/,"").replace(/NT\$?|花了|(?<![豆雪煙烟蔥葱天])花(?![生枝椰茶卷束園园店蓮莲材瓶])|共|買了|買|還有|然後|以及|和|跟|加上/gi," ").replace(/[,，、;；。.]/g," ").replace(/\s+/g," ").trim();
-  const raw=x=>x.replace(/^[\s,，、;；。.]+|[\s,，、;；。.]+$/g,"");
-  const addRem=(it,x)=>{x=ub(clean(x));if(!x||!it)return;it.remark=it.remark?it.remark+"・"+x:x;if(!String(it.category).startsWith("coupon:")&&it.category===guess(""))it.category=guess(it.note+" "+it.remark)};
-  let lastEnd=0;
-  while((m=re.exec(rest))){
-    let pre=m[1]||"";let desc="",remark="";
-    // 金額後面、下一個分隔符號前的字，算上一筆的備註（例如「活大素食 62 晚餐，捷運 30」）
-    if(out.length){const sp=pre.search(/[,，、;；。\n]/);if(sp>=0){addRem(out[out.length-1],pre.slice(0,sp));pre=pre.slice(sp+1)}}
-    // 沒有逗號時，緊接在金額後面的「下午茶」「午餐」這類字，也算上一筆的備註（例如「豆花 65 下午茶 小時堂 100 午餐」）
-    if(out.length){const mm=pre.match(/^\s*(早午餐|早餐|午餐|晚餐|宵夜|消夜|下午茶|點心|午茶|早點)(?=\s|$)/);if(mm&&pre.slice(mm[0].length).trim()){addRem(out[out.length-1],mm[1]);pre=pre.slice(mm[0].length)}}
-    lastEnd=re.lastIndex;
-    const k=pre.indexOf("備注");
-    const raw=x=>x.replace(/^[\s,，、;；。.]+|[\s,，、;；。.]+$/g,"");
-    if(k>=0){
-      const after=pre.slice(k+2).replace(/^\s+/,""),sp=after.search(/\s/);
-      remark=raw(sp<0?after:after.slice(0,sp));
-      desc=clean(pre.slice(0,k)+" "+(sp<0?"":after.slice(sp)));
-    }else desc=clean(pre);
-    if(m[3]!==undefined&&m[3].trim())remark=raw(m[3]);
-    desc=ub(desc);remark=ub(remark);
-    let cat=guess(desc+" "+remark),nd=desc;
-    if(/券|劵|禮物卡/.test(desc+remark)){const st=desc.replace(/用|使用|付了|付|買了|買/g,"");cat="coupon:"+st;nd=toT(st).replace(CPW,"").trim()||desc}
-    out.push({category:cat,amount:+m[2],date:f.date,note:nd,remark});
-    if(re.lastIndex===m.index)re.lastIndex++;
+  const rest=f.rest.replace(/備註|備考|备注|备註/g,"備注").replace(/NT\s*\$?/gi," ");
+  const SEP=/[,，、;；。\n]/;
+  // 找出金額：數字黏在英文字母後面（iPhone15）、前面是「第」、後面接「杯／份／個…」的，都算描述的一部分，不是金額
+  const ams=[];const AM=/(\d+(?:\.\d+)?)\s*(?:元|塊|块|圓)?/g;let m;
+  while((m=AM.exec(rest))){
+    const s=m.index,e=s+m[0].length,prev=rest[s-1]||"",after=rest.slice(s+m[1].length);
+    if(/[A-Za-z第]/.test(prev)||(!/^\s*(元|塊|块|圓)/.test(after)&&QTY_AFTER.test(after))||+m[1]<=0)continue;
+    ams.push({s,e,v:+m[1]});
   }
-  // 最後一個金額後面剩下的字，也算最後一筆的備註
-  if(out.length){const tail=rest.slice(lastEnd);if(tail&&!/\d/.test(tail))addRem(out[out.length-1],tail.replace(/^\s*備注\s*/,""))}
-  return out;
+  if(!ams.length)return[];
+  const clean=s=>s.replace(/^[\s元塊块,，、;；。.]+/,"").replace(/花了|共花|一共|總共|买了|買了|還有|然後|以及|加上/gi," ").replace(/(^|\s)(花|買|买|共)(?=\s|$)/g," ").replace(/^(花|買|买)(?=\S)/," ").replace(/[,，、;；。.](?!\d)/g," ").replace(/\s+/g," ").trim();
+  const lite=s=>s.replace(/[,，、;；。]/g," ").replace(/\s+/g," ").trim();
+  const it=ams.map(()=>({B:"",A:""}));
+  it[0].B=rest.slice(0,ams[0].s);
+  const amountFirst=!clean(ub(it[0].B)).replace(/備注/g,"");
+  for(let i=0;i<ams.length;i++){
+    const nx=ams[i+1],gap=rest.slice(ams[i].e,nx?nx.s:rest.length);
+    if(!nx){it[i].A=gap;break}
+    const parts=gap.split(SEP);
+    if(parts.length===1){
+      if(amountFirst){it[i].A=gap;continue}
+      const mm=gap.match(MEAL_W);
+      if(mm&&gap.slice(mm[0].length).trim()){it[i].A=mm[1];it[i+1].B=gap.slice(mm[0].length)}
+      else it[i+1].B=gap;
+    }else{
+      it[i].A=parts.slice(0,-1).join(" ");
+      it[i+1].B=parts[parts.length-1];
+    }
+  }
+  const names=cats().map(c=>c.name).filter(Boolean).sort((a,b)=>b.length-a.length);
+  return it.map((x,i)=>{
+    let B=x.B,A=x.A,rem="";
+    // 「備註 xxx」可以寫在任何位置
+    const all=B+"\u0001"+A,k=all.indexOf("備注");
+    if(k>=0){const af=all.slice(k+2).replace(/^\s+/,""),w=(af.match(/^[^\s\u0001,，、;；。]*/)||[""])[0];rem=w;const r2=all.slice(0,k)+" "+af.slice(w.length);[B,A]=r2.split("\u0001");A=A||""}
+    let desc=ub(clean(B)),extra=ub(lite(A.replace(/^\s*(元|塊|块)/,"")));
+    // 沒有寫在金額前面的描述（例如「700 cloud訂閱」）→ 金額後面的字就是描述
+    if(!desc&&extra){desc=extra;extra=""}
+    let remark=[extra,rem?ub(lite(rem)):""].filter(Boolean).join("・");
+    // 句子裡直接寫了類別名稱（例如「150 交通 回宿舍」「娛樂 200 唱歌」）→ 用那個類別，名稱不放進描述
+    let cat=null;
+    for(const n of names){
+      const tok=new RegExp("(^|\\s)"+escRe(n)+"(?=\\s|$)");
+      if(desc===n){cat=n;if(remark){desc=remark;remark=""}break}
+      if(tok.test(desc)){cat=n;desc=desc.replace(tok," ").replace(/\s+/g," ").trim();break}
+      if(remark===n||tok.test(remark)){cat=n;remark=remark.replace(tok," ").replace(/\s+/g," ").trim();break}
+    }
+    if(!desc&&remark){desc=remark;remark=""}
+    if(!cat)cat=guess(desc+" "+remark);
+    let nd=desc;
+    if(/券|劵|禮物卡/.test(desc+remark)){const st=desc.replace(/用|使用|付了|付|買了|買/g,"");cat="coupon:"+st;nd=toT(st).replace(CPW,"").trim()||desc}
+    return{category:cat,amount:ams[i].v,date:f.date,note:nd,remark};
+  });
 }
 function renderPreview(){
   const box=$("preview");box.innerHTML="";
@@ -342,7 +376,7 @@ function enterLedger(kind){
   unsubs.push(bdRef.onSnapshot(sn=>{const d=sn.exists?sn.data():null;bdays=(d&&Array.isArray(d.list))?d.list:[];if(loaded&&(view==="cal"||view==="bd"))render()},()=>{}));
   unsubs.push(cpCol.onSnapshot(sn=>{coupons=sn.docs.map(d=>({id:d.id,...d.data()}));if(loaded)renderCoupons()},()=>{}));
   unsubs.push(incCol.onSnapshot(sn=>{incomes=sn.docs.map(d=>({id:d.id,...d.data()}));if(loaded)render();schedulePublish()},()=>{}));
-  notesSub();
+  notesSub();if(typeof diarySub==="function")diarySub();
   unsubs.push(prefsRef.onSnapshot(sn=>{const d=sn.exists?sn.data():null;curPrefs=d;prefsSeen=true;applyBg(d&&d.bg);applyAppIcon();setQuote();if(view==="set"&&setSub==="look")renderLook();if(loaded)render()},()=>{}));
   render();window.scrollTo(0,0);
 }
@@ -355,25 +389,35 @@ function renderAcct(){
   $("acctImg").hidden=true;const s=$("acctIni");s.hidden=false;s.innerHTML="";s.appendChild(faceEl(myFace(),myId,"hav"));b.setAttribute("aria-label","換人（"+myName()+"）");
 }
 
+// ---- 功能開關：使用者可以只用記帳、記事本或生日 ----
+const FEATS=[["rec","✏️ 記帳","記下每一筆花費，看每月、各類預算"],["note","📒 記事本","行程、待辦、總日曆、課表"],["bd","🎂 生日","記家人朋友的生日，國曆農曆都算好"],["diary","📔 日記","每天寫幾句、記心情，可以設密碼，也能翻回過去的日子"]];
+const feat=k=>{const f=curPrefs&&curPrefs.features;return !f||f[k]!==false};
+const firstView=()=>feat("rec")?"home":feat("note")?"note":feat("bd")?"cal":"diary";
+async function saveFeats(f){if(!prefsRef)return;curPrefs={...(curPrefs||{}),features:f};await prefsRef.set({features:f},{merge:true})}
 // ---- wizard ----
 function showWizard(){
   const fam=curKey==="fam";
-  if(!wz)wz={step:0,allow:"",list:PRESETS.map(([n,e])=>({name:n,emoji:e,on:DEFAULT_ON.includes(n),budget:""})),remind:null,time:"21:00"};
-  const N=fam?3:4,b=$("wzBody");$("wizard").hidden=false;b.innerHTML="";$("wzMsg").textContent="";
+  if(!wz)wz={step:0,allow:"",list:PRESETS.map(([n,e])=>({name:n,emoji:e,on:DEFAULT_ON.includes(n),budget:""})),remind:null,time:"21:00",feat:{rec:true,note:true,bd:true,diary:true}};
+  const STEPS=fam?["allow","cats","budget"]:(wz.feat.rec?["feat","allow","cats","budget","remind"]:["feat"]);
+  const N=STEPS.length,key=STEPS[wz.step],b=$("wzBody");$("wizard").hidden=false;b.innerHTML="";$("wzMsg").textContent="";
   $("wzStep").textContent=`第 ${wz.step+1} 題 / 共 ${N} 題`;$("wzDots").textContent=Array.from({length:N},(_,i)=>i<=wz.step?"●":"○").join(" ");
   const el=(tag,cls,txt)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(txt!=null)x.textContent=txt;return x};
   const add=x=>{b.appendChild(x);return x};
-  if(wz.step===0){
+  if(key==="feat"){
+    add(el("h2","",`嗨 ${myName()}！你想用哪些功能？`));add(el("p","sub","可以多選。之後想改，到「設定 → 帳號」打開或關掉就好。"));
+    FEATS.forEach(([k,lab,d])=>{const on=wz.feat[k];const x=add(el("button","opt feat"+(on?" on":"")));x.type="button";x.setAttribute("aria-pressed",String(on));
+      x.append(el("b","",(on?"☑ ":"☐ ")+lab),el("small","",d));x.onclick=()=>{wz.feat[k]=!wz.feat[k];showWizard()}});
+  }else if(key==="allow"){
     add(el("h2","",fam?`來設定「${hhName()}」的共同帳：每個月的家用預算大概多少？`:`嗨 ${myName()}！這個月你的額度（零用錢／預算）是多少？`));
     const i=add(el("input"));i.type="number";i.min="0";i.inputMode="numeric";i.placeholder=fam?"例如 30000":"例如 12000";i.value=wz.allow;i.oninput=()=>{wz.allow=i.value};
     add(el("p","sub",fam?"像是伙食、日用品、水電這些全家一起花的錢。不確定可以先空著，之後在「設定」裡改。":"不確定可以先空著，之後在「設定」裡改。"));
-  }else if(wz.step===1){
+  }else if(key==="cats"){
     add(el("h2","",fam?"全家的帳要記哪些類別？":"你想記哪些類別？"));add(el("p","sub","點一下選取或取消，也可以自己新增。"));
     const box=add(el("div"));
     wz.list.forEach(c=>{const x=el("button","chip"+(c.on?" on":""),c.name);x.type="button";x.setAttribute("aria-pressed",String(c.on));x.onclick=()=>{c.on=!c.on;showWizard()};box.appendChild(x)});
     const row=add(el("div","bt"));const ci=el("input");ci.placeholder="自訂類別";const cb=el("button","ghost","新增");cb.type="button";
     cb.onclick=()=>{const n=ci.value.trim();if(!n||wz.list.some(c=>c.name===n))return;wz.list.push({name:n,emoji:"🔖",on:true,budget:""});showWizard()};row.append(ci,cb);
-  }else if(wz.step===2){
+  }else if(key==="budget"){
     add(el("h2","","每個類別每月想花多少？"));add(el("p","sub","不想設預算的就留空。"));
     wz.list.filter(c=>c.on).forEach(c=>{const r=add(el("div","sr"));const l=el("label","",c.name);const i=el("input");i.type="number";i.min="0";i.inputMode="numeric";i.placeholder="預算";i.value=c.budget;i.oninput=()=>{c.budget=i.value};r.append(l,i)});
   }else{
@@ -385,15 +429,17 @@ function showWizard(){
   }
   const nav=add(el("div","bt"));nav.style.marginTop="16px";
   if(wz.step>0){const x=el("button","ghost","← 上一題");x.type="button";x.onclick=()=>{wz.step--;showWizard()};nav.appendChild(x)}
-  const nx=el("button","",wz.step<N-1?"下一題 →":"完成，開始記帳");nx.type="button";
+  const nx=el("button","",wz.step<N-1?"下一題 →":(fam||wz.feat.rec?"完成，開始記帳":"完成，開始使用"));nx.type="button";
   nx.onclick=async()=>{
-    if(wz.step===1&&!wz.list.some(c=>c.on)){$("wzMsg").textContent="請至少選一個類別";return}
-    if(wz.step===3&&wz.remind===null){$("wzMsg").textContent="請選一個";return}
+    if(key==="feat"&&!FEATS.some(([k])=>wz.feat[k])){$("wzMsg").textContent="請至少選一個功能";return}
+    if(key==="cats"&&!wz.list.some(c=>c.on)){$("wzMsg").textContent="請至少選一個類別";return}
+    if(key==="remind"&&wz.remind===null){$("wzMsg").textContent="請選一個";return}
     if(wz.step<N-1){wz.step++;showWizard();window.scrollTo(0,0);return}
     nx.disabled=true;
     const chosen=wz.list.filter(c=>c.on),allow=Math.max(0,+wz.allow||0);
     const data={categories:chosen.map(c=>({name:c.name,budget:Math.max(0,+c.budget||0)})),allowance:{[cur]:allow},defaultAllowance:allow,...(fam?{createdBy:myId}:{share:"none"})};
-    try{await base.set(data);wz=null;view="home";setPicked(true);if(curKey==="me")offerPin()}
+    const fs=fam?null:{...wz.feat};
+    try{if(fs)await saveFeats(fs);await base.set(data);wz=null;view=fam?"home":firstView();setPicked(true);if(curKey==="me")offerPin()}
     catch(e){$("wzMsg").textContent="儲存失敗，請稍後再試";nx.disabled=false}
   };
   nav.appendChild(nx);
@@ -722,7 +768,7 @@ function renderSet(){
   if(setSub==="feedback")openFeedback();
   if(setSub==="family")renderFamilyPage();
   if(setSub==="account")renderAccount();
-  if(setSub!=="guide"){const gv=$("guideVid");if(gv&&!gv.paused)gv.pause()}
+  if(setSub!=="guide")["guideVid","gdSkit","gdPromo"].forEach(i=>{const gv=$(i);if(gv&&!gv.paused)gv.pause()});
   if(setSub==="look")renderLook();
   if(setSub==="remind")renderReminder();
   if(setSub==="share"){$("privacy").hidden=false;$("shareNoHH").hidden=!!hid;$("shareLevel").disabled=!hid;$("shareLevel").value=(settings&&settings.share)||"none"}
@@ -1845,6 +1891,10 @@ function renderAccount(){
   const lo=mkEl("button","ghost","登出");lo.type="button";lo.onclick=()=>{setPicked(false);fbAuth.signOut()};
   const ea=mkEl("button","ghost","換頭像、改稱呼");ea.type="button";ea.onclick=editMe;
   const row=mkEl("div","bt");row.append(ea,lo);c.appendChild(row);
+  c.appendChild(mkEl("div","bdgrp","要用的功能"));
+  c.appendChild(mkEl("p","sub","關掉的功能，下方的分頁就不會出現；資料都還在，隨時可以再打開。")).style.margin="0 0 8px";
+  {const box=mkEl("div","bt featSet");FEATS.forEach(([k,lab])=>{const on=feat(k);const b=mkEl("button",on?"":"ghost",(on?"☑ ":"☐ ")+lab);b.type="button";b.id="feat_"+k;b.setAttribute("aria-pressed",String(on));
+    b.onclick=async()=>{const f={};FEATS.forEach(([x])=>{f[x]=feat(x)});f[k]=!f[k];if(!FEATS.some(([x])=>f[x])){toast("至少要留一個功能");return}b.disabled=true;try{await saveFeats(f);renderAccount();render()}catch(e){toast("沒有存到，請再試一次");b.disabled=false}};box.appendChild(b)});c.appendChild(box)}
   c.appendChild(mkEl("div","bdgrp","密碼鎖"));
   c.appendChild(mkEl("p","sub",profile&&profile.pinHash?"已設定 🔒：在「選擇使用者」點你的頭像要輸入密碼。":"可以設一組 4–6 位數字的密碼，別人拿到你的手機也不能點進你的帳。")).style.margin="0 0 8px";
   {const pb=mkEl("button","ghost",profile&&profile.pinHash?"更改或取消密碼":"設定密碼");pb.type="button";pb.onclick=editPin;const r3=mkEl("div","bt");r3.appendChild(pb);c.appendChild(r3)}
@@ -1937,7 +1987,7 @@ $("copyUrl").onclick=async()=>{toast(await copyText(location.href)?"已複製網
 $("acctBtn").onclick=()=>{whoEdit=false;whoAsk=true;setPicked(false);render();window.scrollTo(0,0)};
 $("hAllowBox").onclick=editAllowance;$("hAllowBox").onkeydown=e=>{if(e.key==="Enter")editAllowance()};
 $("tabCal").onclick=()=>{view="cal";const t=today();calY=+t.slice(0,4);calM=+t.slice(5,7);calSel=t;render();window.scrollTo(0,0)};
-initNotes();initAi();
+initNotes();initAi();initDiary();
 $("tabSet").onclick=()=>{view="set";setSub=null;sstate=null;setupOpen=false;render();window.scrollTo(0,0)};
 $("tabRec").onclick=()=>{view="home";cur=today().slice(0,7);$("vdate").value=today();sstate=null;setupOpen=false;render();window.scrollTo(0,0)};
 $("add").date.value=today();$("vdate").value=today();
