@@ -137,6 +137,10 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   ok(await pg.isVisible("#ncDayAdd") && await pg.isVisible("#ncAdd"), "add buttons are visible on the calendar and in the day pop-up");
   await pg.click("#ncDay .npx2"); await wait(150);
   ok(await pg.isHidden("#ncDay"), "pop-up closes");
+  await pg.click("#ncNext"); await wait(300);
+  ok(await pg.evaluate(() => { const h = document.querySelector("#nMemoSum h2").textContent, m = ncM; return h.includes(m + " 月的事") && h.includes(m + "/1–"); }), "moving the calendar to next month lists that month from the 1st");
+  await pg.click("#ncToday"); await wait(300);
+  ok((await pg.innerText("#nMemoSum h2")).includes("未來一個月"), "back to today shows the next 30 days again");
   const [nics] = await Promise.all([pg.waitForEvent("download"), pg.click("#nIcs")]);
   const nt = fs.readFileSync(await nics.path(), "utf8");
   ok(/SUMMARY:普化期中考/.test(nt) && /TRIGGER:-PT15H/.test(nt) && /TRIGGER:-P1DT15H/.test(nt) && !/還書/.test(nt), "calendar file holds ★ items with 3-day alarms");
@@ -199,6 +203,7 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   await pg.click("#aiCopy"); await wait(200);
   ok(await pg.isVisible("#aiApps") && (await pg.$$eval("#aiApps a[target=_blank]", b => b.map(x => x.textContent))).join() === "ChatGPT,Claude,Gemini", "after copying, the three AIs appear");
   ok(await pg.evaluate(() => { const it = aiItem({ date: "2026-12-07", title: "完成 E", todo: true, cat: "功課" }); return it.todo === true && !!it.pri; }), "AI items can go straight into 待辦");
+  ok(await pg.evaluate(() => { const p = notes.find(x => x.kind === "todo"); if (!p) return true; const t0 = (p.items || []).find(i => !i.done); if (!t0) return true; const pl = aiPlanOf([{ do: "addTodo", title: " " + t0.title + " ", cat: "雜事" }, { do: "addTodo", title: "全新的事情XYZ", cat: "雜事" }]); return pl[0].on === false && pl[1].on !== false; }), "AI import leaves out to-dos that are already there");
   ok((await pg.evaluate(() => aiPrompt())).includes("family-ledger-ai") && (await pg.evaluate(() => aiPrompt())).includes("期中考"), "prompt includes the format and my pages");
   const aiJson = '好的，整理如下：\n```json\n' + JSON.stringify({ app: "family-ledger-ai", v: 1, actions: [
     { do: "addExpense", date: "2026-11-02", category: "餐飲", amount: 88, note: "AI午餐", remark: "" },
@@ -348,21 +353,33 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   await tab("#tabSet"); await wait(200); await pg.click("#setMenu .mi:has-text('帳號')"); await wait(300);
   await pg.click("#feat_rec"); await wait(200); await pg.click("#feat_bd"); await wait(300);
   ok(await pg.isVisible("#tabRec") && await pg.isVisible("#tabCal"), "turning them back on shows the tabs again");
+  // 已移除的類別一鍵搬家
+  await pg.evaluate(async () => { await col.add({ ...byFields(), date: cur + "-03", month: cur, category: "舊類別甲", amount: 77, note: "測試搬家" }); }); await wait(400);
+  await pg.evaluate(() => openCat(ownCat("", true))); await wait(300);
+  ok(await pg.isVisible("#csMove"), "removed-category sheet offers to move them");
+  await pg.selectOption("#csMoveTo", await pg.evaluate(() => cats()[0].name)); await pg.click("#csMove"); await wait(600);
+  ok(await pg.evaluate(() => Object.values(__store).some(v => v.note === "測試搬家" && v.category === cats()[0].name)), "moving puts them into the chosen category");
   // 日記
   await tab("#tabDiary"); await wait(400);
-  ok(await pg.isVisible("#vDiary") && (await pg.innerText("#dyTitle")).includes("今天"), "日記 opens on today");
-  await pg.fill("#dyText", "今天去攀岩，手好痠。"); await wait(1200);
-  ok(await pg.evaluate(() => Object.entries(__store).some(([k, v]) => /^users\/u1\/diary\//.test(k) && (v.text || "").includes("攀岩"))), "diary text auto-saves");
-  await pg.click("#dyMoods .dymood >> nth=0"); await wait(300);
-  ok(await pg.evaluate(() => !document.querySelector("#dyGrid")) && (await pg.$$("#vDiary .dyed")).length === 1, "today's editor is on top, no big calendar");
+  ok(await pg.isVisible("#vDiary") && (await pg.innerText("#dyTitle")).includes("今天") && await pg.isDisabled("#dySave"), "日記 opens on today with a 儲存 button");
+  await pg.fill("#dyText", "今天去攀岩，手好痠。"); await wait(1800);
+  ok(await pg.evaluate(() => Object.entries(__store).some(([k, v]) => /^users\/u1\/diary\//.test(k) && (v.draft || "").includes("攀岩"))), "unsaved text is kept as a draft");
+  await pg.click("#dyMoods .dymood >> nth=0"); await pg.click("#dySave"); await wait(500);
+  ok((await pg.inputValue("#dyText")) === "" && (await pg.innerText("#dyEntries")).includes("今天去攀岩") && (await pg.innerText("#dyEntries")).includes("😄"), "儲存 adds it below and clears the box");
+  await pg.fill("#dyText", "晚上吃火鍋"); await pg.click("#dySave"); await wait(500);
+  ok((await pg.$$("#dyEntries .dyent")).length === 2, "can save several entries on the same day");
+  await pg.click("#dyEntries .dyent >> nth=0"); await wait(200); await pg.fill("#fs_dt", "晚上吃麻辣火鍋"); await pg.click("#fsSave"); await wait(400);
+  ok((await pg.innerText("#dyEntries")).includes("麻辣火鍋"), "a saved entry can be edited");
   await pg.fill("#dyJump", "2025-03-14"); await pg.dispatchEvent("#dyJump", "change"); await wait(300);
   ok((await pg.innerText("#dyTitle")).includes("2025 年 3 月 14 日") && await pg.isVisible("#dyToday"), "the small box can open any past date");
-  await pg.fill("#dyText", "一年前的日記"); await pg.click("#dyToday"); await wait(1000);
-  ok(await pg.evaluate(() => (__store["users/u1/diary/2025-03-14"] || {}).text === "一年前的日記"), "switching days saves what was typed");
+  await pg.fill("#dyText", "一年前的日記"); await pg.click("#dySave"); await wait(500); await pg.click("#dyToday"); await wait(400);
+  ok(await pg.evaluate(() => ((__store["users/u1/diary/2025-03-14"] || {}).entries || []).some(e => e.t === "一年前的日記")), "can write for a past day");
   ok((await pg.innerText("#dyTitle")).includes("今天") && (await pg.innerText("#dyList")).includes("一年前的日記"), "back on today, the other day is listed below");
   await pg.click("#dyList .dypast >> nth=0"); await wait(300);
   ok((await pg.innerText("#dyTitle")).includes("2025 年 3 月 14 日"), "tapping a listed day opens it");
   await pg.click("#dyToday"); await wait(300);
+  await pg.evaluate(async () => { await diaryRef.doc("2025-01-02").set({ text: "舊版的日記", mood: "🙂" }); }); await wait(400);
+  ok((await pg.innerText("#dyList")).includes("舊版的日記"), "old single-text diaries still show up");
   await pg.click("#dyLockBtn"); await wait(200); await pg.fill("#fs_d1", "2468"); await pg.fill("#fs_d2", "2468"); await pg.click("#fsSave"); await wait(400);
   await pg.evaluate(() => { dyOpen = false; renderDiary(); }); await wait(200);
   ok(await pg.isVisible("#dyLocked") && await pg.isHidden("#dyBody"), "with a password the diary is locked");

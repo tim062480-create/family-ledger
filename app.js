@@ -510,6 +510,19 @@ function renderCat(){
   meta.textContent=[`共 ${items.length} 筆`,tot&&sum?`佔本月支出 ${Math.round(sum/tot*100)}%`:""].filter(Boolean).join("・");
   if(bud){const left=bud-sum,sp=document.createElement("span");if(left<0)sp.className="neg";sp.textContent="・"+(left<0?"超支 "+fmt(-left):"剩 "+fmt(left));meta.appendChild(sp)}
   s.appendChild(meta);
+  // 已移除的類別：一鍵把這些花費（所有月份）改到現在的某個類別
+  if(c.own&&c.title==="已移除的類別"&&c.edit&&items.length){
+    const olds=[...new Set(items.map(x=>x.cat).filter(Boolean))],row=document.createElement("div");row.className="csmove";
+    const lab=document.createElement("span");lab.textContent=`把「${olds.join("、")}」全部改到`;
+    const sel=document.createElement("select");sel.id="csMoveTo";sel.setAttribute("aria-label","改到哪個類別");cats().forEach(k=>{const o=document.createElement("option");o.value=o.textContent=k.name;sel.appendChild(o)});
+    const g=guess(olds.join(" "));if(cats().some(k=>k.name===g))sel.value=g;
+    const bt=document.createElement("button");bt.type="button";bt.className="sm";bt.id="csMove";bt.textContent="改過去";
+    bt.onclick=async()=>{bt.disabled=true;bt.textContent="改中…";let n=0;
+      try{for(const o of olds){const sn=await col.where("category","==",o).get();for(const d of sn.docs){await d.ref.update({category:sel.value});n++}}toast(`已把 ${n} 筆改到「${sel.value}」`);closeCat()}
+      catch(e){bt.disabled=false;bt.textContent="改過去";toast("沒有改成功，請再試一次")}};
+    const hint=document.createElement("small");hint.textContent="所有月份的都會一起改。";
+    row.append(lab,sel,bt,hint);s.appendChild(row);
+  }
   $("csSort").hidden=items.length<2;
   [...$("csSort").children].forEach(b=>b.classList.toggle("on",b.dataset.k===csSort));
   const list=$("csList");list.innerHTML="";
@@ -836,7 +849,7 @@ function openForm(cfg){
     const l=document.createElement("label");if(f.full)l.className="full";l.append(document.createTextNode(f.label));
     let inp;
     if(f.options){inp=document.createElement("select");f.options.forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;inp.appendChild(o)})}
-    else if(f.textarea){inp=document.createElement("textarea");inp.rows=4;inp.maxLength=400;if(f.placeholder)inp.placeholder=f.placeholder}
+    else if(f.textarea){inp=document.createElement("textarea");inp.rows=f.max>400?8:4;inp.maxLength=f.max||400;if(f.placeholder)inp.placeholder=f.placeholder}
     else{inp=document.createElement("input");inp.type=f.type||"text";if(f.type==="number"){inp.min="0";inp.inputMode="numeric"}if(f.inputmode)inp.inputMode=f.inputmode;if(f.placeholder)inp.placeholder=f.placeholder;if(f.type==="password")inp.autocomplete="off"}
     inp.id="fs_"+f.key;inp.value=f.value==null?"":f.value;
     if(f.list){const dl=document.createElement("datalist");dl.id="dl_"+f.key;f.list.forEach(v=>{const o=document.createElement("option");o.value=v;dl.appendChild(o)});inp.setAttribute("list",dl.id);l.appendChild(dl)}
