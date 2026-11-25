@@ -48,11 +48,12 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   await pg.click("#acctBtn"); await wait(300);
   ok(await pg.isVisible("#who") && await pg.isHidden("#wizard"), "account button works even before setup is finished");
   ok(await pg.isVisible("#whoSwitch"), "picker offers switching to another Google account");
+  ok(await pg.isVisible("#whoAuto"), "picker offers to skip it next time");
   await pg.click("#whoBtns .tile >> nth=0"); await wait(300);
   ok(await pg.isVisible("#wizard"), "picking yourself goes back to setup");
   ok((await pg.isVisible("#fsheet")) && (await pg.innerText("#fsheet")).includes("要幫你的帳設密碼嗎"), "new account is asked once whether to set a password");
   await pg.click("#fsCancel"); await wait(200);
-  ok((await pg.innerText("#wzBody")).includes("你想用哪些功能") && (await pg.$$("#wzBody .opt.feat.on")).length === 4, "first question asks which features to use (all on by default)");
+  ok((await pg.innerText("#wzBody")).includes("你想用哪些功能") && (await pg.$$("#wzBody .opt.feat.on")).length === 5, "first question asks which features to use (all on by default)");
   await pg.click("#wizard button:has-text('下一題')"); await wait(100);
   await pg.fill("#wzBody input", "14000"); await pg.click("#wizard button:has-text('下一題')");
   await wait(100); await pg.click("#wizard button:has-text('下一題')"); await wait(100);
@@ -190,7 +191,7 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   await tab("#tabCal"); await wait(300);
   ok((await pg.$$eval("#calGrid .l.plan", ls => ls.length)) === 0, "birthday calendar does not show notebook items");
   ok((await pg.innerText("#vCal .vhd h2")) === "朋友和家人生日", "birthday page has its heading");
-  ok(JSON.stringify(await pg.$$eval("#tabbar .tab span", s => s.map(x => x.textContent))) === JSON.stringify(["記帳", "記事本", "日記", "生日", "AI 輸入", "設定"]), "tab order 記帳・記事本・日記・生日・AI 輸入・設定");
+  ok(JSON.stringify(await pg.$$eval("#tabbar .tab span", s => s.map(x => x.textContent))) === JSON.stringify(["記帳", "記事本", "日記", "讀經", "生日", "AI 輸入", "設定"]), "tab order 記帳・記事本・日記・讀經・生日・AI 輸入・設定");
   await tab("#tabRec"); await wait(300);
   ok(await pg.isHidden("#homeRemind"), "home page no longer shows the 3-day reminder");
   ok(await pg.isVisible("#appTitle"), "app title shows on the home page");
@@ -343,7 +344,7 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   ok(errs.length === e1 && (await pg.innerText("#mQ")).includes("綠袖子"), "民謠 plays too");
   await pg.click("#mClose"); await wait(100);
   await tab("#tabSet"); await wait(300); await pg.click("#setMenu .mi:has-text('使用說明與示範')"); await wait(300);
-  ok(await pg.isVisible("#guideVid") && (await pg.$$("[data-sub='guide'] details")).length >= 10, "設定 has 使用說明與示範 with the video and a guide");
+  ok(await pg.isVisible("#guideVid") && (await pg.$$("[data-sub='guide'] details")).length >= 15, "設定 has 使用說明與示範 with the video and a guide");
   ok(await pg.isVisible("#gdSkit") && await pg.isVisible("#gdPromo"), "guide page also has the AI skit and the promo video");
   await pg.click("#setBack"); await wait(200); await pg.click("#setMenu .mi:has-text('帳號')"); await wait(300);
   await pg.click("#feat_rec"); await wait(200); await pg.click("#feat_bd"); await wait(300);
@@ -359,6 +360,35 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   ok(await pg.isVisible("#csMove"), "removed-category sheet offers to move them");
   await pg.selectOption("#csMoveTo", await pg.evaluate(() => cats()[0].name)); await pg.click("#csMove"); await wait(600);
   ok(await pg.evaluate(() => Object.values(__store).some(v => v.note === "測試搬家" && v.category === cats()[0].name)), "moving puts them into the chosen category");
+  // 預設直接進入
+  await pg.evaluate(() => { setAutoWho(true); sessionStorage.removeItem("fl_picked"); whoAsk = false; render(); }); await wait(300);
+  ok(await pg.evaluate(() => !needWho()) && await pg.isHidden("#who"), "with 直接進入 on, opening the site skips the picker");
+  await pg.evaluate(() => { whoEdit = false; whoAsk = true; setPicked(false); render(); }); await wait(300);
+  ok(await pg.isVisible("#who"), "the avatar button still opens the picker");
+  await pg.evaluate(() => { setAutoWho(false); setPicked(true); render(); }); await wait(300);
+  // 讀經
+  await tab("#tabRead"); await wait(800);
+  ok((await pg.$$("#rdMain .rdbook")).length === 4 && await pg.isVisible("#rdHelp") && !(await pg.innerText("#rdHelp")).includes("簡琮諺"), "讀經 shelf shows four books with a short note");
+  await pg.click("#rdMain .rdbook[data-id='wls']"); await wait(300);
+  ok((await pg.$$("#rdMain .rdr")).length === 30 && (await pg.$$("#rdMain .rdep")).length === 20, "book page has 1–20, 21–40 … and 20 episodes");
+  ok(await pg.getAttribute("#rdVideo", "href") === "https://www.youtube.com/playlist?list=PLj3-6Dw0D3Q4LAmJ7x70Vf9u28UNIlgQ8" && await pg.getAttribute("#rdVideo", "target") === "_blank", "book page links to its YouTube playlist");
+  await pg.click("#rdMain .rdr >> nth=1"); await wait(200);
+  ok((await pg.innerText("#rdMain .rdep >> nth=4")).startsWith("25"), "choosing 21–40 lists episodes 21–40");
+  await pg.click("#rdMain .rdep >> nth=4"); await wait(800);
+  ok(await pg.isVisible("#rdOver") && (await pg.innerText("#rdTitle")).includes("第 25 集") && (await pg.$$("#rdText p")).length > 5, "tapping an episode opens the reader");
+  await pg.click("#rdSetBtn"); await pg.click("#rdThemes button[data-t='night']"); await pg.click("#rdBigger"); await wait(200);
+  ok(await pg.evaluate(() => document.getElementById("rdOver").dataset.theme === "night" && rdPref().size === 20), "reader theme and font size can change");
+  await pg.click("#rdSetBtn"); await pg.evaluate(() => document.getElementById("rdNext").click()); await wait(800);
+  ok((await pg.innerText("#rdTitle")).includes("第 26 集"), "next episode button works");
+  await pg.click("#rdClose"); await wait(300);
+  await pg.click("#rdContinue"); await wait(900);
+  await pg.evaluate(() => { const o = document.getElementById("rdOver"); o.scrollTop = (o.scrollHeight - o.clientHeight) * 0.4; }); await wait(300);
+  await pg.evaluate(() => closeEp()); await wait(300);
+  ok(await pg.isHidden("#rdOver") && /第 26 集（4\d%）/.test(await pg.innerText("#rdContinue")), "closing remembers the episode and how far you read");
+  await pg.click("#rdContinue"); await wait(900);
+  ok(await pg.evaluate(() => { const o = document.getElementById("rdOver"); const f = o.scrollTop / (o.scrollHeight - o.clientHeight); return f > 0.35 && f < 0.45; }), "reopening jumps back to the same spot");
+  await pg.evaluate(() => closeEp()); await wait(300);
+  await pg.click("#rdBack"); await wait(200);
   // 日記
   await tab("#tabDiary"); await wait(400);
   ok(await pg.isVisible("#vDiary") && (await pg.innerText("#dyTitle")).includes("今天") && await pg.isDisabled("#dySave"), "日記 opens on today with a 儲存 button");
