@@ -1,7 +1,7 @@
 // ---- 讀經：像小說 App 的書架、選集數、沉浸式閱讀 ----
 // 經文文字在 books/（由下載的 PDF 轉出，只調整換行，不改任何字）；閱讀進度與版面設定存在 prefs/ui.read
 let rdIdx=null,rdBook=null,rdRange=0,rdCur=null,rdBar=true,rdSaveT=null,rdRestoring=false;
-const RD_COVER={gy:["#7a1f1f","#c0392b","太上感應篇"],dzg:["#1f5c55","#2f8f83","弟子規"],wls:["#2b3a67","#b08d3c","無量壽經"],sx:["#4a3a6b","#8a6fb5","十善業道經"]};
+const RD_COVER={gy:["#7a1f1f","#c0392b","太上感應篇"],dzg:["#1f5c55","#2f8f83","弟子規"],wls:["#2b3a67","#b08d3c","無量壽經"],sx:["#4a3a6b","#8a6fb5","十善業道經"],lf:["#6b4a2b","#b07d48","了凡四訓"]};
 // 每本書的講經影片（YouTube 播放清單）
 const RD_VIDEO={wls:"https://www.youtube.com/playlist?list=PLj3-6Dw0D3Q4LAmJ7x70Vf9u28UNIlgQ8",sx:"https://www.youtube.com/playlist?list=PLj3-6Dw0D3Q70HliQ7hzTAoVdYCd9FdkT",gy:"https://www.youtube.com/playlist?list=PLj3-6Dw0D3Q4KrFdPBEjx9HkikG1OePDX",dzg:"https://www.youtube.com/playlist?list=PLj3-6Dw0D3Q6gtkQ7K6chU3M3cidBKF8N"};
 const rdVidLink=(id,cls,label)=>{if(!RD_VIDEO[id])return null;const a=mkEl("a",cls,label);a.href=RD_VIDEO[id];a.target="_blank";a.rel="noopener noreferrer";return a};
@@ -33,6 +33,19 @@ function renderShelf(){
     r.append(rdCover(b.id),info);r.onclick=()=>{rdBook=b.id;rdRange=p&&p.n?Math.floor((p.n-1)/20):0;renderRead();window.scrollTo(0,0)};box.appendChild(r);
   });
 }
+// 書本頁的介紹
+const RD_INTRO={
+  wls:["「淨土大經」就是《無量壽經》。這套講記用的是夏蓮居老居士會集的經本，加上他的學生黃念祖老居士的註解（書名的「解」），再由淨空法師逐段講解（「演義」）。",
+       "這部經在中國前後翻譯了十二次，是譯本最多的經，可見佛陀當年講了不只一次，地位非常重要。唐朝善導大師說「如來所以興出世，唯說彌陀本願海」，諸佛出現在世間，就是為了講阿彌陀佛的本願，教人用念佛的方法回歸自性。法師也談到自己年輕時以為佛教是迷信，後來經方東美先生、章嘉大師的引導，才從經典裡重新認識佛法。2010 年清明節在香港開講。"],
+  gy:["《太上感應篇》原是道教的勸善書，講的是「種善因得善果、造惡因得惡報」的感應道理，書中列出許多該做的善事和不該做的惡事。",
+      "佛門也講這本書，是因為印光大師一生極力提倡它和《了凡四訓》、《安士全書》，三本書印了超過三百萬冊。書中每一句都在講五戒十善，而五戒十善是佛法的根本，所以是斷惡修善、化解災難最好的教材。1999 年在新加坡淨宗學會，利用每天早上半小時講述。"],
+  dzg:["《弟子規》是清朝李毓秀依《論語》「弟子入則孝，出則弟」編成的三字一句生活規範，講孝順父母、友愛兄弟、待人接物和讀書做事的基本道理。",
+       "這套是蔡禮旭老師 2005 年在台南「幸福人生講座」的課程。從「人生最難的不是奮鬥，而是抉擇」談起，提醒家長教孩子不能只看分數，做人做事的態度、孝心與責任心，才是一生幸福的根本；也舉企業找不到人才的例子，說明誠實、謙虛、有責任感的人才真正受用。講課輕鬆、常和台下互動，很適合入門。"],
+  sx:["《十善業道經》講的是「十善」：身不殺生、不偷盜、不邪淫；口不妄語、不兩舌、不惡口、不綺語；意不貪、不瞋、不痴，是學佛做人的根本。",
+      "淨空法師 2000 年在新加坡講完《感應篇》後，隔天接著開講這部經。重點是「放下自私自利」，把心量打開、為大眾服務；並勸人樂於布施、財富要流通，不要囤積。法師也說社會安定、世界和平要靠教育，釋迦牟尼佛就是一生義務教學的老師。"],
+  lf:["《了凡四訓》是明朝袁了凡（名黃，字坤儀，江南吳江人，生於 1535 年）寫給兒子的四篇家訓：立命之學、改過之法、積善之方、謙德之效，用自己的一生說明「命運可以改變」。",
+      "了凡先生十五歲遇到孔先生替他算命，往後的考試、做官、壽命一一應驗，他便認定命中注定；後來遇到雲谷禪師，才明白「命由我作，福自己求」，從此斷惡修善，命運跟著改變。淨空法師說這是他二十六歲剛接觸佛法時讀的第一本書，影響了他一生。2001 年應鳳凰衛視邀請在中國深圳講述。"]
+};
 function renderBook(){
   const b0=rdIdx.books.find(x=>x.id===rdBook),box=$("rdMain");box.innerHTML="";if(!b0){rdBook=null;return renderShelf()}
   const b={...b0,total:b0.total||Math.max(0,...b0.eps.map(e=>e[0]))};
@@ -40,8 +53,8 @@ function renderBook(){
   const top=mkEl("div","rdbhead");const back=mkEl("button","ghost sm","‹ 書架");back.type="button";back.id="rdBack";back.onclick=()=>{rdBook=null;renderRead()};
   const hi=mkEl("div","rdinfo");hi.append(mkEl("h3",null,b.name),mkEl("p","rdau",`主講：${b.author}・${b0.total?"共":"已收"} ${b.total} 集`));
   top.append(rdCover(b.id,true),hi);box.append(back,top);
+  if(RD_INTRO[b.id]){const it=mkEl("div","rdintro");it.id="rdIntro";it.appendChild(mkEl("h4",null,"關於這部經"));RD_INTRO[b.id].forEach(t=>it.appendChild(mkEl("p",null,t)));box.appendChild(it)}
   const go=mkEl("button","rdgo",pr&&pr.n?`繼續閱讀　第 ${pr.n} 集${pr.pos>0.01?`（${Math.round(pr.pos*100)}%）`:""}`:"從第 1 集開始讀");go.type="button";go.id="rdContinue";go.onclick=()=>openEp(b.id,pr&&pr.n||b.eps[0][0]);box.appendChild(go);
-  {const v=rdVidLink(b.id,"rdvid","▶ 看講經影片（YouTube 播放清單）");if(v){v.id="rdVideo";box.appendChild(v)}}
   box.appendChild(mkEl("h2","rdsec","選集數"));
   const rg=mkEl("div","rdranges");const N=Math.ceil(b.total/20);
   for(let i=0;i<N;i++){const a=i*20+1,z=Math.min(b.total,a+19),c=mkEl("button","rdr"+(i===rdRange?" on":""),`${a}–${z}`);c.type="button";c.onclick=()=>{rdRange=i;renderBook()};rg.appendChild(c)}
@@ -50,10 +63,11 @@ function renderBook(){
   for(let n=a;n<=z;n++){const ok=have.has(n),c=mkEl("button","rdep"+(pr&&pr.n===n?" on":"")+(ok?"":" off"));c.type="button";c.dataset.n=n;
     c.append(mkEl("b",null,String(n)),mkEl("small",null,ok?(dates[n]||""):"還沒收錄"));c.disabled=!ok;c.onclick=()=>openEp(b.id,n);g.appendChild(c)}
   box.appendChild(g);
+  {const v=rdVidLink(b.id,"rdvid","▶ 看講經影片（YouTube 播放清單）");if(v){v.id="rdVideo";box.appendChild(v)}}
 }
 // ---- 閱讀畫面 ----
 function rdApply(){const p=rdPref(),o=$("rdOver");o.dataset.theme=p.theme;o.style.setProperty("--rdsize",p.size+"px");o.style.setProperty("--rdlh",p.lh);o.dataset.font=p.font;
-  $("rdSizeV").textContent=p.size;document.querySelectorAll("#rdThemes button").forEach(b=>b.classList.toggle("on",b.dataset.t===p.theme));
+  $("rdSizeV").textContent=p.size;{const br=p.bright||100;$("rdBright").value=br;$("rdBrightV").textContent=br+"%";$("rdDim").style.opacity=(100-br)/100}document.querySelectorAll("#rdThemes button").forEach(b=>b.classList.toggle("on",b.dataset.t===p.theme));
   document.querySelectorAll("#rdFonts button").forEach(b=>b.classList.toggle("on",b.dataset.f===p.font));document.querySelectorAll("#rdLh button").forEach(b=>b.classList.toggle("on",+b.dataset.l===p.lh))}
 async function openEp(id,n){
   const b0=rdIdx.books.find(x=>x.id===id),b={...b0,total:b0.total||Math.max(0,...b0.eps.map(e=>e[0]))};const o=$("rdOver"),tx=$("rdText");
@@ -65,7 +79,8 @@ async function openEp(id,n){
   j.p.forEach(s=>tx.appendChild(mkEl("p",null,s)));
   const nav=mkEl("div","rdnav"),pv=mkEl("button","ghost",n>1?"‹ 上一集":"已是第一集"),nx=mkEl("button",null,n<b.total?"下一集 ›":"已經讀完了");pv.type=nx.type="button";
   const has=k=>b.eps.some(e=>e[0]===k);pv.disabled=!has(n-1);nx.disabled=!has(n+1);pv.id="rdPrev";nx.id="rdNext";
-  pv.onclick=()=>openEp(id,n-1);nx.onclick=()=>openEp(id,n+1);nav.append(pv,nx);tx.appendChild(nav);
+  pv.onclick=()=>openEp(id,n-1);nx.onclick=()=>openEp(id,n+1);
+  $("rdChPrev").disabled=!has(n-1);$("rdChNext").disabled=!has(n+1);nav.append(pv,nx);tx.appendChild(nav);
   {const v=rdVidLink(id,"rdvid2","▶ 看這部經的講經影片");if(v)tx.appendChild(v)}
   tx.appendChild(mkEl("p","rdsrc",`文字來源：淨空老法師專集網 amtb.tw（${j.code}）`));
   const pr=rdPref().prog||{},last=pr[id];const pos=last&&last.n===n?last.pos||0:0;
@@ -76,13 +91,20 @@ async function openEp(id,n){
 }
 function rdProg(){const o=$("rdOver");const f=o.scrollHeight>o.clientHeight?o.scrollTop/(o.scrollHeight-o.clientHeight):1;$("rdBarFill").style.width=Math.round(f*100)+"%";$("rdPct").textContent=Math.round(f*100)+"%";return f}
 function closeEp(){rdFlush();$("rdOver").hidden=true;document.body.classList.remove("rdlock");rdCur=null;if(view==="read")renderRead()}
+let rdKeep=0;
 function initRead(){
   $("tabRead").onclick=()=>{if(typeof flushText==="function")flushText();if(typeof flushDiary==="function")flushDiary();goRead()};
   const o=$("rdOver");
-  o.addEventListener("scroll",()=>{const f=rdProg();if(rdCur&&!rdRestoring){const pr=rdPref().prog||{};rdSet({prog:{...pr,[rdCur.id]:{n:rdCur.n,pos:Math.round(f*1000)/1000,ts:Date.now()}}})}if(rdBar&&!$("rdSet").hidden)return;if(rdBar){rdBar=false;o.classList.remove("rdui")}},{passive:true});
+  o.addEventListener("scroll",()=>{const f=rdProg();if(rdCur&&!rdRestoring){const pr=rdPref().prog||{};rdSet({prog:{...pr,[rdCur.id]:{n:rdCur.n,pos:Math.round(f*1000)/1000,ts:Date.now()}}})}if(rdBar&&!$("rdSet").hidden)return;if(Date.now()-rdKeep<900)return;if(rdBar){rdBar=false;o.classList.remove("rdui")}},{passive:true});
   $("rdText").onclick=e=>{if(e.target.closest("button"))return;rdBar=!rdBar;o.classList.toggle("rdui",rdBar);if(!rdBar)$("rdSet").hidden=true};
   $("rdClose").onclick=closeEp;
-  $("rdSetBtn").onclick=()=>{$("rdSet").hidden=!$("rdSet").hidden};
+  $("rdSetBtn").onclick=()=>{$("rdSet").classList.remove("low");$("rdSet").hidden=!$("rdSet").hidden};
+  $("rdSetBtn2").onclick=()=>{const s=$("rdSet");s.classList.add("low");s.hidden=!s.hidden};
+  // 下方工具列：翻頁時不要把工具列收起來，方便連續按
+  const page=d=>{rdKeep=Date.now();$("rdSet").hidden=true;o.scrollBy({top:d*(o.clientHeight-110),behavior:"smooth"})};
+  $("rdPgPrev").onclick=()=>page(-1);$("rdPgNext").onclick=()=>page(1);
+  $("rdChPrev").onclick=()=>{if(rdCur)openEp(rdCur.id,rdCur.n-1)};$("rdChNext").onclick=()=>{if(rdCur)openEp(rdCur.id,rdCur.n+1)};
+  $("rdBright").oninput=e=>{rdSet({bright:+e.target.value});rdApply()};
   $("rdSmaller").onclick=()=>{rdSet({size:Math.max(14,rdPref().size-1)});rdApply()};
   $("rdBigger").onclick=()=>{rdSet({size:Math.min(30,rdPref().size+1)});rdApply()};
   document.querySelectorAll("#rdThemes button").forEach(b=>b.onclick=()=>{rdSet({theme:b.dataset.t});rdApply()});

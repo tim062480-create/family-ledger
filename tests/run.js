@@ -368,10 +368,11 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   await pg.evaluate(() => { setAutoWho(false); setPicked(true); render(); }); await wait(300);
   // 讀經
   await tab("#tabRead"); await wait(800);
-  ok((await pg.$$("#rdMain .rdbook")).length === 4 && await pg.isVisible("#rdHelp") && !(await pg.innerText("#rdHelp")).includes("簡琮諺"), "讀經 shelf shows four books with a short note");
+  ok((await pg.$$("#rdMain .rdbook")).length === 5 && await pg.isVisible("#rdHelp") && !(await pg.innerText("#rdHelp")).includes("簡琮諺"), "讀經 shelf shows five books with a short note");
   await pg.click("#rdMain .rdbook[data-id='wls']"); await wait(300);
   ok((await pg.$$("#rdMain .rdr")).length === 30 && (await pg.$$("#rdMain .rdep")).length === 20, "book page has 1–20, 21–40 … and 20 episodes");
   ok(await pg.getAttribute("#rdVideo", "href") === "https://www.youtube.com/playlist?list=PLj3-6Dw0D3Q4LAmJ7x70Vf9u28UNIlgQ8" && await pg.getAttribute("#rdVideo", "target") === "_blank", "book page links to its YouTube playlist");
+  ok(await pg.evaluate(() => { const i = document.getElementById("rdIntro"), v = document.getElementById("rdVideo"), g = document.querySelector(".rdeps"); return i && i.innerText.includes("夏蓮居") && (g.compareDocumentPosition(v) & Node.DOCUMENT_POSITION_FOLLOWING); }), "book page shows an intro, and the video link sits below the episodes");
   await pg.click("#rdMain .rdr >> nth=1"); await wait(200);
   ok((await pg.innerText("#rdMain .rdep >> nth=4")).startsWith("25"), "choosing 21–40 lists episodes 21–40");
   await pg.click("#rdMain .rdep >> nth=4"); await wait(800);
@@ -380,6 +381,16 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   ok(await pg.evaluate(() => document.getElementById("rdOver").dataset.theme === "night" && rdPref().size === 20), "reader theme and font size can change");
   await pg.click("#rdSetBtn"); await pg.evaluate(() => document.getElementById("rdNext").click()); await wait(800);
   ok((await pg.innerText("#rdTitle")).includes("第 26 集"), "next episode button works");
+  await pg.evaluate(() => { const o = document.getElementById("rdOver"); o.classList.add("rdui"); rdBar = true; o.scrollTop = 0; }); await wait(300);
+  await pg.click("#rdPgNext"); await wait(900);
+  ok(await pg.evaluate(() => document.getElementById("rdOver").scrollTop > 200 && document.getElementById("rdOver").classList.contains("rdui")), "下一頁 scrolls a page and keeps the toolbar open");
+  await pg.click("#rdSetBtn2"); await wait(200);
+  ok(await pg.isVisible("#rdBright"), "bottom 設定 opens the settings with brightness");
+  await pg.evaluate(() => { const r = document.getElementById("rdBright"); r.value = 60; r.dispatchEvent(new Event("input")); }); await wait(100);
+  ok(await pg.evaluate(() => Math.abs(+getComputedStyle(document.getElementById("rdDim")).opacity - 0.4) < 0.01 && rdPref().bright === 60), "brightness dims the reader");
+  await pg.click("#rdSetBtn2"); await pg.click("#rdChPrev"); await wait(900);
+  ok((await pg.innerText("#rdTitle")).includes("第 25 集"), "上一集 in the bottom toolbar works");
+  await pg.evaluate(() => document.getElementById("rdChNext").click()); await wait(900);
   await pg.click("#rdClose"); await wait(300);
   await pg.click("#rdContinue"); await wait(900);
   await pg.evaluate(() => { const o = document.getElementById("rdOver"); o.scrollTop = (o.scrollHeight - o.clientHeight) * 0.4; }); await wait(300);
