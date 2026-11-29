@@ -391,9 +391,35 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   ok(await pg.evaluate(() => document.getElementById("rdOver").dataset.theme === "night" && rdPref().size === 20), "reader theme and font size can change");
   await pg.click("#rdSetBtn"); await pg.evaluate(() => document.getElementById("rdNext").click()); await wait(800);
   ok((await pg.innerText("#rdTitle")).includes("第 26 集"), "next episode button works");
+  // 標重點、寫筆記
+  await pg.evaluate(() => { const p = document.querySelector("#rdText p[data-i='1']"); const r = document.createRange(); r.setStart(p.firstChild, 2); r.setEnd(p.firstChild, 12); const s = getSelection(); s.removeAllRanges(); s.addRange(r); document.dispatchEvent(new Event("selectionchange")); }); await wait(200);
+  ok(await pg.isVisible("#rdSelBar"), "selecting text shows 標重點 / 寫筆記");
+  await pg.dispatchEvent("#rdHlNote", "pointerdown"); await wait(200);
+  ok((await pg.$$("#rdText mark.rdhl")).length === 1 && await pg.isVisible("#rdNoteBox"), "寫筆記 saves the passage and opens the note box");
+  await pg.fill("#rdNoteT", "這段要記住"); await pg.click("#rdNoteSave"); await wait(300);
+  ok(await pg.evaluate(() => { const m = document.querySelector("#rdText mark.rdhl"); const p = document.querySelector("#rdText p[data-i='1']"); return m.classList.contains("hasnote") && m.textContent.length === 10 && p.textContent === rdMk.j.p[1]; }), "highlight keeps the scripture text unchanged and shows the note mark");
+  ok(await pg.evaluate(() => getComputedStyle(document.querySelector("#rdText mark.rdhl")).backgroundColor === "rgba(0, 0, 0, 0)"), "highlights are not coloured while just reading");
+  // 重疊再標一次：合併成一則
+  await pg.evaluate(() => { const p = document.querySelector("#rdText p[data-i='1']"); const t = [...p.childNodes]; const r = document.createRange(); const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT); let n = 0, a = null, b = null, ao = 0, bo = 0; for (let x = w.nextNode(); x; x = w.nextNode()) { if (!a && n + x.length > 6) { a = x; ao = 6 - n } if (!b && n + x.length >= 18) { b = x; bo = 18 - n } n += x.length } r.setStart(a, ao); r.setEnd(b, bo); const s = getSelection(); s.removeAllRanges(); s.addRange(r); document.dispatchEvent(new Event("selectionchange")); }); await wait(200);
+  await pg.dispatchEvent("#rdHl", "pointerdown"); await wait(300);
+  ok(await pg.evaluate(() => rdMk.items.length === 1 && rdMk.items[0].s === 2 && rdMk.items[0].e === 18 && rdMk.items[0].note === "這段要記住"), "marking an overlapping passage merges into one highlight and keeps the note");
+  await pg.evaluate(() => { document.getElementById("rdOver").classList.add("rdui"); }); await pg.click("#rdMkBtn"); await wait(200);
+  ok(await pg.evaluate(() => getComputedStyle(document.querySelector("#rdText mark.rdhl")).backgroundColor !== "rgba(0, 0, 0, 0)"), "opening 重點筆記 colours the highlights in the text");
+  ok((await pg.innerText("#rdMkList")).includes("這段要記住") && (await pg.innerText("#rdMkN")) === "1", "bottom 重點筆記 lists this episode's highlights and notes");
+  await pg.click("#rdMkClose"); await wait(100);
+  await pg.evaluate(() => openEp(rdCur.id, rdCur.n)); await wait(1200);
+  ok((await pg.$$("#rdText mark.rdhl")).length === 1, "highlights are saved and come back when reopening the episode");
+  await pg.click("#rdMkBtn"); await wait(200);
+  await pg.click("#rdMkList .rdmkdel >> nth=0"); await pg.click("#rdMkList .rdmkdel >> nth=0"); await wait(300);
+  ok(await pg.evaluate(() => rdMk.items.length === 1 && !rdMk.items[0].note), "刪筆記 in the list removes just the note");
+  await pg.click("#rdMkList .rdmkdel >> nth=0"); await pg.click("#rdMkList .rdmkdel >> nth=0"); await wait(300); await pg.click("#rdMkClose"); await wait(100);
+  ok((await pg.$$("#rdText mark.rdhl")).length === 0, "a highlight can be deleted");
   await pg.evaluate(() => { const o = document.getElementById("rdOver"); o.classList.add("rdui"); rdBar = true; o.scrollTop = 0; }); await wait(300);
   await pg.click("#rdPgNext"); await wait(900);
   ok(await pg.evaluate(() => document.getElementById("rdOver").scrollTop > 200 && document.getElementById("rdOver").classList.contains("rdui")), "下一頁 scrolls a page and keeps the toolbar open");
+  { const b = await pg.$(".rdprog .rdbar"); const bb = await b.boundingBox(); await pg.mouse.move(bb.x + 2, bb.y + bb.height / 2); await pg.mouse.down(); await pg.mouse.move(bb.x + bb.width * 0.5, bb.y + bb.height / 2, { steps: 4 }); await pg.mouse.up(); await wait(200);
+    const pct = await pg.innerText("#rdPct"); ok(Math.abs(parseInt(pct) - 50) <= 3 && await pg.evaluate(() => document.getElementById("rdOver").classList.contains("rdui")), "dragging the progress bar jumps to that % (" + pct + ")"); }
+  ok(await pg.evaluate(() => document.querySelector("meta[name=viewport]").content.includes("maximum-scale=1")), "reader resets and locks pinch zoom while open");
   await pg.click("#rdSetBtn2"); await wait(200);
   ok(await pg.isVisible("#rdBright"), "bottom 設定 opens the settings with brightness");
   await pg.evaluate(() => { const r = document.getElementById("rdBright"); r.value = 60; r.dispatchEvent(new Event("input")); }); await wait(100);
@@ -402,6 +428,7 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   ok((await pg.innerText("#rdTitle")).includes("第 25 集"), "上一集 in the bottom toolbar works");
   await pg.evaluate(() => document.getElementById("rdChNext").click()); await wait(900);
   await pg.click("#rdClose"); await wait(300);
+  ok(await pg.evaluate(() => !document.querySelector("meta[name=viewport]").content.includes("maximum-scale")), "pinch zoom comes back after closing the reader");
   await pg.click("#rdContinue"); await wait(900);
   await pg.evaluate(() => { const o = document.getElementById("rdOver"); o.scrollTop = (o.scrollHeight - o.clientHeight) * 0.4; }); await wait(300);
   await pg.evaluate(() => closeEp()); await wait(300);

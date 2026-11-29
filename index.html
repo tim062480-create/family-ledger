@@ -23,7 +23,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="家庭記帳本">
-<link rel="stylesheet" href="style.css?v=20261128b">
+<link rel="stylesheet" href="style.css?v=20261129a">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@graph":[
  {"@type":"WebApplication","name":"家庭記帳本","url":"https://tim062480-create.github.io/family-ledger/","applicationCategory":"FinanceApplication","operatingSystem":"Web","inLanguage":"zh-TW","description":"免費的家庭記帳網頁 App：Google 帳號登入、邀請家人、每人一本帳加全家共同帳。","offers":{"@type":"Offer","price":"0","priceCurrency":"TWD"}},
@@ -348,7 +348,7 @@
       <details><summary>✅ 待辦</summary><p>分成「雜事、功課、家」三類，上面的分頁可以切換。</p><ul><li>做完打勾就好；點一件可以修改或刪除。</li><li>有日期的待辦也可以標 ★，同時出現在總日曆。</li></ul></details>
       <h3 class="ggrp">日記與讀經</h3>
       <details><summary>📔 日記</summary><p>打開就是今天，一天可以寫好幾篇。</p><ul><li>選一個心情、寫好按「儲存」，就收到下面「今天寫的」，輸入框會清空。</li><li>還沒按儲存的字會自動暫存，跳出 App 也不會不見。</li><li>點下面的一篇可以修改或刪除；「看其他天」可以選日期，看或補寫過去的日記。</li><li>右上角可以設日記密碼，離開 App 超過 3 分鐘回來要重新輸入。</li></ul></details>
-      <details><summary>📖 讀經</summary><p>書架上有太上感應篇、弟子規、無量壽經（淨土大經解演義）、十善業道經、了凡四訓。</p><ul><li>點一本書，選 1–20、21–40……再點集數就開始讀；書本頁最下面的「▶ 看講經影片」可以到 YouTube 聽講經。</li><li>閱讀時點一下畫面中間，下方會出現上一頁、下一頁、上一集、下一集和「Aa 設定」，可以調亮度、字級、行距、字體和底色（米黃、白、護眼綠、夜間）。</li><li>會記住讀到第幾集、讀到哪裡，下次按「繼續閱讀」就接著讀。</li></ul></details>
+      <details><summary>📖 讀經</summary><p>書架上有太上感應篇、弟子規、無量壽經（淨土大經解演義）、十善業道經、了凡四訓。</p><ul><li>點一本書，選 1–20、21–40……再點集數就開始讀；書本頁最下面的「▶ 看講經影片」可以到 YouTube 聽講經。</li><li>閱讀時點一下畫面中間，下方會出現上一頁、下一頁、上一集、下一集和「Aa 設定」，可以調亮度、字級、行距、字體和底色（米黃、白、護眼綠、夜間）。</li><li>長按經文選一段字，上方會出現「🖍 標重點」和「📝 寫筆記」。平常讀的時候不會出現顏色；按下方「重點筆記」才會在經文上標出黃色，清單裡可以改筆記、刪筆記或刪除重點（按兩次才會刪），點一則就跳過去。重複標到同一段會自動合併。</li><li>會記住讀到第幾集、讀到哪裡，下次按「繼續閱讀」就接著讀。</li></ul></details>
       <h3 class="ggrp">其他</h3>
       <details><summary>🎂 生日</summary><p>記家人朋友的生日，國曆、農曆都會自動算出今年是哪一天、還剩幾天。</p><ul><li>按「生日名單」新增，可以分成家人、朋友、同學。</li></ul></details>
       <details><summary>✨ AI 幫你輸入</summary><p>懶得打字，就交給免費的 ChatGPT、Claude 或 Gemini。</p><ul><li>到「AI 輸入」先按「📋 複製給 AI 的說明」，貼給 AI，再告訴它要加什麼（也可以傳課表或收據截圖）。</li><li>把 AI 的回覆貼回來按「讀取」，勾選後「全部加入」；已經有的待辦會自動跳過。</li><li>之後在同一個聊天室繼續請 AI 做就好，不用再複製說明。</li></ul></details>
@@ -523,10 +523,16 @@
   <article id="rdText" class="rdtext"></article>
   <div class="rdresume" id="rdResume" hidden></div>
   <div class="rddim" id="rdDim"></div>
+  <div class="rdselbar" id="rdSelBar" hidden><button type="button" id="rdHl">🖍 標重點</button><button type="button" id="rdHlNote">📝 寫筆記</button></div>
+  <div class="rdsheet" id="rdMkSheet" hidden><div class="rdsh"><b>這一集的重點與筆記</b><button type="button" class="rdx" id="rdMkClose" aria-label="關閉">✕</button></div><div id="rdMkList" class="rdmklist"></div></div>
+  <div class="rdsheet" id="rdNoteBox" hidden><div class="rdsh"><b>筆記</b><button type="button" class="rdx" id="rdNoteClose" aria-label="關閉">✕</button></div>
+    <blockquote id="rdNoteQ"></blockquote><textarea id="rdNoteT" rows="4" maxlength="2000" placeholder="寫下你的心得（可空白，只標重點）"></textarea>
+    <div class="rdnb"><button type="button" class="ghost" id="rdNoteDel">刪除這個重點</button><button type="button" id="rdNoteSave">儲存</button></div></div>
   <div class="rdfoot"><div class="rdprog"><div class="rdbar"><i id="rdBarFill"></i></div><span id="rdPct">0%</span></div>
     <div class="rdctl">
       <button type="button" id="rdChPrev"><b>‹‹</b><small>上一集</small></button>
       <button type="button" id="rdPgPrev"><b>‹</b><small>上一頁</small></button>
+      <button type="button" id="rdMkBtn"><b>🖍<i id="rdMkN" hidden></i></b><small>重點筆記</small></button>
       <button type="button" id="rdSetBtn2"><b>Aa</b><small>設定</small></button>
       <button type="button" id="rdPgNext"><b>›</b><small>下一頁</small></button>
       <button type="button" id="rdChNext"><b>››</b><small>下一集</small></button>
@@ -548,7 +554,7 @@
 <script src="profiles.js?v=20261125c"></script>
 <script src="ai.js?v=20261117a"></script>
 <script src="diary.js?v=20261123a"></script>
-<script src="read.js?v=20261128a"></script>
+<script src="read.js?v=20261129a"></script>
 <script src="notes.js?v=20261119a"></script>
 <script src="app.js?v=20261128c"></script>
 </body>

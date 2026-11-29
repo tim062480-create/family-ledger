@@ -680,7 +680,7 @@ input[type=date],input[type=time]{max-width:100%;box-sizing:border-box}
 .rdhelp ul{margin:0;padding-left:18px;color:var(--muted);font-size:14px;line-height:1.7}
 .rdhelp li{margin:2px 0}
 /* ---- 讀經：沉浸式閱讀 ---- */
-body.rdlock{overflow:hidden}
+body.rdlock{overflow:hidden;position:fixed;left:0;right:0;width:100%}
 .rdover{position:fixed;inset:0;z-index:200;overflow-y:auto;-webkit-overflow-scrolling:touch;--rdbg:#f6efdf;--rdfg:#3b3428;--rdmut:#8a7e6a;--rdbar:#efe5cf;background:var(--rdbg);color:var(--rdfg)}
 .rdover[hidden]{display:none}
 .rdover[data-theme=white]{--rdbg:#ffffff;--rdfg:#222;--rdmut:#888;--rdbar:#f2f2f2}
@@ -750,3 +750,57 @@ body.rdlock{overflow:hidden}
 
 .cpexp{font-size:13px;color:var(--muted);margin-top:4px}
 .cpexp.warn{color:#c0392b;font-weight:700}
+
+.rdover{touch-action:pan-y}
+
+/* 閱讀時不能左右橫移 */
+html:has(body.rdlock),body.rdlock{overflow:hidden;overscroll-behavior:none}
+.rdover{overflow-x:hidden;overscroll-behavior-x:none;touch-action:pan-y}
+.rdover .rdtext,.rdover .rdtext p{max-width:100%;overflow-wrap:anywhere;word-break:break-word}
+
+/* 閱讀畫面一定蓋滿整個螢幕（含 iPhone 底部） */
+.rdover{top:0;left:0;right:0;bottom:auto;height:100vh;height:100lvh;min-height:100%}
+
+/* 讀經：重點與筆記 */
+.rdctl{grid-template-columns:repeat(6,1fr)}
+.rdctl button b{position:relative}
+#rdMkN{position:absolute;top:-4px;right:-14px;font-style:normal;font-size:10.5px;line-height:16px;min-width:16px;padding:0 4px;border-radius:999px;background:var(--accent);color:#fff}
+.rdtext mark.rdhl{background:rgba(255,213,79,.55);color:inherit;border-radius:3px;padding:0 1px;cursor:pointer}
+.rdtext mark.rdhl.hasnote{background:rgba(255,213,79,.55);border-bottom:2px solid #e07a2f}
+.rdtext mark.rdhl.flash{background:rgba(255,160,40,.85)}
+.rdover[data-theme=night] .rdtext mark.rdhl{background:rgba(180,140,40,.45)}
+.rdselbar{position:fixed;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top));z-index:7;display:flex;gap:6px;background:#2b2523;border-radius:999px;padding:6px;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+.rdselbar button{background:none;border:0;color:#fff;font-size:15px;padding:8px 14px;border-radius:999px;min-height:40px}
+.rdselbar button:active{background:rgba(255,255,255,.15)}
+.rdsheet{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:8;max-width:620px;margin:0 auto;background:var(--rdbar);color:var(--rdfg);border-radius:18px;padding:12px 14px 14px;box-shadow:0 -6px 40px rgba(0,0,0,.3);max-height:70vh;display:flex;flex-direction:column}
+.rdsh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.rdsh b{font-size:16px}
+.rdx{background:none;border:0;font-size:18px;color:var(--rdmut);min-width:40px;min-height:40px}
+.rdmklist{overflow-y:auto;-webkit-overflow-scrolling:touch}
+.rdmk{border-top:1px solid rgba(0,0,0,.08);padding:10px 0}
+.rdmk:first-child{border-top:0}
+.rdmkq{display:block;width:100%;text-align:left;background:none;border:0;border-radius:0;min-height:0;border-left:3px solid #f2c94c;padding:2px 0 2px 10px;color:var(--rdfg);font-size:15px;line-height:1.6}
+.rdmkn{margin:6px 0 0 13px;font-size:14px;color:var(--rdfg);white-space:pre-wrap;background:rgba(0,0,0,.04);border-radius:10px;padding:6px 10px}
+.rdmke{background:none;border:0;color:var(--accent);font-size:13px;margin:4px 0 0 8px;padding:4px 6px}
+.rdmkempty{color:var(--rdmut);font-size:14px;line-height:1.7;margin:4px 0}
+#rdNoteQ{margin:0 0 10px;border-left:3px solid #f2c94c;padding:2px 0 2px 10px;font-size:14.5px;line-height:1.6;color:var(--rdmut);max-height:30vh;overflow:auto}
+#rdNoteT{width:100%;box-sizing:border-box;font-size:16px;line-height:1.6;border-radius:12px;border:1px solid rgba(0,0,0,.15);padding:10px;background:rgba(255,255,255,.6);color:var(--rdfg)}
+.rdover[data-theme=night] #rdNoteT{background:#1d2024;border-color:#333}
+.rdnb{display:flex;justify-content:space-between;gap:8px;margin-top:10px}
+.rdtext{-webkit-user-select:text;user-select:text}
+
+/* 平常不顯示重點顏色，打開「重點筆記」才顯示 */
+.rdtext:not(.showmk) mark.rdhl{background:none!important;border-bottom:0!important;padding:0;cursor:auto}
+
+.rdmkbtns{display:flex;gap:4px;flex-wrap:wrap;margin-left:4px}
+.rdmke{min-height:36px}
+.rdmkdel{color:#c0392b}
+.rdmkdel[data-armed]{background:#c0392b;color:#fff;border-radius:999px}
+
+/* 進度條可以拖動 */
+.rdprog{touch-action:none;padding:10px 4px;margin:-10px 0;cursor:pointer;-webkit-user-select:none;user-select:none}
+.rdprog .rdbar{height:6px;overflow:visible;position:relative}
+.rdprog .rdbar i{position:relative;border-radius:6px}
+.rdprog .rdbar i::after{content:"";position:absolute;right:-9px;top:50%;width:18px;height:18px;margin-top:-9px;border-radius:50%;background:var(--accent);box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.rdprog.drag .rdbar i::after{width:24px;height:24px;margin-top:-12px;right:-12px}
+.rdprog.drag #rdPct{font-weight:700;color:var(--rdfg)}

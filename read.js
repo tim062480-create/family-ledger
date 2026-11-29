@@ -11,7 +11,7 @@ const rdPref=()=>{const c=(curPrefs&&curPrefs.read)||{};let l={};try{l=JSON.pars
   return Object.assign({size:19,lh:1.9,theme:"paper",font:"serif"},l,c,{prog})};
 function rdFlush(){clearTimeout(rdSaveT);rdSaveT=null;const r=rdPref();try{localStorage.setItem("fl_read_"+myId,JSON.stringify(r))}catch(e){}if(prefsRef)prefsRef.set({read:r},{merge:true}).catch(()=>{})}
 async function rdSet(patch){const r={...rdPref(),...patch};curPrefs={...(curPrefs||{}),read:r};try{localStorage.setItem("fl_read_"+myId,JSON.stringify(r))}catch(e){}clearTimeout(rdSaveT);rdSaveT=setTimeout(rdFlush,600)}
-async function rdLoadIdx(){if(rdIdx)return rdIdx;const r=await fetch("books/index.json?v=2");rdIdx=await r.json();return rdIdx}
+async function rdLoadIdx(){if(rdIdx)return rdIdx;const r=await fetch("books/index.json?v=3");rdIdx=await r.json();return rdIdx}
 const rdWan=n=>n>=10000?(n/10000).toFixed(1)+" 萬字":n+" 字";
 function rdCover(id,small){const c=RD_COVER[id]||["#555","#888",""];const d=mkEl("div","rdcover"+(small?" sm":""));d.style.background=`linear-gradient(160deg,${c[1]},${c[0]})`;d.appendChild(mkEl("span",null,c[2]));return d}
 function goRead(){view="read";rdBook=null;render();window.scrollTo(0,0)}
@@ -71,12 +71,13 @@ function rdApply(){const p=rdPref(),o=$("rdOver");o.dataset.theme=p.theme;o.styl
   document.querySelectorAll("#rdFonts button").forEach(b=>b.classList.toggle("on",b.dataset.f===p.font));document.querySelectorAll("#rdLh button").forEach(b=>b.classList.toggle("on",+b.dataset.l===p.lh))}
 async function openEp(id,n){
   const b0=rdIdx.books.find(x=>x.id===id),b={...b0,total:b0.total||Math.max(0,...b0.eps.map(e=>e[0]))};const o=$("rdOver"),tx=$("rdText");
-  o.hidden=false;document.body.classList.add("rdlock");rdApply();rdBar=true;o.classList.add("rdui");$("rdSet").hidden=true;
+  o.hidden=false;rdLockBody(true);rdZoom(true);rdApply();rdBar=true;o.classList.add("rdui");$("rdSet").hidden=true;
   rdCur=null;$("rdTitle").textContent=`${b.name}・第 ${n} 集`;tx.innerHTML="";tx.appendChild(mkEl("p","rdload","載入中…"));
   let j;try{const r=await fetch(`books/${id}/${n}.json?v=1`);j=await r.json()}catch(e){tx.innerHTML="";tx.appendChild(mkEl("p","rdload","讀不到這一集，請檢查網路後再試一次。"));return}
   rdCur={id,n,b};tx.innerHTML="";
   const h=mkEl("header","rdhd");h.append(mkEl("h1",null,`第 ${n} 集`),mkEl("p",null,[b.name,j.date,j.place].filter(Boolean).join("・")));tx.appendChild(h);
-  j.p.forEach(s=>tx.appendChild(mkEl("p",null,s)));
+  j.p.forEach((s,i)=>{const p=mkEl("p",null,s);p.dataset.i=i;tx.appendChild(p)});
+  rdMk={key:`${id}_${n}`,j,items:rdMkLocal(`${id}_${n}`)};rdPaint();rdMkLoad(rdMk.key);
   const nav=mkEl("div","rdnav"),pv=mkEl("button","ghost",n>1?"‹ 上一集":"已是第一集"),nx=mkEl("button",null,n<b.total?"下一集 ›":"已經讀完了");pv.type=nx.type="button";
   const has=k=>b.eps.some(e=>e[0]===k);pv.disabled=!has(n-1);nx.disabled=!has(n+1);pv.id="rdPrev";nx.id="rdNext";
   pv.onclick=()=>openEp(id,n-1);nx.onclick=()=>openEp(id,n+1);
@@ -90,18 +91,43 @@ async function openEp(id,n){
   rdSet({prog:{...pr,[id]:{n,pos,ts:Date.now()}}});
 }
 function rdProg(){const o=$("rdOver");const f=o.scrollHeight>o.clientHeight?o.scrollTop/(o.scrollHeight-o.clientHeight):1;$("rdBarFill").style.width=Math.round(f*100)+"%";$("rdPct").textContent=Math.round(f*100)+"%";return f}
-function closeEp(){rdFlush();$("rdOver").hidden=true;document.body.classList.remove("rdlock");rdCur=null;if(view==="read")renderRead()}
+// 閱讀時把手機的雙指放大縮回 1 倍並暫時關掉（iPhone 放大時固定畫面會偏掉、露出後面的頁面）；字太小用「Aa」調字級
+function rdZoom(lock){const m=document.querySelector('meta[name=viewport]');if(!m)return;
+  m.setAttribute("content",lock?"width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover":"width=device-width,initial-scale=1,viewport-fit=cover")}
+// iPhone 會忽略 maximum-scale，所以閱讀時直接擋掉雙指縮放手勢
+const rdNoZoom=e=>{if(!$("rdOver").hidden)e.preventDefault()};
+const rdNoPinch=e=>{if(!$("rdOver").hidden&&e.touches&&e.touches.length>1)e.preventDefault()};
+["gesturestart","gesturechange","gestureend"].forEach(t=>document.addEventListener(t,rdNoZoom,{passive:false}));
+document.addEventListener("touchmove",rdNoPinch,{passive:false});
+// iPhone：後面的頁面捲到底（或回彈中）時，固定的閱讀畫面會整個往上偏、下面露出原本的頁面。
+// 打開閱讀時把後面的頁面「釘住」，關掉再回到原本的位置。
+let rdScrollY=0;
+function rdLockBody(on){const b=document.body;
+  if(on){if(b.classList.contains("rdlock"))return;rdScrollY=window.scrollY||0;b.classList.add("rdlock");b.style.top=(-rdScrollY)+"px"}
+  else{if(!b.classList.contains("rdlock"))return;b.classList.remove("rdlock");b.style.top="";window.scrollTo(0,rdScrollY)}}
+function closeEp(){rdFlush();$("rdOver").hidden=true;["rdSelBar","rdMkSheet","rdNoteBox"].forEach(k=>$(k).hidden=true);rdShowMk(false);rdMk=null;rdLockBody(false);rdZoom(false);rdCur=null;if(view==="read")renderRead()}
 let rdKeep=0;
 function initRead(){
   $("tabRead").onclick=()=>{if(typeof flushText==="function")flushText();if(typeof flushDiary==="function")flushDiary();goRead()};
   const o=$("rdOver");
   o.addEventListener("scroll",()=>{const f=rdProg();if(rdCur&&!rdRestoring){const pr=rdPref().prog||{};rdSet({prog:{...pr,[rdCur.id]:{n:rdCur.n,pos:Math.round(f*1000)/1000,ts:Date.now()}}})}if(rdBar&&!$("rdSet").hidden)return;if(Date.now()-rdKeep<900)return;if(rdBar){rdBar=false;o.classList.remove("rdui")}},{passive:true});
-  $("rdText").onclick=e=>{if(e.target.closest("button"))return;rdBar=!rdBar;o.classList.toggle("rdui",rdBar);if(!rdBar)$("rdSet").hidden=true};
+  $("rdText").onclick=e=>{if(e.target.closest("button"))return;
+    const mk=e.target.closest("mark.rdhl");if(mk&&$("rdText").classList.contains("showmk")){const s=window.getSelection();if(!s||s.isCollapsed){rdNoteOpen(mk.dataset.id);return}}
+    {const s=window.getSelection();if(s&&!s.isCollapsed)return}rdBar=!rdBar;o.classList.toggle("rdui",rdBar);if(!rdBar)$("rdSet").hidden=true};
   $("rdClose").onclick=closeEp;
+  rdMkInit();
   $("rdSetBtn").onclick=()=>{$("rdSet").classList.remove("low");$("rdSet").hidden=!$("rdSet").hidden};
   $("rdSetBtn2").onclick=()=>{const s=$("rdSet");s.classList.add("low");s.hidden=!s.hidden};
   // 下方工具列：翻頁時不要把工具列收起來，方便連續按
   const page=d=>{rdKeep=Date.now();$("rdSet").hidden=true;o.scrollBy({top:d*(o.clientHeight-110),behavior:"smooth"})};
+  // 拖動下方進度條跳到想看的地方
+  {const pg=document.querySelector(".rdprog"),bar=pg.querySelector(".rdbar");let drag=false;
+   const to=e=>{const r=bar.getBoundingClientRect(),f=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));rdKeep=Date.now();o.scrollTop=f*(o.scrollHeight-o.clientHeight);rdProg()};
+   pg.addEventListener("pointerdown",e=>{drag=true;pg.classList.add("drag");try{pg.setPointerCapture(e.pointerId)}catch(_){}to(e);e.preventDefault()});
+   pg.addEventListener("pointermove",e=>{if(drag){to(e);e.preventDefault()}});
+   const end=()=>{if(!drag)return;drag=false;pg.classList.remove("drag");rdKeep=Date.now()};
+   pg.addEventListener("pointerup",end);pg.addEventListener("pointercancel",end);
+   pg.addEventListener("touchmove",e=>{if(drag)e.preventDefault()},{passive:false})}
   $("rdPgPrev").onclick=()=>page(-1);$("rdPgNext").onclick=()=>page(1);
   $("rdChPrev").onclick=()=>{if(rdCur)openEp(rdCur.id,rdCur.n-1)};$("rdChNext").onclick=()=>{if(rdCur)openEp(rdCur.id,rdCur.n+1)};
   $("rdBright").oninput=e=>{rdSet({bright:+e.target.value});rdApply()};
@@ -114,4 +140,81 @@ function initRead(){
   // 跳出 App、關掉分頁前，馬上把讀到的位置存起來
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&rdSaveT)rdFlush()});
   window.addEventListener("pagehide",()=>{if(rdSaveT)rdFlush()});
+}
+
+// ===== 讀經：標重點、寫筆記 =====
+// 每一集一份：users/{uid}/readmarks/{書_集} = {items:[{id,p,s,pe,e,t,note,ts}]}
+// p/s = 開始的段落與第幾個字，pe/e = 結束的段落與字（不含）
+let rdMk=null,rdSel=null,rdEditId=null,rdNewSel=null;
+const rdMkDoc=k=>(typeof DB!=="undefined"&&DB&&myId)?DB.doc(`users/${myId}/readmarks/${k}`):null;
+function rdMkLocal(k){try{return JSON.parse(localStorage.getItem(`fl_rdm_${myId}_${k}`)||"[]")}catch(e){return[]}}
+async function rdMkLoad(k){const d=rdMkDoc(k);if(!d)return;try{const sn=await d.get();if(!rdMk||rdMk.key!==k)return;
+  const it=sn.exists?(sn.data().items||[]):null;if(it){rdMk.items=it;try{localStorage.setItem(`fl_rdm_${myId}_${k}`,JSON.stringify(it))}catch(e){}rdPaint()}}catch(e){}}
+function rdMkSave(){if(!rdMk)return;const k=rdMk.key,it=rdMk.items;try{localStorage.setItem(`fl_rdm_${myId}_${k}`,JSON.stringify(it))}catch(e){}
+  const d=rdMkDoc(k);if(d)d.set({items:it,ts:Date.now()}).catch(()=>{toast&&toast("筆記先存在這支手機，連上網路後再開一次就會同步")})}
+// 把重點畫進段落（不改經文，只是包上 <mark>）
+function rdPaint(){if(!rdMk)return;const tx=$("rdText"),its=rdMk.items||[];
+  tx.querySelectorAll("p[data-i]").forEach(p=>{const i=+p.dataset.i,t=rdMk.j.p[i]||"";
+    const segs=its.filter(m=>m.p<=i&&i<=m.pe).map(m=>({id:m.id,note:!!(m.note||"").trim(),s:i===m.p?m.s:0,e:i===m.pe?m.e:t.length})).filter(x=>x.e>x.s);
+    if(!segs.length){if(p.childElementCount)p.textContent=t;return}
+    const cut=new Set([0,t.length]);segs.forEach(x=>{cut.add(Math.max(0,Math.min(t.length,x.s)));cut.add(Math.max(0,Math.min(t.length,x.e)))});
+    const pts=[...cut].sort((a,b)=>a-b);p.textContent="";
+    for(let k=0;k<pts.length-1;k++){const a=pts[k],b=pts[k+1],piece=t.slice(a,b),on=segs.filter(x=>x.s<=a&&x.e>=b);
+      if(!on.length){p.appendChild(document.createTextNode(piece));continue}
+      const m=document.createElement("mark");m.className="rdhl"+(on.some(x=>x.note)?" hasnote":"");m.dataset.id=on[0].id;m.textContent=piece;p.appendChild(m)}});
+  const n=its.length,b=$("rdMkN");b.hidden=!n;b.textContent=n;if(!$("rdMkSheet").hidden)rdMkList()}
+// 平常不顯示顏色，打開「重點筆記」時才在經文上標出來
+function rdShowMk(on){$("rdText").classList.toggle("showmk",!!on)}
+// 選取範圍 → 段落與字的位置
+function rdOff(p,node,off){let n=0;const w=document.createTreeWalker(p,NodeFilter.SHOW_TEXT);
+  if(node.nodeType!==3){const kids=[...node.childNodes].slice(0,off);let c=0;kids.forEach(k=>c+=(k.textContent||"").length);
+    if(node===p)return c;let x=node;while(x&&x!==p){let s=x.previousSibling;while(s){c+=(s.textContent||"").length;s=s.previousSibling}x=x.parentNode}return c}
+  for(let t=w.nextNode();t;t=w.nextNode()){if(t===node)return n+off;n+=t.length}return n}
+function rdReadSel(){const s=window.getSelection();if(!s||s.isCollapsed||!s.rangeCount||!rdMk)return null;const r=s.getRangeAt(0),tx=$("rdText");
+  const pa=(r.startContainer.nodeType===3?r.startContainer.parentNode:r.startContainer).closest&&(r.startContainer.nodeType===3?r.startContainer.parentNode:r.startContainer).closest("p[data-i]");
+  const pb=(r.endContainer.nodeType===3?r.endContainer.parentNode:r.endContainer).closest&&(r.endContainer.nodeType===3?r.endContainer.parentNode:r.endContainer).closest("p[data-i]");
+  if(!pa||!pb||!tx.contains(pa)||!tx.contains(pb))return null;
+  const o={p:+pa.dataset.i,s:rdOff(pa,r.startContainer,r.startOffset),pe:+pb.dataset.i,e:rdOff(pb,r.endContainer,r.endOffset)};
+  if(o.pe<o.p||(o.pe===o.p&&o.e<=o.s))return null;
+  const parts=[];for(let i=o.p;i<=o.pe;i++){const t=rdMk.j.p[i]||"";parts.push(t.slice(i===o.p?o.s:0,i===o.pe?o.e:t.length))}
+  o.t=parts.join("\n").trim();return o.t?o:null}
+// 位置換成一個數字方便比較（段落×一百萬＋第幾個字）
+const rdK=(p,c)=>p*1e6+c;
+function rdText(o){const parts=[];for(let i=o.p;i<=o.pe;i++){const t=rdMk.j.p[i]||"";parts.push(t.slice(i===o.p?o.s:0,i===o.pe?o.e:t.length))}return parts.join("\n").trim()}
+function rdAddMark(withNote){const o=rdSel||rdReadSel();if(!o||!rdMk)return;
+  // 跟已經標過的重疊（或完全一樣）就合併成一則，不會重複
+  let a=rdK(o.p,o.s),b=rdK(o.pe,o.e);const hit=rdMk.items.filter(m=>rdK(m.p,m.s)<=b&&a<=rdK(m.pe,m.e));
+  const same=hit.length===1&&rdK(hit[0].p,hit[0].s)<=a&&b<=rdK(hit[0].pe,hit[0].e);
+  let m;
+  if(same){m=hit[0]}
+  else{const all=[o,...hit];const st=all.reduce((x,y)=>rdK(y.p,y.s)<rdK(x.p,x.s)?y:x),en=all.reduce((x,y)=>rdK(y.pe,y.e)>rdK(x.pe,x.e)?y:x);
+    m={id:hit[0]?hit[0].id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),p:st.p,s:st.s,pe:en.pe,e:en.e,note:hit.map(x=>(x.note||"").trim()).filter(Boolean).join("\n"),ts:Date.now()};
+    m.t=rdText(m);rdMk.items=rdMk.items.filter(x=>!hit.includes(x));rdMk.items.push(m)}
+  rdMk.items.sort((a,b)=>a.p-b.p||a.s-b.s);try{window.getSelection().removeAllRanges()}catch(e){}
+  rdSel=null;$("rdSelBar").hidden=true;rdPaint();if(!same)rdMkSave();
+  if(withNote)rdNoteOpen(m.id);else toast&&toast(same?"這段已經標過了，按下方「重點筆記」可以看":(hit.length?"跟前面標的合併成一則重點 🖍":"已加入重點，按下方「重點筆記」可以看 🖍"))}
+function rdNoteOpen(id){const m=rdMk&&rdMk.items.find(x=>x.id===id);if(!m)return;rdEditId=id;
+  rdFromList=!$("rdMkSheet").hidden||$("rdText").classList.contains("showmk");$("rdNoteQ").textContent=m.t.length>160?m.t.slice(0,160)+"…":m.t;$("rdNoteT").value=m.note||"";$("rdMkSheet").hidden=true;$("rdNoteBox").hidden=false}
+function rdMkList(){const box=$("rdMkList");box.innerHTML="";const its=(rdMk&&rdMk.items)||[];
+  if(!its.length){box.appendChild(mkEl("p","rdmkempty","還沒有重點。長按經文選一段字，按上方的「🖍 標重點」或「📝 寫筆記」。"));return}
+  its.forEach(m=>{const r=mkEl("div","rdmk"),q=mkEl("button","rdmkq",m.t.length>70?m.t.slice(0,70)+"…":m.t);q.type="button";
+    q.onclick=()=>{$("rdMkSheet").hidden=true;rdShowMk(true);const el=$("rdText").querySelector(`mark[data-id="${m.id}"]`);if(el){const o=$("rdOver");rdKeep=Date.now();o.scrollTo({top:el.getBoundingClientRect().top+o.scrollTop-140,behavior:"smooth"});el.classList.add("flash");setTimeout(()=>el.classList.remove("flash"),1600)}clearTimeout(rdShowMk._t);rdShowMk._t=setTimeout(()=>{if($("rdMkSheet").hidden&&$("rdNoteBox").hidden)rdShowMk(false)},4000)};
+    r.appendChild(q);if((m.note||"").trim())r.appendChild(mkEl("p","rdmkn",m.note));
+    const row=mkEl("div","rdmkbtns"),ed=mkEl("button","rdmke",(m.note||"").trim()?"✏️ 改筆記":"✏️ 加筆記");ed.type="button";ed.onclick=()=>rdNoteOpen(m.id);row.appendChild(ed);
+    if((m.note||"").trim()){const dn=mkEl("button","rdmke rdmkdel","刪筆記");dn.type="button";dn.onclick=()=>{if(dn.dataset.armed){m.note="";m.ts=Date.now();rdPaint();rdMkSave();rdMkList();toast&&toast("筆記刪掉了，重點還在")}else{dn.dataset.armed=1;dn.textContent="再按一次刪筆記";setTimeout(()=>{if(dn.isConnected){delete dn.dataset.armed;dn.textContent="刪筆記"}},3000)}};row.appendChild(dn)}
+    const dl=mkEl("button","rdmke rdmkdel","🗑 刪除重點");dl.type="button";dl.onclick=()=>{if(dl.dataset.armed){rdMk.items=rdMk.items.filter(x=>x.id!==m.id);rdPaint();rdMkSave();rdMkList();toast&&toast("已刪除這個重點")}else{dl.dataset.armed=1;dl.textContent="再按一次刪除";setTimeout(()=>{if(dl.isConnected){delete dl.dataset.armed;dl.textContent="🗑 刪除重點"}},3000)}};row.appendChild(dl);
+    r.appendChild(row);box.appendChild(r)})}
+// 從清單點進筆記的，存完回到清單；從選字直接寫筆記的，存完就收起來
+let rdFromList=false;
+function rdBackToList(){if(rdFromList){rdMkList();$("rdMkSheet").hidden=false;rdShowMk(true)}else rdShowMk(false);rdFromList=false}
+function rdMkInit(){
+  document.addEventListener("selectionchange",()=>{if($("rdOver").hidden)return;const o=rdReadSel();
+    if(o){rdSel=o;$("rdSelBar").hidden=false;clearTimeout(rdMkInit._t)}else{clearTimeout(rdMkInit._t);rdMkInit._t=setTimeout(()=>{if(!rdReadSel()){$("rdSelBar").hidden=true;rdSel=null}},600)}});
+  // 用 pointerdown，避免手機一按按鈕選取就消失
+  const act=(el,f)=>{el.addEventListener("pointerdown",e=>{e.preventDefault();f()});el.addEventListener("click",e=>e.preventDefault())};
+  act($("rdHl"),()=>rdAddMark(false));act($("rdHlNote"),()=>rdAddMark(true));
+  $("rdMkBtn").onclick=()=>{$("rdSet").hidden=true;$("rdNoteBox").hidden=true;const sh=$("rdMkSheet");if(sh.hidden){rdMkList();sh.hidden=false;rdShowMk(true)}else{sh.hidden=true;rdShowMk(false)}};
+  $("rdMkClose").onclick=()=>{$("rdMkSheet").hidden=true;rdShowMk(false)};$("rdNoteClose").onclick=()=>{$("rdNoteBox").hidden=true;rdBackToList()};
+  $("rdNoteSave").onclick=()=>{const m=rdMk&&rdMk.items.find(x=>x.id===rdEditId);if(m){m.note=$("rdNoteT").value.trim();m.ts=Date.now();rdPaint();rdMkSave();toast&&toast("筆記存好了 📝")}$("rdNoteBox").hidden=true;rdBackToList()};
+  $("rdNoteDel").onclick=()=>{if(!rdMk)return;rdMk.items=rdMk.items.filter(x=>x.id!==rdEditId);rdPaint();rdMkSave();$("rdNoteBox").hidden=true;rdBackToList();toast&&toast("已刪除這個重點")};
 }
