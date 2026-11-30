@@ -402,6 +402,7 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   // 重疊再標一次：合併成一則
   await pg.evaluate(() => { const p = document.querySelector("#rdText p[data-i='1']"); const t = [...p.childNodes]; const r = document.createRange(); const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT); let n = 0, a = null, b = null, ao = 0, bo = 0; for (let x = w.nextNode(); x; x = w.nextNode()) { if (!a && n + x.length > 6) { a = x; ao = 6 - n } if (!b && n + x.length >= 18) { b = x; bo = 18 - n } n += x.length } r.setStart(a, ao); r.setEnd(b, bo); const s = getSelection(); s.removeAllRanges(); s.addRange(r); document.dispatchEvent(new Event("selectionchange")); }); await wait(200);
   await pg.dispatchEvent("#rdHl", "pointerdown"); await wait(300);
+  ok((await pg.innerText("#rdHint")).length > 0, "marking shows a light hint at the top: " + await pg.innerText("#rdHint"));
   ok(await pg.evaluate(() => rdMk.items.length === 1 && rdMk.items[0].s === 2 && rdMk.items[0].e === 18 && rdMk.items[0].note === "這段要記住"), "marking an overlapping passage merges into one highlight and keeps the note");
   await pg.evaluate(() => { document.getElementById("rdOver").classList.add("rdui"); }); await pg.click("#rdMkBtn"); await wait(200);
   ok(await pg.evaluate(() => getComputedStyle(document.querySelector("#rdText mark.rdhl")).backgroundColor !== "rgba(0, 0, 0, 0)"), "opening 重點筆記 colours the highlights in the text");
@@ -417,6 +418,30 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   await pg.evaluate(() => { const o = document.getElementById("rdOver"); o.classList.add("rdui"); rdBar = true; o.scrollTop = 0; }); await wait(300);
   await pg.click("#rdPgNext"); await wait(900);
   ok(await pg.evaluate(() => document.getElementById("rdOver").scrollTop > 200 && document.getElementById("rdOver").classList.contains("rdui")), "下一頁 scrolls a page and keeps the toolbar open");
+  const findFrom = await pg.evaluate(() => document.getElementById("rdOver").scrollTop);
+  ok(await pg.evaluate(() => document.getElementById("rdFindBack").hidden), "↩ 回原處 stays hidden before searching");
+  await pg.click("#rdFindBtn"); await wait(150); await pg.fill("#rdFindQ", "的"); await wait(500);
+  { const n = await pg.innerText("#rdFindN"); const m = n.match(/^1\/(\d+)$/); ok(m && +m[1] > 1 && (await pg.$$("#rdText mark.rdf")).length === +m[1], "搜尋 finds and highlights the word in this episode: " + n);
+    await pg.click("#rdFindDn"); await wait(100); ok((await pg.innerText("#rdFindN")).startsWith("2/"), "▼ goes to the next match");
+    await pg.click("#rdFindDn"); await pg.click("#rdFindDn"); await pg.click("#rdFindDn"); await wait(150);
+    ok(await pg.isVisible("#rdFindBack"), "↩ 回原處 shows after search jumps away");
+    await pg.click("#rdFindBack"); await wait(300);
+    ok(await pg.evaluate(f => Math.abs(document.getElementById("rdOver").scrollTop - f) <= 3 && document.getElementById("rdFind").hidden && !document.querySelector("#rdText mark.rdf"), findFrom), "↩ 回原處 jumps back to where you were reading and closes search");
+    ok(await pg.evaluate(f => { const o = document.getElementById("rdOver"), p = rdPref().prog[rdCur.id]; return Math.abs(p.pos - f / (o.scrollHeight - o.clientHeight)) < 0.01; }, findFrom), "reading progress keeps the original spot, not the search result");
+    await pg.click("#rdFindBtn"); await wait(150); await pg.fill("#rdFindQ", "的"); await wait(500);
+    await pg.click("#rdFindDn"); await pg.click("#rdFindDn"); await pg.click("#rdFindDn"); await wait(150);
+    await pg.click("#rdFindX"); await wait(150);
+    ok(await pg.isVisible("#rdFindAsk") && await pg.isVisible("#rdFind"), "✕ after jumping away asks 要回到原本讀的地方嗎？ instead of closing");
+    await pg.click("#rdFindAskBack"); await wait(300);
+    ok(await pg.evaluate(f => Math.abs(document.getElementById("rdOver").scrollTop - f) <= 3 && document.getElementById("rdFind").hidden, findFrom), "回原位 in the question jumps back and closes search");
+    await pg.click("#rdFindBtn"); await wait(150); await pg.fill("#rdFindQ", "的"); await wait(500);
+    await pg.click("#rdFindDn"); await pg.click("#rdFindDn"); await wait(150);
+    const stayAt = await pg.evaluate(() => document.getElementById("rdOver").scrollTop);
+    await pg.click("#rdFindX"); await wait(150); await pg.click("#rdFindAskStay"); await wait(200);
+    ok(await pg.evaluate(f => Math.abs(document.getElementById("rdOver").scrollTop - f) <= 3 && document.getElementById("rdFind").hidden, stayAt), "留在這裡 closes search and stays at the match");
+    ok((await pg.$$("#rdText mark.rdf")).length === 0 && await pg.evaluate(() => document.querySelector("#rdText p[data-i='3']").textContent === rdMk.j.p[3]), "closing search removes the marks and leaves the text unchanged");
+    await pg.click("#rdFindBtn"); await wait(150);
+    await pg.click("#rdFindX"); await wait(100); ok(await pg.evaluate(() => document.getElementById("rdFind").hidden) && (await pg.$$("#rdText mark.rdf")).length === 0 && await pg.evaluate(() => document.querySelector("#rdText p[data-i='3']").textContent === rdMk.j.p[3]), "✕ without jumping away closes right away (no question)"); }
   { const b = await pg.$(".rdprog .rdbar"); const bb = await b.boundingBox(); await pg.mouse.move(bb.x + 2, bb.y + bb.height / 2); await pg.mouse.down(); await pg.mouse.move(bb.x + bb.width * 0.5, bb.y + bb.height / 2, { steps: 4 }); await pg.mouse.up(); await wait(200);
     const pct = await pg.innerText("#rdPct"); ok(Math.abs(parseInt(pct) - 50) <= 3 && await pg.evaluate(() => document.getElementById("rdOver").classList.contains("rdui")), "dragging the progress bar jumps to that % (" + pct + ")"); }
   ok(await pg.evaluate(() => document.querySelector("meta[name=viewport]").content.includes("maximum-scale=1")), "reader resets and locks pinch zoom while open");

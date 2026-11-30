@@ -804,3 +804,29 @@ html:has(body.rdlock),body.rdlock{overflow:hidden;overscroll-behavior:none}
 .rdprog .rdbar i::after{content:"";position:absolute;right:-9px;top:50%;width:18px;height:18px;margin-top:-9px;border-radius:50%;background:var(--accent);box-shadow:0 1px 4px rgba(0,0,0,.3)}
 .rdprog.drag .rdbar i::after{width:24px;height:24px;margin-top:-12px;right:-12px}
 .rdprog.drag #rdPct{font-weight:700;color:var(--rdfg)}
+
+.rdhint{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translate(-50%,-6px);z-index:9;pointer-events:none;
+  background:rgba(60,50,40,.55);color:#fff;font-size:13px;padding:5px 14px;border-radius:999px;opacity:0;transition:opacity .25s,transform .25s}
+.rdhint.on{opacity:1;transform:translate(-50%,0)}
+
+/* 讀經：搜尋 */
+.rdctl{grid-template-columns:repeat(7,1fr)}
+.rdfind{position:fixed;left:8px;right:8px;bottom:calc(112px + env(safe-area-inset-bottom));z-index:8;max-width:620px;margin:0 auto;display:flex;align-items:center;gap:4px;background:var(--rdbar);border-radius:16px;padding:6px 6px 6px 10px;box-shadow:0 -4px 24px rgba(0,0,0,.25)}
+.rdfind input{flex:1;min-width:0;font-size:16px;border:1px solid rgba(0,0,0,.15);border-radius:10px;padding:8px 10px;background:rgba(255,255,255,.7);color:var(--rdfg)}
+.rdover[data-theme=night] .rdfind input{background:#1d2024;border-color:#333}
+#rdFindN{font-size:13px;color:var(--rdmut);min-width:44px;text-align:center}
+.rdfind button{background:none;border:0;color:var(--rdfg);font-size:15px;min-width:36px;min-height:40px;border-radius:10px}
+.rdfind button:active{background:rgba(0,0,0,.08)}
+.rdfind{flex-wrap:wrap}
+.rdfind .rdfback{flex-basis:100%;order:9;margin-top:4px;font-size:14px;font-weight:600;background:rgba(0,0,0,.06);min-height:38px}
+.rdover[data-theme=night] .rdfind .rdfback{background:rgba(255,255,255,.08)}
+.rdfind .rdfback[hidden]{display:none}
+.rdfask{flex-basis:100%;order:10;display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;padding-top:6px;border-top:1px solid rgba(0,0,0,.1)}
+.rdfask[hidden]{display:none}
+.rdfask p{flex-basis:100%;margin:0 0 2px;text-align:center;font-size:14px;font-weight:600;color:var(--rdfg)}
+.rdfind .rdfask button{flex:1;min-height:40px;font-size:14px;background:rgba(0,0,0,.06)}
+.rdfind .rdfask button.on{background:#ff9f43;color:#000;font-weight:700}
+.rdover[data-theme=night] .rdfask{border-color:rgba(255,255,255,.12)}
+.rdover[data-theme=night] .rdfind .rdfask button:not(.on){background:rgba(255,255,255,.08)}
+.rdtext mark.rdf{background:rgba(120,190,255,.45);color:inherit;border-radius:2px}
+.rdtext mark.rdf.cur{background:#ff9f43;color:#000}

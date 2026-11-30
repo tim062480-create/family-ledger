@@ -105,21 +105,21 @@ let rdScrollY=0;
 function rdLockBody(on){const b=document.body;
   if(on){if(b.classList.contains("rdlock"))return;rdScrollY=window.scrollY||0;b.classList.add("rdlock");b.style.top=(-rdScrollY)+"px"}
   else{if(!b.classList.contains("rdlock"))return;b.classList.remove("rdlock");b.style.top="";window.scrollTo(0,rdScrollY)}}
-function closeEp(){rdFlush();$("rdOver").hidden=true;["rdSelBar","rdMkSheet","rdNoteBox"].forEach(k=>$(k).hidden=true);rdShowMk(false);rdMk=null;rdLockBody(false);rdZoom(false);rdCur=null;if(view==="read")renderRead()}
+function closeEp(){rdFlush();$("rdOver").hidden=true;["rdSelBar","rdMkSheet","rdNoteBox","rdFind"].forEach(k=>$(k).hidden=true);rdFindQ0="";rdFindFrom=null;rdShowMk(false);rdMk=null;rdLockBody(false);rdZoom(false);rdCur=null;if(view==="read")renderRead()}
 let rdKeep=0;
 function initRead(){
   $("tabRead").onclick=()=>{if(typeof flushText==="function")flushText();if(typeof flushDiary==="function")flushDiary();goRead()};
   const o=$("rdOver");
-  o.addEventListener("scroll",()=>{const f=rdProg();if(rdCur&&!rdRestoring){const pr=rdPref().prog||{};rdSet({prog:{...pr,[rdCur.id]:{n:rdCur.n,pos:Math.round(f*1000)/1000,ts:Date.now()}}})}if(rdBar&&!$("rdSet").hidden)return;if(Date.now()-rdKeep<900)return;if(rdBar){rdBar=false;o.classList.remove("rdui")}},{passive:true});
+  o.addEventListener("scroll",()=>{const f=rdProg();if(rdCur&&!rdRestoring&&$("rdFind").hidden){const pr=rdPref().prog||{};rdSet({prog:{...pr,[rdCur.id]:{n:rdCur.n,pos:Math.round(f*1000)/1000,ts:Date.now()}}})}if(rdBar&&!$("rdSet").hidden)return;if(Date.now()-rdKeep<900)return;if(rdBar){rdBar=false;o.classList.remove("rdui")}},{passive:true});
   $("rdText").onclick=e=>{if(e.target.closest("button"))return;
     const mk=e.target.closest("mark.rdhl");if(mk&&$("rdText").classList.contains("showmk")){const s=window.getSelection();if(!s||s.isCollapsed){rdNoteOpen(mk.dataset.id);return}}
     {const s=window.getSelection();if(s&&!s.isCollapsed)return}rdBar=!rdBar;o.classList.toggle("rdui",rdBar);if(!rdBar)$("rdSet").hidden=true};
   $("rdClose").onclick=closeEp;
-  rdMkInit();
+  rdMkInit();rdFindInit();
   $("rdSetBtn").onclick=()=>{$("rdSet").classList.remove("low");$("rdSet").hidden=!$("rdSet").hidden};
   $("rdSetBtn2").onclick=()=>{const s=$("rdSet");s.classList.add("low");s.hidden=!s.hidden};
   // 下方工具列：翻頁時不要把工具列收起來，方便連續按
-  const page=d=>{rdKeep=Date.now();$("rdSet").hidden=true;o.scrollBy({top:d*(o.clientHeight-110),behavior:"smooth"})};
+  const page=d=>{rdKeep=Date.now();$("rdSet").hidden=true;o.scrollBy({top:d*(o.clientHeight-110),behavior:"instant"})};
   // 拖動下方進度條跳到想看的地方
   {const pg=document.querySelector(".rdprog"),bar=pg.querySelector(".rdbar");let drag=false;
    const to=e=>{const r=bar.getBoundingClientRect(),f=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));rdKeep=Date.now();o.scrollTop=f*(o.scrollHeight-o.clientHeight);rdProg()};
@@ -162,6 +162,7 @@ function rdPaint(){if(!rdMk)return;const tx=$("rdText"),its=rdMk.items||[];
     for(let k=0;k<pts.length-1;k++){const a=pts[k],b=pts[k+1],piece=t.slice(a,b),on=segs.filter(x=>x.s<=a&&x.e>=b);
       if(!on.length){p.appendChild(document.createTextNode(piece));continue}
       const m=document.createElement("mark");m.className="rdhl"+(on.some(x=>x.note)?" hasnote":"");m.dataset.id=on[0].id;m.textContent=piece;p.appendChild(m)}});
+  if(rdFindOn())rdFindRun(false);
   const n=its.length,b=$("rdMkN");b.hidden=!n;b.textContent=n;if(!$("rdMkSheet").hidden)rdMkList()}
 // 平常不顯示顏色，打開「重點筆記」時才在經文上標出來
 function rdShowMk(on){$("rdText").classList.toggle("showmk",!!on)}
@@ -192,7 +193,10 @@ function rdAddMark(withNote){const o=rdSel||rdReadSel();if(!o||!rdMk)return;
     m.t=rdText(m);rdMk.items=rdMk.items.filter(x=>!hit.includes(x));rdMk.items.push(m)}
   rdMk.items.sort((a,b)=>a.p-b.p||a.s-b.s);try{window.getSelection().removeAllRanges()}catch(e){}
   rdSel=null;$("rdSelBar").hidden=true;rdPaint();if(!same)rdMkSave();
-  if(withNote)rdNoteOpen(m.id);else toast&&toast(same?"這段已經標過了，按下方「重點筆記」可以看":(hit.length?"跟前面標的合併成一則重點 🖍":"已加入重點，按下方「重點筆記」可以看 🖍"))}
+  if(withNote)rdNoteOpen(m.id);else rdHint(same?"這段已經標過了":"已紀錄重點")}
+// 標完重點：畫面上方淺淺地提示一下就消失
+function rdHint(t){let h=$("rdHint");if(!h){h=mkEl("div","rdhint");h.id="rdHint";$("rdOver").appendChild(h)}
+  h.textContent=t;h.classList.remove("on");void h.offsetWidth;h.classList.add("on");clearTimeout(rdHint._t);rdHint._t=setTimeout(()=>h.classList.remove("on"),1400)}
 function rdNoteOpen(id){const m=rdMk&&rdMk.items.find(x=>x.id===id);if(!m)return;rdEditId=id;
   rdFromList=!$("rdMkSheet").hidden||$("rdText").classList.contains("showmk");$("rdNoteQ").textContent=m.t.length>160?m.t.slice(0,160)+"…":m.t;$("rdNoteT").value=m.note||"";$("rdMkSheet").hidden=true;$("rdNoteBox").hidden=false}
 function rdMkList(){const box=$("rdMkList");box.innerHTML="";const its=(rdMk&&rdMk.items)||[];
@@ -217,4 +221,35 @@ function rdMkInit(){
   $("rdMkClose").onclick=()=>{$("rdMkSheet").hidden=true;rdShowMk(false)};$("rdNoteClose").onclick=()=>{$("rdNoteBox").hidden=true;rdBackToList()};
   $("rdNoteSave").onclick=()=>{const m=rdMk&&rdMk.items.find(x=>x.id===rdEditId);if(m){m.note=$("rdNoteT").value.trim();m.ts=Date.now();rdPaint();rdMkSave();toast&&toast("筆記存好了 📝")}$("rdNoteBox").hidden=true;rdBackToList()};
   $("rdNoteDel").onclick=()=>{if(!rdMk)return;rdMk.items=rdMk.items.filter(x=>x.id!==rdEditId);rdPaint();rdMkSave();$("rdNoteBox").hidden=true;rdBackToList();toast&&toast("已刪除這個重點")};
+}
+
+// ===== 讀經：在這一集搜尋字詞 =====
+let rdFindQ0="",rdFindI=0,rdFindFrom=null;
+// 打開搜尋時記住原本讀到的位置（比例），搜尋跳走後可以按「回原處」回來
+const rdFrac=()=>{const o=$("rdOver"),h=o.scrollHeight-o.clientHeight;return h>0?o.scrollTop/h:0};
+const rdFindAway=()=>rdFindFrom!==null&&Math.abs(rdFrac()-rdFindFrom)>=0.002;
+function rdFindBackShow(){const b=$("rdFindBack");if(b)b.hidden=!rdFindAway()||!$("rdFindAsk").hidden}
+// 按 ✕（或再按 🔍）時，如果已經跳離原本讀的地方，先問要不要回去，免得不小心按到就回不去
+function rdFindAskClose(){if(!rdFindAway())return rdFindClose();try{$("rdFindQ").blur()}catch(e){}$("rdFindAsk").hidden=false;rdFindBackShow()}
+function rdFindClose(){$("rdFind").hidden=true;$("rdFindAsk").hidden=true;rdFindQ0="";$("rdFindQ").value="";rdFindClear();$("rdFindN").textContent="";rdFindFrom=null;rdFindBackShow()}
+function rdFindGoBack(){if(rdFindFrom===null)return;const f=rdFindFrom,o=$("rdOver");rdFindClose();rdKeep=Date.now();o.scrollTop=f*(o.scrollHeight-o.clientHeight);rdProg();
+  if(rdCur){const pr=rdPref().prog||{};rdSet({prog:{...pr,[rdCur.id]:{n:rdCur.n,pos:Math.round(f*1000)/1000,ts:Date.now()}}})}rdHint("回到原本讀的地方")}
+const rdFindOn=()=>!$("rdFind").hidden&&rdFindQ0;
+function rdFindClear(){const tx=$("rdText");tx.querySelectorAll("mark.rdf").forEach(m=>{m.replaceWith(document.createTextNode(m.textContent))});tx.querySelectorAll("p[data-i]").forEach(p=>p.normalize())}
+function rdFindRun(jump){rdFindClear();const q=rdFindQ0,tx=$("rdText");if(!q){$("rdFindN").textContent="";return}
+  const hits=[];tx.querySelectorAll("p[data-i]").forEach(p=>{const w=document.createTreeWalker(p,NodeFilter.SHOW_TEXT),nodes=[];for(let t=w.nextNode();t;t=w.nextNode())nodes.push(t);
+    nodes.forEach(t=>{let v=t.nodeValue,k=v.indexOf(q);if(k<0)return;const frag=document.createDocumentFragment();let last=0;
+      while(k>=0){frag.appendChild(document.createTextNode(v.slice(last,k)));const m=document.createElement("mark");m.className="rdf";m.textContent=v.slice(k,k+q.length);frag.appendChild(m);hits.push(m);last=k+q.length;k=v.indexOf(q,last)}
+      frag.appendChild(document.createTextNode(v.slice(last)));t.replaceWith(frag)})});
+  if(!hits.length){$("rdFindN").textContent="找不到";return}
+  if(rdFindI>=hits.length)rdFindI=0;if(rdFindI<0)rdFindI=hits.length-1;
+  hits[rdFindI].classList.add("cur");$("rdFindN").textContent=`${rdFindI+1}/${hits.length}`;
+  if(jump){const o=$("rdOver"),el=hits[rdFindI];rdKeep=Date.now();o.scrollTop=el.getBoundingClientRect().top+o.scrollTop-o.clientHeight*0.35;rdFindBackShow()}}
+function rdFindInit(){const box=$("rdFind"),q=$("rdFindQ");let t=null;
+  $("rdFindBtn").onclick=()=>{$("rdSet").hidden=true;$("rdMkSheet").hidden=true;$("rdNoteBox").hidden=true;
+    if(box.hidden){rdFindFrom=rdFrac();box.hidden=false;rdFindBackShow();setTimeout(()=>q.focus(),50)}else rdFindAskClose()};
+  q.addEventListener("input",()=>{clearTimeout(t);t=setTimeout(()=>{rdFindQ0=q.value.trim();rdFindI=0;rdFindRun(true)},250)});
+  q.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();if(q.value.trim()!==rdFindQ0){rdFindQ0=q.value.trim();rdFindI=0}else rdFindI++;rdFindRun(true);q.blur()}});
+  $("rdFindDn").onclick=()=>{$("rdFindAsk").hidden=true;rdFindI++;rdFindRun(true)};$("rdFindUp").onclick=()=>{$("rdFindAsk").hidden=true;rdFindI--;rdFindRun(true)};
+  $("rdFindX").onclick=rdFindAskClose;$("rdFindBack").onclick=rdFindGoBack;$("rdFindAskBack").onclick=rdFindGoBack;$("rdFindAskStay").onclick=rdFindClose;
 }
