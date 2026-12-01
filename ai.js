@@ -102,7 +102,7 @@ function renderAiPlan(){
   const box=$("aiPlan");box.innerHTML="";if(!aiPlan){box.hidden=true;return}box.hidden=false;
   const n=aiPlan.filter(x=>x.ok&&x.on!==false).length;
   box.appendChild(mkEl("h3",null,`要加入 ${n} 筆`));
-  box.appendChild(mkEl("p","sub",curKey==="fam"?"支出和收入會記在「全家的帳」。":"支出和收入會記在「我的帳」。"));
+  box.appendChild(mkEl("p","sub",`支出和收入會記在「${typeof ledLabel==="function"?ledLabel():"我的帳"}」。`));
   aiPlan.forEach((x,i)=>{const r=mkEl("label","aip"+(x.ok?"":" bad")),cb=document.createElement("input");cb.type="checkbox";cb.checked=x.ok&&x.on!==false;cb.disabled=!x.ok;
     cb.onchange=()=>{x.on=cb.checked;renderAiPlan()};const t=mkEl("span","t",x.text);if(x.warn)t.appendChild(mkEl("small",null,x.warn));r.append(cb,t);box.appendChild(r)});
   const bt=mkEl("div","bt"),go=mkEl("button",null,`全部加入（${n}）`),no=mkEl("button","ghost","取消");go.type=no.type="button";go.disabled=!n;

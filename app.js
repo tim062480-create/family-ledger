@@ -31,7 +31,7 @@ const today=()=>new Date(Date.now()+8*3600e3).toISOString().slice(0,10);
 const iso=d=>d.toISOString().slice(0,10);
 let csCtx=null,csSort="date",csBack=false,phCol=null,vPh=[],shPh=[],vw=null,phPickCb=null;
 const phCache=new Map(),PH_MAX=4;
-let bdays=[],bdRef=null,coupons=[],cpCol=null,incomes=[],incCol=null,goal=null,contribs=[],setSub=null,recurTried=new Set(),curPrefs=null,wz=null,curKey=null,loaded=false,unsubs=[],DB=null,prefsRef=null,view="home",myId=null,others={},famSel="",lastPub="",pubTimer=null,base=null,col=null,settings=null,expenses=[],cur=today().slice(0,7),canWrite=true,setupOpen=false,sstate=null,items=[];
+let bdays=[],bdRef=null,coupons=[],cpCol=null,incomes=[],incCol=null,goal=null,contribs=[],setSub=null,recurTried=new Set(),curPrefs=null,wz=null,curKey=null,xLedgers=[],xlUnsub=null,loaded=false,unsubs=[],DB=null,prefsRef=null,view="home",myId=null,others={},famSel="",lastPub="",pubTimer=null,base=null,col=null,settings=null,expenses=[],cur=today().slice(0,7),canWrite=true,setupOpen=false,sstate=null,items=[];
 let fbAuth=null,me=null,profile=null,hid=null,household=null,members={},hhUnsubs=[],joinInfo=null,joinDone=false,authState="init";
 const myName=()=>(hid&&members[myId]&&members[myId].name)||(profile&&profile.name)||(me&&me.displayName)||"我";
 const roleName=myName;
@@ -39,7 +39,7 @@ const hhName=()=>(household&&household.name)||"我的家";
 const byFields=()=>curKey==="fam"?{by:myId,byName:myName()}:{};
 const quoteOn=()=>!(curPrefs&&curPrefs.quote===false);
 const cats=()=>settings&&settings.categories?settings.categories:[];
-const EXTRA={"食物":"🍜","杂项":"📦","雜項":"📦","攀岩":"🧗","捐款":"💝"};
+const EXTRA={"住宿":"🏨","門票":"🎫","伴手禮":"🎁","食物":"🍜","杂项":"📦","雜項":"📦","攀岩":"🧗","捐款":"💝"};
 const emojiOf=n=>{const p=PRESETS.find(x=>x[0]===n);return p?p[1]:(EXTRA[n]||"🔖")};
 const allowanceOf=m=>{const a=settings&&settings.allowance&&settings.allowance[m];return a!=null?a:(settings&&settings.defaultAllowance)||0};
 
@@ -54,7 +54,7 @@ function render(){
   renderGate();renderAcct();renderLedgerSw();
   if(!curKey){closeViewer();closeCat();closeSheet();closeForm();$("musicPop").hidden=true;["wizard","app","quote","subline","datebar"].forEach(i=>{$(i).hidden=true});["backBtn","musicBtn"].forEach(i=>{$(i).hidden=true});return}
   $("quote").hidden=!quoteOn();$("subline").hidden=false;$("datebar").hidden=false;$("musicBtn").hidden=false;
-  $("subline").textContent=curKey==="fam"?`${hhName()}・全家共同帳：家裡每個人都看得到、都可以記。`:"你的帳只有你自己看得到；要不要分享給家人、分享多少，都由你決定。";
+  $("subline").textContent=isX()?`✈️ ${xName()}：只有你看得到，不會算進「我的帳」。目前共花 ${fmt(expenses.reduce((t,e)=>t+(+e.amount||0),0))}`:curKey==="fam"?`${hhName()}・全家共同帳：家裡每個人都看得到、都可以記。`:"你的帳只有你自己看得到；要不要分享給家人、分享多少，都由你決定。";
   if(!loaded){$("status").hidden=false;$("status").textContent="載入中…";$("wizard").hidden=true;$("app").hidden=true;return}
   if(needWho()){renderWho("in");["app","wizard","quote","subline","datebar","ledgerSw","tabbar","acctBtn","musicBtn"].forEach(i=>{$(i).hidden=true});$("backBtn").hidden=true;$("appTitle").hidden=false;return}
   $("who").hidden=true;
@@ -386,11 +386,38 @@ function setupVoice(){
 
 // ---- ledgers: 我的帳 (users/{uid}/ledgers/main) and 全家的帳 (households/{hid}/ledgers/main) ----
 function stopSubs(){unsubs.forEach(f=>{try{f()}catch(e){}});unsubs=[]}
-function ledgerBase(kind){return kind==="fam"&&hid?DB.doc(`households/${hid}/ledgers/main`):DB.doc(`users/${myId}/ledgers/main`)}
+// 自己新增的帳本（例如旅行帳）：users/{uid}/ledgers/{lid}，curKey = "t:"+lid，只有自己看得到
+const isX=()=>!!curKey&&curKey.startsWith("t:");
+const xName=()=>{const l=xLedgers.find(x=>"t:"+x.id===curKey);return(l&&l.name)||(settings&&settings.name)||"旅行帳"};
+const ledLabel=()=>curKey==="fam"?"全家的帳":isX()?xName():"我的帳";
+const TRIP_CATS=["餐飲","交通","住宿","門票","購物","伴手禮","其他"];
+function watchXL(){
+  if(xlUnsub||!myId||!DB)return;
+  xlUnsub=DB.collection(`users/${myId}/ledgers`).onSnapshot(sn=>{
+    xLedgers=(sn.docs||[]).filter(d=>d.id!=="main"&&(d.data()||{}).kind==="trip").map(d=>{const v=d.data()||{};return{id:d.id,name:v.name||"旅行帳",at:v.createdAt||0}}).sort((a,b)=>a.at-b.at);
+    if(curKey)render()},()=>{});
+}
+function newLedgerForm(){
+  openForm({title:"新增帳本",sub:"例如出國旅行時另外記一本。這本的花費不會算進「我的帳」，也只有你自己看得到。",
+    fields:[{key:"n",label:"帳本名稱",placeholder:"例如 日本旅行",full:true},{key:"b",label:"預算（可以不填）",type:"number",placeholder:"例如 30000",full:true}],
+    okLabel:"建立",validate:()=>fv("n")?"":"請填帳本名稱",
+    onSave:async()=>{const name=fv("n").slice(0,20),b=Math.max(0,Math.round(+fv("b")||0)),ref=DB.collection(`users/${myId}/ledgers`).doc();
+      await ref.set({kind:"trip",name,createdAt:Date.now(),categories:TRIP_CATS.map(n=>({name:n,budget:0})),allowance:{},defaultAllowance:b,share:"none"});
+      if(!xLedgers.some(x=>x.id===ref.id))xLedgers.push({id:ref.id,name,at:Date.now()});
+      enterLedger("t:"+ref.id);toast(`已建立「${name}」，現在記的都會記在這本 ✈️`)}});
+}
+function editLedgerForm(){
+  if(!isX())return;
+  openForm({title:"這本帳本",sub:"按「刪除」會把這本帳本和裡面所有花費、照片一起刪掉，不能復原。",
+    fields:[{key:"n",label:"帳本名稱",value:xName(),full:true}],validate:()=>fv("n")?"":"請填帳本名稱",
+    onSave:()=>base.update({name:fv("n").slice(0,20)}),
+    onDelete:async()=>{const ref=base,nm=xName();await wipeLedger(ref);await ref.delete();if(isX())enterLedger("me");toast(`已刪除「${nm}」`)}});
+}
+function ledgerBase(kind){if(kind&&kind.startsWith("t:"))return DB.doc(`users/${myId}/ledgers/${kind.slice(2)}`);return kind==="fam"&&hid?DB.doc(`households/${hid}/ledgers/main`):DB.doc(`users/${myId}/ledgers/main`)}
 const shareRef=()=>hid&&curKey==="me"&&myId?DB.doc(`households/${hid}/shares/${myId}`):null;
 function enterLedger(kind){
   if(kind==="fam"&&!hid)kind="me";
-  stopSubs();clearTimeout(pubTimer);
+  watchXL();stopSubs();clearTimeout(pubTimer);
   wz=null;$("wizard").hidden=true;curKey=kind;loaded=false;settings=null;expenses=[];incomes=[];coupons=[];lastPub="";view="home";cur=today().slice(0,7);setupOpen=false;sstate=null;items=[];famSel="";setSub=null;
   closePage();$("preview").innerHTML="";$("confirmRow").hidden=true;$("vtext").value="";$("vmsg").textContent="";vPh=[];$("vPhs").hidden=true;
   closeCat();closeSheet();closeForm();closeViewer();
@@ -398,7 +425,7 @@ function enterLedger(kind){
   bdRef=DB.doc(`users/${myId}/prefs/bdays`);prefsRef=DB.doc(`users/${myId}/prefs/ui`);recurTried=new Set();
   let gotS=false,gotE=false;const go=()=>{if(gotS&&gotE&&!loaded){loaded=true;render()}};
   const failed=()=>{$("status").hidden=false;$("status").textContent="讀取失敗，請重新整理。"};
-  unsubs.push(base.onSnapshot(sn=>{settings=sn.exists?sn.data():null;gotS=true;if(loaded)render();else go();schedulePublish();applyRecurring()},failed));
+  unsubs.push(base.onSnapshot(sn=>{if(!sn.exists&&isX()){enterLedger("me");return}settings=sn.exists?sn.data():null;gotS=true;if(loaded)render();else go();schedulePublish();applyRecurring()},failed));
   unsubs.push(col.onSnapshot(sn=>{expenses=sn.docs.map(d=>({id:d.id,...d.data()}));gotE=true;if(loaded)render();else go();schedulePublish();applyRecurring()},failed));
   unsubs.push(bdRef.onSnapshot(sn=>{const d=sn.exists?sn.data():null;bdays=(d&&Array.isArray(d.list))?d.list:[];if(loaded&&(view==="cal"||view==="bd"))render()},()=>{}));
   unsubs.push(cpCol.onSnapshot(sn=>{coupons=sn.docs.map(d=>({id:d.id,...d.data()}));if(loaded)renderCoupons()},()=>{}));
@@ -408,8 +435,13 @@ function enterLedger(kind){
   render();window.scrollTo(0,0);
 }
 function renderLedgerSw(){
-  const sw=$("ledgerSw");sw.hidden=!(curKey&&hid);if(sw.hidden)return;
-  [...sw.children].forEach(b=>{b.classList.toggle("on",b.dataset.k===curKey);b.setAttribute("aria-pressed",String(b.dataset.k===curKey))});
+  const sw=$("ledgerSw");sw.hidden=!(curKey&&(hid||xLedgers.length));if(sw.hidden)return;
+  const opts=[["me","我的帳"],...(hid?[["fam","全家的帳"]]:[]),...xLedgers.map(l=>["t:"+l.id,"✈️ "+l.name])],sig=JSON.stringify(opts);
+  if(sw.dataset.sig!==sig){sw.dataset.sig=sig;sw.innerHTML="";
+    opts.forEach(([k,t])=>{const b=mkEl("button","",t);b.type="button";b.dataset.k=k;b.onclick=()=>{if(k!==curKey)enterLedger(k)};sw.appendChild(b)});
+    const p=mkEl("button","add","＋");p.type="button";p.title="新增帳本";p.setAttribute("aria-label","新增帳本（例如旅行帳）");p.onclick=newLedgerForm;sw.appendChild(p)}
+  [...sw.children].forEach(b=>{if(!b.dataset.k)return;b.classList.toggle("on",b.dataset.k===curKey);b.setAttribute("aria-pressed",String(b.dataset.k===curKey))});
+  const on=sw.querySelector("button.on");if(on&&on.scrollIntoView&&sw.scrollWidth>sw.clientWidth)sw.scrollLeft=Math.max(0,on.offsetLeft-sw.clientWidth/2+on.offsetWidth/2);
 }
 function renderAcct(){
   const b=$("acctBtn");b.hidden=!me||!curKey;if(b.hidden)return;
@@ -778,10 +810,12 @@ $("rcAdd").onclick=async()=>{
 };
 
 // ---- settings menu ----
-const SETS=[["guide","使用說明與示範"],["cat","額度與類別"],["recur","固定支出"],["family","家庭成員與邀請"],["share","分享給家人"],["goal","家庭存錢目標"],["remind","每日記帳提醒"],["look","背景與每日一句"],["export","匯出與備份"],["feedback","意見回饋"],["account","帳號"]];
-const setsFor=()=>SETS.filter(([k])=>!(curKey==="fam"&&k==="share"));
-function setTitle(k){if(curKey==="fam"&&k==="cat")return"共同帳的預算與類別";return(SETS.find(x=>x[0]===k)||["",""])[1]}
+const SETS=[["ledger","這本帳本（改名、刪除）"],["newled","新增帳本（例如旅行帳）"],["guide","使用說明與示範"],["cat","額度與類別"],["recur","固定支出"],["family","家庭成員與邀請"],["share","分享給家人"],["goal","家庭存錢目標"],["remind","每日記帳提醒"],["look","背景與每日一句"],["export","匯出與備份"],["feedback","意見回饋"],["account","帳號"]];
+const setsFor=()=>SETS.filter(([k])=>isX()?!["share","family","goal","recur"].includes(k):k!=="ledger"&&!(curKey==="fam"&&k==="share"));
+function setTitle(k){if(curKey==="fam"&&k==="cat")return"共同帳的預算與類別";if(isX()&&k==="cat")return"預算與類別";return(SETS.find(x=>x[0]===k)||["",""])[1]}
 function setValue(k){
+  if(k==="ledger")return xName();
+  if(k==="newled")return xLedgers.length?xLedgers.length+" 本":"";
   if(k==="family")return hid?hhName():"還沒有";
   if(k==="account")return(me&&me.email)||"";
   if(k==="look")return(curPrefs&&curPrefs.bg?"有背景":"無背景")+"・"+(quoteOn()?"每日一句開":"每日一句關")+(quoteSetKey()?`・${quoteSetName(quoteSetKey())}`:"");
@@ -796,11 +830,11 @@ function setValue(k){
 function renderSet(){
   const menu=$("setMenu");menu.hidden=!!setSub;
   document.querySelectorAll(".subpg").forEach(d=>{d.hidden=d.dataset.sub!==setSub});
-  $("setBack").hidden=!setSub;$("setTitle").textContent=setSub?setTitle(setSub):(curKey==="fam"?"設定（全家的帳）":"設定");
+  $("setBack").hidden=!setSub;$("setTitle").textContent=setSub?setTitle(setSub):(curKey==="fam"?"設定（全家的帳）":isX()?`設定（${xName()}）`:"設定");
   if(!setSub){
     menu.innerHTML="";
     setsFor().forEach(([k])=>{const b=document.createElement("button");b.type="button";b.className="mi";const a=document.createElement("span");a.textContent=setTitle(k);const v=document.createElement("span");v.textContent=(setValue(k)?setValue(k)+"  ":"")+"›";b.append(a,v);
-      b.onclick=()=>{setSub=k;sstate=null;["setupMsg","rcMsg","goalMsg","bgMsg","expMsg","shareMsg","bkMsg","fbMsg","remindMsg"].forEach(i=>{const e=$(i);if(e)e.textContent=""});render();window.scrollTo(0,0)};menu.appendChild(b)});
+      b.onclick=()=>{if(k==="ledger"){editLedgerForm();return}if(k==="newled"){newLedgerForm();return}setSub=k;sstate=null;["setupMsg","rcMsg","goalMsg","bgMsg","expMsg","shareMsg","bkMsg","fbMsg","remindMsg"].forEach(i=>{const e=$(i);if(e)e.textContent=""});render();window.scrollTo(0,0)};menu.appendChild(b)});
     return;
   }
   if(setSub==="cat"&&!sstate)openSetup();
@@ -812,7 +846,7 @@ function renderSet(){
   if(setSub==="look")renderLook();
   if(setSub==="remind")renderReminder();
   if(setSub==="share"){$("privacy").hidden=false;$("shareNoHH").hidden=!!hid;$("shareLevel").disabled=!hid;$("shareLevel").value=(settings&&settings.share)||"none"}
-  if(setSub==="export"){$("bkScope").textContent=curKey==="fam"?`目前在「全家的帳」，匯出和備份的是「${hhName()}」的共同帳。`:"目前在「我的帳」，匯出和備份的是你自己的帳（含生日名單）。"}
+  if(setSub==="export"){$("bkScope").textContent=isX()?`目前在「${xName()}」，匯出和備份的是這本帳本。`:curKey==="fam"?`目前在「全家的帳」，匯出和備份的是「${hhName()}」的共同帳。`:"目前在「我的帳」，匯出和備份的是你自己的帳（含生日名單）。"}
   if(setSub==="goal"){$("goalNoHH").hidden=!!hid;$("goalForm").hidden=!hid;
     if(document.activeElement!==$("goalName")&&document.activeElement!==$("goalTarget")){$("goalName").value=goal?goal.name:"";$("goalTarget").value=goal?goal.target:"";$("goalDel").hidden=!goal}}
 }
@@ -820,7 +854,7 @@ $("setBack").onclick=()=>{setSub=null;sstate=null;render();window.scrollTo(0,0)}
 
 // ---- family goal (stored on the household) ----
 function renderGoal(){
-  const c=$("goalCard");if(!goal||!hid){c.hidden=true;return}
+  const c=$("goalCard");if(!goal||!hid||isX()){c.hidden=true;return}
   c.hidden=false;c.innerHTML="";
   const saved=contribs.reduce((t,x)=>t+(+x.amount||0),0),tg=+goal.target||0,pct=tg?Math.min(100,saved/tg*100):0;
   const h=document.createElement("div");h.className="lhead";const t=document.createElement("h2");t.textContent=goal.name;const btn=document.createElement("button");btn.type="button";btn.className="ghost sm";btn.textContent="＋ 存一筆";h.append(t,btn);
@@ -1023,7 +1057,7 @@ function saveFile(name,data,type){
 }
 function doExport(month){
   const m=$("expMsg");
-  try{saveFile(`ledger-${curKey==="fam"?"family":"me"}-${month||"all"}.csv`,csvOf(month),"text/csv;charset=utf-8");m.textContent="已下載"}catch(e){m.textContent="下載失敗，請稍後再試"}
+  try{saveFile(`ledger-${isX()?xName():curKey==="fam"?"family":"me"}-${month||"all"}.csv`,csvOf(month),"text/csv;charset=utf-8");m.textContent="已下載"}catch(e){m.textContent="下載失敗，請稍後再試"}
 }
 $("expMonth").onclick=()=>doExport(today().slice(0,7));
 $("expAll").onclick=()=>doExport("");
@@ -1052,7 +1086,7 @@ $("bkFile").onchange=async e=>{
   bkPending=obj;m.textContent="";
   const n=k=>(obj[k]||[]).length;
   const p=document.createElement("p");p.className="sub";p.style.margin="0 0 8px";
-  p.textContent=`備份裡有 ${n("expenses")} 筆支出、${n("incomes")} 筆收入、${n("coupons")} 筆優惠券紀錄、${n("photos")} 張照片`+(obj.bdays?`、${obj.bdays.length} 位生日`:"")+`。要匯入「${curKey==="fam"?"全家的帳":"我的帳"}」嗎？已經有的同一筆不會重複。`;
+  p.textContent=`備份裡有 ${n("expenses")} 筆支出、${n("incomes")} 筆收入、${n("coupons")} 筆優惠券紀錄、${n("photos")} 張照片`+(obj.bdays?`、${obj.bdays.length} 位生日`:"")+`。要匯入「${ledLabel()}」嗎？已經有的同一筆不會重複。`;
   const row=document.createElement("div");row.className="bt";
   const ok=document.createElement("button");ok.type="button";ok.textContent="匯入";
   const no=document.createElement("button");no.type="button";no.className="ghost";no.textContent="取消";
@@ -1993,7 +2027,7 @@ function loginErr(e){
   const c=(e&&e.code)||"";if(!c||c==="auth/popup-closed-by-user"||c==="auth/cancelled-popup-request")return;
   $("loginMsg").textContent=c==="auth/unauthorized-domain"?"這個網址還沒加到 Firebase 的授權網域。":c==="auth/network-request-failed"?"網路連線有問題，請再試一次。":c==="auth/disallowed-useragent"?"這個 App 內建的瀏覽器不能用 Google 登入，請改用 Safari 或 Chrome 打開。":"登入失敗（"+c+"），請再試一次。";
 }
-function stopAll(){whoEdit=false;stopSubs();notesReset();hhStop();clearTimeout(pubTimer);curKey=null;loaded=false;settings=null;expenses=[];incomes=[];coupons=[];bdays=[];curPrefs=null;hid=null;household=null;members={};others={};goal=null;contribs=[];view="home";setSub=null;applyBg("")}
+function stopAll(){whoEdit=false;stopSubs();if(xlUnsub){try{xlUnsub()}catch(e){}}xlUnsub=null;xLedgers=[];notesReset();hhStop();clearTimeout(pubTimer);curKey=null;loaded=false;settings=null;expenses=[];incomes=[];coupons=[];bdays=[];curPrefs=null;hid=null;household=null;members={};others={};goal=null;contribs=[];view="home";setSub=null;applyBg("")}
 async function onUser(u){
   stopAll();me=u||null;joinInfo=null;
   if(!u){myId=null;profile=null;authState="out";render();return}
@@ -2028,7 +2062,6 @@ function bootFirebase(){
 $("backBtn").onclick=()=>{view="home";cur=today().slice(0,7);$("vdate").value=today();sstate=null;setupOpen=false;render()};
 document.querySelectorAll(".loginBtn").forEach(b=>{b.onclick=login});
 $("copyUrl").onclick=async()=>{toast(await copyText(location.href)?"已複製網址，貼到 Safari 或 Chrome 打開":"請長按網址列複製")};
-[...$("ledgerSw").children].forEach(b=>{b.onclick=()=>{if(b.dataset.k!==curKey)enterLedger(b.dataset.k)}});
 $("acctBtn").onclick=()=>{whoEdit=false;whoAsk=true;setPicked(false);render();window.scrollTo(0,0)};
 $("hAllowBox").onclick=editAllowance;$("hAllowBox").onkeydown=e=>{if(e.key==="Enter")editAllowance()};
 $("tabCal").onclick=()=>{view="cal";const t=today();calY=+t.slice(0,4);calM=+t.slice(5,7);calSel=t;render();window.scrollTo(0,0)};

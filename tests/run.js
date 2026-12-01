@@ -258,6 +258,33 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   await pg.click("#ledgerSw button[data-k=me]"); await wait(200);
   await tab("#tabSet"); await pg.click("#setMenu .mi:has-text('分享給家人')"); await pg.selectOption("#shareLevel", "full"); await wait(1200);
 
+  // 5b. 自己新增的帳本（旅行帳）
+  await pg.evaluate(() => window.scrollTo(0, 0)); await wait(300);
+  await pg.click("#ledgerSw button.add"); await wait(150);
+  await pg.fill("#fs_n", "日本旅行"); await pg.fill("#fs_b", "30000"); await pg.click("#fsSave"); await wait(500);
+  const tripKey = await pg.evaluate(() => Object.keys(__store).find(k => /^users\/u1\/ledgers\/[^/]+$/.test(k) && !k.endsWith("/main")));
+  ok(!!tripKey && (await pg.evaluate(k => __store[k].kind === "trip" && __store[k].name === "日本旅行" && __store[k].defaultAllowance === 30000, tripKey)), "trip ledger created under the user");
+  ok((await pg.innerText("#ledgerSw button.on")).includes("日本旅行") && (await pg.innerText("#subline")).includes("日本旅行"), "app switches into the new trip ledger");
+  await shot("02a-trip-home");
+  ok(await pg.isHidden("#wizard"), "trip ledger skips the setup wizard");
+  await pg.fill("#vtext", "拉麵 1200"); await pg.click("#parse"); await wait(100); await pg.click("#confirm"); await wait(300);
+  const tripExp = await pg.evaluate(k => Object.entries(__store).filter(([p]) => p.startsWith(k + "/expenses/")).map(([, v]) => v.amount), tripKey);
+  const mainHas = await pg.evaluate(() => Object.entries(__store).some(([p, v]) => p.startsWith("users/u1/ledgers/main/expenses/") && v.amount === 1200));
+  ok(tripExp.length === 1 && tripExp[0] === 1200 && !mainHas, "trip expense goes to the trip ledger, not 我的帳");
+  ok((await pg.innerText("#subline")).includes("1,200") || (await pg.innerText("#subline")).includes("1200"), "trip ledger shows its running total");
+  await tab("#tabSet"); await wait(150);
+  const tripMenu = await pg.innerText("#setMenu");
+  ok(tripMenu.includes("這本帳本") && !tripMenu.includes("分享給家人") && !tripMenu.includes("家庭存錢目標"), "trip ledger settings: rename/delete, no family sharing");
+  await shot("02b-trip-ledger");
+  await tab("#tabRec"); await pg.click("#ledgerSw button[data-k=me]"); await wait(300);
+  ok(!(await pg.innerText("#subline")).includes("日本旅行"), "switch back to 我的帳");
+  await pg.click("#ledgerSw button:has-text('日本旅行')"); await wait(300);
+  await tab("#tabSet"); await pg.click("#setMenu .mi:has-text('這本帳本')"); await wait(150);
+  await pg.click("#fsDel"); await pg.click("#fsDel"); await wait(600);
+  ok(!(await pg.evaluate(k => Object.keys(__store).some(p => p === k || p.startsWith(k + "/")), tripKey)), "deleting the trip ledger removes it and its entries");
+  ok(!(await pg.innerText("#ledgerSw")).includes("日本旅行") && (await pg.innerText("#ledgerSw button.on")).includes("我的帳"), "after delete, back in 我的帳");
+  await tab("#tabRec"); await wait(200);
+
   // 6. second user joins with the invite link
   await pg.evaluate(() => firebase.auth().signOut()); await wait(200);
   ok(await pg.isVisible("#who") && (await pg.innerText("#who")).includes("選擇使用者") && (await pg.innerText("#who")).includes("測試弟弟"), "signed out -> this device remembers 測試弟弟");
