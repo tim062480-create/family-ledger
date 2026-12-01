@@ -30,6 +30,9 @@ html,body{margin:0;background:var(--bg);color:var(--fg)}
 .text p{margin:0 0 .9em;text-indent:2em;text-align:justify}
 .fn{color:var(--note);font-family:"Noto Sans TC",sans-serif;font-size:.62em;font-weight:700;vertical-align:super;line-height:0;margin:0 1px;padding:6px 3px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .fw{cursor:pointer}
+.gl{height:1em;width:auto;vertical-align:-.13em}
+body[data-theme=night] .gl{filter:invert(.8)}
+.sheet .q .gl{height:1.6em}
 .fw.on{background:rgba(198,40,40,.15);border-radius:3px}
 .nav{display:flex;gap:10px;margin:2em 0 1em}
 .nav button{flex:1;border:0;border-radius:10px;padding:12px;font-size:15px;background:#8a6d3b;color:#fff;font-family:"Noto Sans TC",sans-serif}
@@ -61,10 +64,10 @@ html,body{margin:0;background:var(--bg);color:var(--fg)}
 </div>
 
 <script>
-const BASE="../books/hb/",VOL=["","卷一","卷二","卷三","卷四"];
+const BASE="../books/hb/",VOL=["書前","卷一","卷二","卷三","卷四","書末"];
 const $=id=>document.getElementById(id),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 let TOC=null,NOTES={},CUR=null,curNotes=[];
-const FOOT=()=>{const f=el("div","foot");f.innerHTML="資料來源：《太上感應篇註講證案彙編》電子版，淨空老法師專集網 amtb.tw（HZ28-018-01）。筆記為手寫筆記整理（目前只有卷一前言 18 則）。<br>資料時點：2026-12-01　頁面更新：2026-12-01";return f};
+const FOOT=()=>{const f=el("div","foot");f.innerHTML="資料來源：《太上感應篇註講證案彙編》電子版，淨空老法師專集網 amtb.tw（HZ28-018-01）。筆記為手寫筆記整理（目前只有卷一前言）；電子版缺字以原書字形圖片代替；書第 32、36 頁本文依原書圖片補字。<br>資料時點：2026-12-01　頁面更新：2026-12-01";return f};
 
 async function load(){
   try{const [a,b]=await Promise.all([fetch(BASE+"toc.json").then(r=>r.json()),fetch(BASE+"notes.json").then(r=>r.json())]);TOC=a;NOTES=b}
@@ -95,7 +98,7 @@ async function openSec(n){
   j.p.forEach(s=>{
     const hits=[];notes.forEach(x=>{if(used.has(x))return;const i=s.indexOf(x.ctx);if(i>=0){used.add(x);hits.push({at:i+x.ctx.indexOf(x.w),x})}});
     hits.sort((a,b)=>a.at-b.at);let h="",k=0;
-    hits.forEach(({at,x})=>{num++;curNotes[num]=x;h+=esc(s.slice(k,at))+`<span class="fw" data-n="${num}">${esc(x.w)}</span><span class="fn" data-n="${num}">${num}</span>`;k=at+x.w.length});
+    hits.forEach(({at,x})=>{num++;curNotes[num]=x;h+=esc(s.slice(k,at))+`<span class="fw" data-n="${num}">${x.img?`<img class="gl" src="${BASE+x.img}" alt="缺字">`:esc(x.w)}</span><span class="fn" data-n="${num}">${num}</span>`;k=at+x.w.length});
     h+=esc(s.slice(k));const p=el("p");p.innerHTML=h;tx.appendChild(p)});
   const nav=el("div","nav"),pv=el("button","ghost",n>1?"‹ 上一段":"已是第一段"),nx=el("button",null,n<TOC.eps.length?"下一段 ›":"已經讀完了");
   pv.disabled=n<=1;nx.disabled=n>=TOC.eps.length;pv.onclick=()=>openSec(n-1);nx.onclick=()=>openSec(n+1);nav.append(pv,nx);
@@ -104,7 +107,7 @@ async function openSec(n){
 function clearOn(){document.querySelectorAll(".fw.on").forEach(e=>e.classList.remove("on"))}
 function openNote(n){const x=curNotes[n];if(!x)return;clearOn();
   document.querySelectorAll(`.fw[data-n="${n}"]`).forEach(e=>e.classList.add("on"));
-  $("sT").textContent="筆記 "+n;$("sQ").textContent="「"+x.w+"」";$("sN").textContent=x.t;$("sheet").classList.add("show")}
+  $("sT").textContent="筆記 "+n;if(x.img){$("sQ").innerHTML=`「<img class="gl" src="${BASE+x.img}" alt="缺字">」`}else $("sQ").textContent="「"+x.w+"」";$("sN").textContent=x.t;$("sheet").classList.add("show")}
 function closeNote(){$("sheet").classList.remove("show");clearOn()}
 $("main").addEventListener("click",e=>{const f=e.target.closest(".fn,.fw");if(f){e.stopPropagation();openNote(f.dataset.n)}else closeNote()});
 $("sX").onclick=closeNote;$("back").onclick=showToc;

@@ -12,6 +12,47 @@ VOL = 20.0                     # 「太上感應篇註講證案彙編卷X」
 VOLNAME = "一二三四"
 
 doc = fitz.open(SRC)
+
+# ---- 書前：序、印光大師談、本文（書 5–36 頁＝PDF 7–38）----
+FRONT = [("太上感應篇註講證案彙編序（周邦道）", 7, 9), ("重刊序（林俠菴）", 10, 11), ("舊序（張炳炎）", 12, 12),
+         ("勸讀感應篇彙編啟", 13, 14), ("印光大師談《感應篇》", 15, 31), ("太上感應篇（本文）", 32, 38)]
+# 電子版整頁亂碼的頁 → 對照原書圖片人工補字（PDF 頁: [段落]）
+FRONT_FILL = {
+  34: ["侮君親，慢其先生，叛其所事；誑諸無識，謗諸同學；虛誣詐偽，攻訐宗親；剛強不仁，很戾自用；是非不當，向背乖宜；虐下取功，諂上希旨；受恩不感，念怨不休；輕蔑天民，擾亂國政；賞及非義，刑及無辜；殺人取財，傾人取位；誅降戮服，貶正排賢；凌孤逼寡，棄法受賂；以直為曲，以曲為直；入輕為重，見殺加怒；知過不改，知善不為；自罪引他，壅塞方術；訕謗聖賢，侵凌道德；射飛逐走，發蟄驚棲；填穴覆巢，傷胎破卵；願人有失，毀人成功；危人自安，減人自益；以惡易好，以私廢公；竊人之能，蔽人之善；"],
+  38: ["乃計其妻子家口以當之，漸至死喪。若不死喪，則有水火盜賊、遺亡器物、疾病口舌諸事，以當妄取之直。又枉殺人者，是易刀兵而相殺也。取非義之財者，譬如漏脯救饑，鴆酒止渴，非不暫飽，死亦及之。夫心起於善，善雖未為，而吉神已隨之；或心起於惡，惡雖未為，而凶神已隨之。其有曾行惡事，後自改悔，諸惡莫作，眾善奉行，久久必獲吉慶，所謂轉禍為福也。故吉人語善、視善、行善，一日有三善，三年天必降之福；凶人語惡、視惡、行惡，一日有三惡，三年天必降之禍。胡不勉而行之！"],
+}
+LASTHEAD = "故吉人語善、視善、行善，一日有三善，三年天必降之福；凶人語惡、視惡、行惡，一日有三惡，三年天必降之禍。胡不勉而行之！"
+BADF = re.compile(r"[\x00-\x1f\x7f-\xff]")
+front_secs = []
+for title, a, z in FRONT:
+    sec = {"t": title, "vol": 0, "pg": a - 2, "p": []}; buf = ""
+    is_text = "本文" in title
+    for i in range(a, z + 1):
+        if i in FRONT_FILL:
+            if is_text: buf += FRONT_FILL[i][0]         # 本文是連續的，接著下一頁
+            else:
+                if buf: sec["p"].append(buf); buf = ""
+                sec["p"].extend(FRONT_FILL[i])
+            continue
+        for b in doc[i].get_text("dict")["blocks"]:
+            for l in b.get("lines", []):
+                sp = [x for x in l["spans"] if x["text"].strip()]
+                if not sp: continue
+                sizes = {round(x["size"], 1) for x in sp}
+                t = "".join(x["text"] for x in l["spans"])
+                if is_text:
+                    if 21.0 in sizes or 21.1 in sizes: buf += t.strip()
+                    continue
+                if sizes & {20.0, 12.0, 10.5, 23.1}: continue          # 標題、頁首、頁碼
+                if sizes & {16.8, 14.7} and not sizes & {14.0}:        # 小標題、出處、落款：自成一段
+                    if buf.strip(): sec["p"].append(buf.strip()); buf = ""
+                    sec["p"].append(t.strip()); continue
+                buf += BADF.sub("□", t.rstrip())
+                if t.endswith(" "):
+                    sec["p"].append(buf.strip()); buf = ""
+    if buf.strip(): sec["p"].append(buf.strip())
+    sec["p"] = [x for x in sec["p"] if x not in title]       # 拿掉重複的標題行
+    front_secs.append(sec)
 secs = []            # [{t:標題, vol:卷, pg:起始書頁, p:[段落...]}]
 cur = None
 para = ""
@@ -36,6 +77,8 @@ for i in range(FIRST, LAST + 1):
     book_pg = i - 2
     raw = doc[i].get_text().replace("\n", "")
     if len(BAD.findall(raw)) > len(raw) * 0.3:      # 整頁亂碼（例如書第 605 頁）
+        if i == 607:                                   # 這頁一開頭是最後一句經文標題
+            new_sec(LASTHEAD, book_pg)
         flush_para()
         cur["p"].extend(FILL.get(book_pg, [f"（書第 {book_pg} 頁電子版文字缺漏，待補）"]))
         continue
@@ -55,6 +98,7 @@ for i in range(FIRST, LAST + 1):
                     vol += 1
                     new_sec(f"卷{VOLNAME[vol-1]}・前言", book_pg)
                 else:                   # 書末的跋、書後、頌
+                    vol = 5
                     new_sec(t, book_pg)
                 continue
             if HEAD in sizes:
@@ -76,7 +120,7 @@ for i in range(FIRST, LAST + 1):
 flush_para()
 
 # 卷二開頭「卷二・前言」若是空的（標題緊接在卷名後），就拿掉
-secs = [s for s in secs if s["p"]]
+secs = front_secs + [s for s in secs if s["p"]]
 os.makedirs(OUT, exist_ok=True)
 toc = []
 for n, s in enumerate(secs, 1):
