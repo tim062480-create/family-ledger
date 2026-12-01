@@ -1,6 +1,7 @@
 # 把《太上感應篇註講證案彙編》電子版（amtb HZ28-018-01.pdf）轉成 books/hb/*.json
 # 只重新分段，不改字。照《太上感應篇》經文分段：每一句經文標題（21pt 大字）＋後面的註解、故事＝一段。
 # 用法：python3 hb_extract.py <HZ28-018-01.pdf> <輸出資料夾，例如 books/hb>
+# 注意：輸出資料夾裡的 notes.json（手寫筆記）不是這支程式產生的，不會被覆蓋。
 import sys, os, json, re
 import pymupdf as fitz
 
@@ -44,6 +45,7 @@ for title, a, z in FRONT:
                     if 21.0 in sizes or 21.1 in sizes: buf += t.strip()
                     continue
                 if sizes & {20.0, 12.0, 10.5, 23.1}: continue          # 標題、頁首、頁碼
+                if l["bbox"][0] < 40 or l["bbox"][0] >= 375: continue  # 版心外邊欄的 9.4pt 頁眉（2026-12-01 修正：舊版會把它插進內文）
                 if sizes & {16.8, 14.7} and not sizes & {14.0}:        # 小標題、出處、落款：自成一段
                     if buf.strip(): sec["p"].append(buf.strip()); buf = ""
                     sec["p"].append(t.strip()); continue
@@ -131,3 +133,13 @@ with open(os.path.join(OUT, "toc.json"), "w", encoding="utf-8") as fp:
     json.dump({"name": "太上感應篇彙編", "full": "太上感應篇註講證案彙編",
                "src": "淨空老法師專集網 amtb.tw（HZ28-018-01）", "eps": toc}, fp, ensure_ascii=False)
 print(len(secs), "段，", sum(t[2] for t in toc), "字")
+
+# 同步更新上一層 books/index.json 裡 hb 的每段字數（其他書、其他欄位原樣保留）
+IDX = os.path.join(OUT, "..", "index.json")
+if os.path.exists(IDX):
+    idx = json.load(open(IDX, encoding="utf-8"))
+    for b in idx["books"]:
+        if b["id"] == "hb":
+            b["eps"] = [[t[0], t[1], t[2]] for t in toc]; b["total"] = len(toc)
+    with open(IDX, "w", encoding="utf-8") as fp:
+        json.dump(idx, fp, ensure_ascii=False, separators=(",", ":"))
