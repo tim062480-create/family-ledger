@@ -65,8 +65,8 @@ function render(){
   {const v=$("voice");if(view==="month"){if(v.parentElement!==$("vMonth"))$("vMonth").insertBefore(v,$("monthTitle").nextSibling)}else if(v.parentElement!==$("vHome"))$("vHome").insertBefore(v,$("vHome").firstChild)}
   {const hr=$("homeRemind"),vh=$("vHome");if(vh.firstChild!==hr)vh.insertBefore(hr,vh.firstChild)}
   {const homeish=!["set","cal","bd","note","ai","diary","read"].includes(view);
-   if(curKey==="me"&&((homeish&&!feat("rec"))||(view==="note"&&!feat("note"))||((view==="cal"||view==="bd")&&!feat("bd"))||(view==="diary"&&!feat("diary"))||(view==="read"&&!feat("read")))){const fv=firstView();if(fv!==view&&!(homeish&&fv==="home")){view=fv;if(fv==="note"&&typeof goNotes==="function"){goNotes();return}return render()}}
-   const me1=curKey==="me";$("tabRec").hidden=me1&&!feat("rec");$("tabNote").hidden=me1&&!feat("note");$("tabCal").hidden=me1&&!feat("bd");$("tabDiary").hidden=!me1||!feat("diary");$("tabRead").hidden=!feat("read");$("tabAi").hidden=me1&&!feat("rec")&&!feat("note")}
+   if(curKey==="me"&&((homeish&&!feat("rec"))||(view==="note"&&!feat("note"))||((view==="cal"||view==="bd")&&!feat("bd"))||(view==="diary"&&!feat("diary"))||(view==="read"&&!feat("read"))||(view==="ai"&&!feat("ai")))){const fv=firstView();if(fv!==view&&!(homeish&&fv==="home")){view=fv;if(fv==="note"&&typeof goNotes==="function"){goNotes();return}return render()}}
+   const me1=curKey==="me";$("tabRec").hidden=me1&&!feat("rec");$("tabNote").hidden=me1&&!feat("note");$("tabCal").hidden=me1&&!feat("bd");$("tabDiary").hidden=!me1||!feat("diary");$("tabRead").hidden=!feat("read");$("tabAi").hidden=!feat("ai")||(me1&&!feat("rec")&&!feat("note"))}
   $("tabbar").hidden=false;requestAnimationFrame(fitQuote);$("tabRec").classList.toggle("on",view!=="set"&&view!=="cal"&&view!=="bd"&&view!=="note"&&view!=="ai"&&view!=="diary"&&view!=="read");$("tabDiary").classList.toggle("on",view==="diary");if(view==="diary")renderDiary();$("tabRead").classList.toggle("on",view==="read");if(view==="read")renderRead();$("tabNote").classList.toggle("on",view==="note");$("tabAi").classList.toggle("on",view==="ai");if(view==="ai")renderAi();if(view==="note")renderNotes();$("homeRemind").hidden=true;$("tabSet").classList.toggle("on",view==="set");$("tabCal").classList.toggle("on",view==="cal"||view==="bd");if(view==="cal")renderCal();if(view==="bd")renderBdList();
   $("app").hidden=false;
   const ex=expenses.filter(e=>e.month===cur).sort((a,b)=>b.date.localeCompare(a.date));
@@ -882,6 +882,13 @@ $("goalDel").onclick=async()=>{
   try{await DB.doc(`households/${hid}`).update({goal:null});$("goalMsg").textContent="已刪除"}catch(e){$("goalMsg").textContent="刪除失敗"}
 };
 
+// ---- 分享影片：用手機的分享選單傳影片連結（LINE、訊息等），不支援就複製連結 ----
+const VIDS={demo:["家庭記帳本・示範影片","兩分鐘看完家庭記帳本的所有功能","media/demo.mp4"],skit:["AI 短劇《零用錢去哪了？》","家庭記帳本的 AI 短劇，50 秒","media/skit.mp4"],promo:["家庭記帳本・宣傳短片","20 秒看完家庭記帳本的重點","media/promo.mp4"]};
+async function shareVid(k){const v=VIDS[k];if(!v)return;const url=new URL(v[2],location.href).href;
+  if(navigator.share){try{await navigator.share({title:v[0],text:v[1]+"（免費網頁 App：https://tim062480-create.github.io/family-ledger/ ）",url});return}catch(e){if(e&&e.name==="AbortError")return}}
+  toast(await copyText(url)?"已複製影片連結，可以貼給家人朋友":"沒有複製到，請長按影片分享")}
+document.querySelectorAll("[data-share]").forEach(b=>{b.onclick=()=>shareVid(b.dataset.share)});
+
 // ---- feedback (write-only; read in the Firebase console) ----
 let fbRating=0;
 function renderStars(){
@@ -908,7 +915,7 @@ $("fbSend").onclick=async()=>{
   const text=$("fbText").value.trim().slice(0,2000);
   if(!text&&!fbRating){$("fbMsg").textContent="請給個星星或寫幾句話";return}
   $("fbSend").disabled=true;
-  try{await DB.collection("feedback").add({uid:myId,rating:fbRating,text,date:today(),ts:Date.now()});$("fbText").value="";fbRating=0;renderStars();$("fbMsg").textContent="謝謝你的回饋！";if(!$("fbInbox").hidden)loadInbox()}
+  try{await DB.collection("feedback").add({uid:myId,rating:fbRating,text,date:today(),ts:Date.now()});$("fbText").value="";fbRating=0;renderStars();$("fbMsg").textContent="謝謝您的評論，我們會繼續努力";if(!$("fbInbox").hidden)loadInbox()}
   catch(e){$("fbMsg").textContent="送出失敗，請稍後再試"}
   $("fbSend").disabled=false;
 };
@@ -1985,7 +1992,11 @@ function renderAccount(){
   c.appendChild(mkEl("div","bdgrp","要用的功能"));
   c.appendChild(mkEl("p","sub","關掉的功能，下方的分頁就不會出現；資料都還在，隨時可以再打開。")).style.margin="0 0 8px";
   {const box=mkEl("div","bt featSet");FEATS.forEach(([k,lab])=>{const on=feat(k);const b=mkEl("button",on?"":"ghost",(on?"☑ ":"☐ ")+lab);b.type="button";b.id="feat_"+k;b.setAttribute("aria-pressed",String(on));
-    b.onclick=async()=>{const f={};FEATS.forEach(([x])=>{f[x]=feat(x)});f[k]=!f[k];if(!FEATS.some(([x])=>f[x])){toast("至少要留一個功能");return}b.disabled=true;try{await saveFeats(f);renderAccount();render()}catch(e){toast("沒有存到，請再試一次");b.disabled=false}};box.appendChild(b)});c.appendChild(box)}
+    b.onclick=async()=>{const f={};FEATS.forEach(([x])=>{f[x]=feat(x)});f.ai=feat("ai");f[k]=!f[k];if(!FEATS.some(([x])=>f[x])){toast("至少要留一個功能");return}b.disabled=true;try{await saveFeats(f);renderAccount();render()}catch(e){toast("沒有存到，請再試一次");b.disabled=false}};box.appendChild(b)});c.appendChild(box)}
+  {const on=feat("ai");c.appendChild(mkEl("p","sub","「AI 幫你輸入」分頁用不到也可以關掉，不影響其他功能。")).style.margin="10px 0 8px";
+   const b=mkEl("button",on?"":"ghost",(on?"☑ ":"☐ ")+"🤖 AI 幫你輸入");b.type="button";b.id="feat_ai";b.setAttribute("aria-pressed",String(on));
+   b.onclick=async()=>{const f={};FEATS.forEach(([x])=>{f[x]=feat(x)});f.ai=!on;b.disabled=true;try{await saveFeats(f);toast(on?"已關掉 AI 幫你輸入":"已打開 AI 幫你輸入");renderAccount();render()}catch(e){toast("沒有存到，請再試一次");b.disabled=false}};
+   const r2=mkEl("div","bt");r2.appendChild(b);c.appendChild(r2)}
   c.appendChild(mkEl("div","bdgrp","密碼鎖"));
   c.appendChild(mkEl("p","sub",profile&&profile.pinHash?"已設定 🔒：在「選擇使用者」點你的頭像要輸入密碼。":"可以設一組 4–6 位數字的密碼，別人拿到你的手機也不能點進你的帳。")).style.margin="0 0 8px";
   {const pb=mkEl("button","ghost",profile&&profile.pinHash?"更改或取消密碼":"設定密碼");pb.type="button";pb.onclick=editPin;const r3=mkEl("div","bt");r3.appendChild(pb);c.appendChild(r3)}

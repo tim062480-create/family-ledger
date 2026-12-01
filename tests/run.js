@@ -289,6 +289,7 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   await tab("#tabSet"); await pg.click("#setMenu .mi:has-text('意見回饋')"); await wait(300);
   await pg.fill("#fbText", "很好用，希望可以加旅行帳"); await pg.click("#fbSend"); await wait(300);
   ok(await pg.isHidden("#fbInbox"), "feedback inbox hidden for normal users");
+  ok((await pg.innerText("#fbMsg")).includes("謝謝您的評論，我們會繼續努力"), "after sending feedback it says 謝謝您的評論，我們會繼續努力");
   await pg.evaluate(() => { __store["admins/u1"] = { note: "dev" }; __store["feedback/old1"] = { uid: "x", rating: 4, text: "日曆很好用", date: "2026-11-20", ts: 1 }; });
   await pg.click("#setBack"); await pg.click("#setMenu .mi:has-text('意見回饋')"); await wait(400);
   const inbox = await pg.innerText("#fbInbox");
@@ -394,6 +395,9 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   await tab("#tabSet"); await wait(300); await pg.click("#setMenu .mi:has-text('使用說明與示範')"); await wait(300);
   ok(await pg.isVisible("#guideVid") && (await pg.$$("[data-sub='guide'] details")).length >= 15, "設定 has 使用說明與示範 with the video and a guide");
   ok(await pg.isVisible("#gdSkit") && await pg.isVisible("#gdPromo"), "guide page also has the AI skit and the promo video");
+  ok(await pg.isVisible("#share_demo") && await pg.isVisible("#share_skit") && await pg.isVisible("#share_promo"), "each guide video has a 分享影片 button");
+  { const got = await pg.evaluate(async () => { let sh = null; const o = navigator.share; navigator.share = d => { sh = d; return Promise.resolve(); }; await shareVid("skit"); navigator.share = o; return sh; });
+    ok(got && /media\/skit\.mp4$/.test(got.url) && got.title.includes("零用錢"), "分享影片 shares the video link: " + JSON.stringify(got)); }
   await pg.click("#setBack"); await wait(200); await pg.click("#setMenu .mi:has-text('帳號')"); await wait(300);
   await pg.click("#feat_rec"); await wait(200); await pg.click("#feat_bd"); await wait(300);
   ok(await pg.isHidden("#tabRec") && await pg.isHidden("#tabCal") && await pg.isVisible("#tabNote"), "turning off 記帳 and 生日 in 設定 hides their tabs");
@@ -402,6 +406,15 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   await tab("#tabSet"); await wait(200); await pg.click("#setMenu .mi:has-text('帳號')"); await wait(300);
   await pg.click("#feat_rec"); await wait(200); await pg.click("#feat_bd"); await wait(300);
   ok(await pg.isVisible("#tabRec") && await pg.isVisible("#tabCal"), "turning them back on shows the tabs again");
+  await pg.click("#feat_ai"); await wait(300);
+  ok(await pg.isHidden("#tabAi") && await pg.isVisible("#tabRec"), "AI 幫你輸入 can be turned off on its own");
+  await pg.evaluate(() => { view = "ai"; render(); }); await wait(300);
+  ok(await pg.evaluate(() => view !== "ai"), "with AI off, the AI page is not shown");
+  await tab("#tabSet"); await wait(200); await pg.click("#setMenu .mi:has-text('帳號')"); await wait(300);
+  await pg.click("#feat_rec"); await wait(200); await pg.click("#feat_rec"); await wait(300);
+  ok(await pg.isHidden("#tabAi"), "toggling another feature keeps AI off");
+  await pg.click("#feat_ai"); await wait(300);
+  ok(await pg.isVisible("#tabAi"), "turning AI back on shows its tab again");
   // 已移除的類別一鍵搬家
   await pg.evaluate(async () => { await col.add({ ...byFields(), date: cur + "-03", month: cur, category: "舊類別甲", amount: 77, note: "測試搬家" }); }); await wait(400);
   await pg.evaluate(() => openCat(ownCat("", true))); await wait(300);

@@ -639,6 +639,7 @@ input[type=date],input[type=time]{max-width:100%;box-sizing:border-box}
 .vfig video{width:100%;aspect-ratio:9/16;border-radius:16px;background:#000;display:block;object-fit:cover}
 .vfig figcaption{font-size:13px;color:var(--muted);line-height:1.4}
 .vfig figcaption b{display:block;color:var(--ink);font-size:14px}
+.vfig .vshare{align-self:flex-start}
 @media (max-width:360px){.vrow{grid-template-columns:1fr}}
 
 .dysv{margin-top:8px;align-items:center}
