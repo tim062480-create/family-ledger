@@ -285,6 +285,17 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   ok(!(await pg.innerText("#ledgerSw")).includes("日本旅行") && (await pg.innerText("#ledgerSw button.on")).includes("我的帳"), "after delete, back in 我的帳");
   await tab("#tabRec"); await wait(200);
 
+  // 5c. 開發者回饋收件匣：一般人看不到，admins 名單上的人看得到
+  await tab("#tabSet"); await pg.click("#setMenu .mi:has-text('意見回饋')"); await wait(300);
+  await pg.fill("#fbText", "很好用，希望可以加旅行帳"); await pg.click("#fbSend"); await wait(300);
+  ok(await pg.isHidden("#fbInbox"), "feedback inbox hidden for normal users");
+  await pg.evaluate(() => { __store["admins/u1"] = { note: "dev" }; __store["feedback/old1"] = { uid: "x", rating: 4, text: "日曆很好用", date: "2026-11-20", ts: 1 }; });
+  await pg.click("#setBack"); await pg.click("#setMenu .mi:has-text('意見回饋')"); await wait(400);
+  const inbox = await pg.innerText("#fbInbox");
+  ok(await pg.isVisible("#fbInbox") && inbox.includes("共 2 則") && inbox.includes("希望可以加旅行帳") && inbox.includes("日曆很好用") && inbox.indexOf("旅行帳") < inbox.indexOf("日曆很好用"), "developer sees all feedback, newest first");
+  await pg.evaluate(() => { delete __store["admins/u1"]; });
+  await pg.click("#setBack"); await tab("#tabRec"); await wait(200);
+
   // 6. second user joins with the invite link
   await pg.evaluate(() => firebase.auth().signOut()); await wait(200);
   ok(await pg.isVisible("#who") && (await pg.innerText("#who")).includes("選擇使用者") && (await pg.innerText("#who")).includes("測試弟弟"), "signed out -> this device remembers 測試弟弟");

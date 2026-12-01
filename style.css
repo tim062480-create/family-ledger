@@ -839,3 +839,10 @@ html:has(body.rdlock),body.rdlock{overflow:hidden;overscroll-behavior:none}
 .rdover[data-theme=night] .rdfind .rdfask button:not(.on){background:rgba(255,255,255,.08)}
 .rdtext mark.rdf{background:rgba(120,190,255,.45);color:inherit;border-radius:2px}
 .rdtext mark.rdf.cur{background:#ff9f43;color:#000}
+
+/* 開發者回饋收件匣 */
+#fbList{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.fbi{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.fbih{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--muted)}
+.fbst{color:#e0a100;letter-spacing:1px}
+.fbt{margin:6px 0 0;white-space:pre-wrap;line-height:1.6}

@@ -889,12 +889,26 @@ function renderStars(){
   for(let i=1;i<=5;i++){const b=document.createElement("button");b.type="button";b.textContent="★";b.className=i<=fbRating?"on":"";b.setAttribute("role","radio");b.setAttribute("aria-checked",String(i===fbRating));b.setAttribute("aria-label",i+" 顆星");
     b.onclick=()=>{fbRating=fbRating===i?0:i;renderStars()};box.appendChild(b)}
 }
-function openFeedback(){renderStars()}
+function openFeedback(){renderStars();loadInbox()}
+// 開發者的回饋收件匣：只有 admins/{uid} 名單上的人讀得到（規則擋住其他人，畫面也不顯示）
+async function loadInbox(){
+  const box=$("fbInbox");if(!DB||!myId){box.hidden=true;return}
+  try{const a=await DB.doc(`admins/${myId}`).get();if(!a.exists){box.hidden=true;return}}catch(e){box.hidden=true;return}
+  box.hidden=false;$("fbSum").textContent="讀取中…";const l=$("fbList");
+  try{const sn=await DB.collection("feedback").get();const fb=(sn.docs||[]).map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.ts||0)-(a.ts||0));
+    const rs=fb.filter(x=>+x.rating>0),avg=rs.length?(rs.reduce((t,x)=>t+(+x.rating),0)/rs.length).toFixed(1):"";
+    $("fbSum").textContent=fb.length?`共 ${fb.length} 則${avg?`・平均 ${avg} 顆星（${rs.length} 人評分）`:""}・最新的在最上面`:"還沒有人送出回饋。";
+    l.innerHTML="";fb.forEach(x=>{const r=mkEl("div","fbi"),h=mkEl("div","fbih");
+      h.append(mkEl("span","fbst",+x.rating>0?"★".repeat(+x.rating)+"☆".repeat(Math.max(0,5-x.rating)):"沒有評分"),mkEl("span","fbd",x.date||""));
+      r.appendChild(h);r.appendChild(mkEl("p","fbt",x.text||"（只給了星星）"));l.appendChild(r)});
+  }catch(e){$("fbSum").textContent="讀取失敗：請確認 Firebase 的安全規則已經更新";l.innerHTML=""}
+}
+$("fbReload").onclick=loadInbox;
 $("fbSend").onclick=async()=>{
   const text=$("fbText").value.trim().slice(0,2000);
   if(!text&&!fbRating){$("fbMsg").textContent="請給個星星或寫幾句話";return}
   $("fbSend").disabled=true;
-  try{await DB.collection("feedback").add({uid:myId,rating:fbRating,text,date:today(),ts:Date.now()});$("fbText").value="";fbRating=0;renderStars();$("fbMsg").textContent="謝謝你的回饋！"}
+  try{await DB.collection("feedback").add({uid:myId,rating:fbRating,text,date:today(),ts:Date.now()});$("fbText").value="";fbRating=0;renderStars();$("fbMsg").textContent="謝謝你的回饋！";if(!$("fbInbox").hidden)loadInbox()}
   catch(e){$("fbMsg").textContent="送出失敗，請稍後再試"}
   $("fbSend").disabled=false;
 };

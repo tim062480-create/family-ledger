@@ -6,6 +6,8 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
     function hh(hid) { return /databases/$(database)/documents/households/$(hid); }
     function isMember(hid) { return signedIn() && exists(/databases/$(database)/documents/households/$(hid)/members/$(request.auth.uid)); }
+    // 開發者：在 admins/{自己的 uid} 有一份文件的人（在 Firebase 主控台手動建立）
+    function isDev() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
     function isOwner(hid) { return signedIn() && get(hh(hid)).data.owner == request.auth.uid; }
 
     // 每個人自己的帳、照片、生日名單、設定
@@ -64,8 +66,14 @@ service cloud.firestore {
       }
     }
 
-    // 意見回饋：只能寫，不能讀（到 Firebase 主控台看）
+    // 開發者名單：只能看自己在不在名單上，不能從 App 修改
+    match /admins/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+    }
+
+    // 意見回饋：大家只能寫；開發者可以在 App 的「回饋收件匣」讀
     match /feedback/{id} {
+      allow read: if isDev();
       allow create: if signedIn() && request.resource.data.uid == request.auth.uid
         && request.resource.data.text is string && request.resource.data.text.size() <= 2000;
     }
