@@ -4,23 +4,37 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>試做：太上感應篇彙編・筆記數字</title>
+<title>試做：太上感應篇彙編</title>
 <style>
-:root{--bg:#f6efdf;--fg:#3b3428;--mut:#8a7e6a;--bar:#efe5cf;--note:#c62828;--size:19px}
-body[data-theme=night]{--bg:#16181b;--fg:#b9b3a8;--mut:#6f6a62;--bar:#22252a;--note:#ff7b72}
+:root{--bg:#f6efdf;--fg:#3b3428;--mut:#8a7e6a;--bar:#efe5cf;--line:#e2d6bc;--note:#c62828;--size:19px}
+body[data-theme=night]{--bg:#16181b;--fg:#b9b3a8;--mut:#6f6a62;--bar:#22252a;--line:#2e3137;--note:#ff7b72}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--fg)}
-.top{position:sticky;top:0;z-index:5;background:var(--bar);display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 14px 8px;font-family:"Noto Sans TC","PingFang TC",sans-serif;font-size:14px}
-.top b{flex:1}
-.top button{border:0;border-radius:8px;background:rgba(0,0,0,.07);color:var(--fg);font-size:14px;padding:6px 10px}
-.text{max-width:680px;margin:0 auto;padding:24px 22px 140px;font-size:var(--size);line-height:1.9;font-family:"Noto Serif TC","Songti TC","PMingLiU",serif;letter-spacing:.03em}
-.text h1{text-align:center;font-size:1.3em;letter-spacing:.25em;margin:0 0 .2em}
-.text .sub{text-align:center;color:var(--mut);font-size:.72em;margin:0 0 1.6em}
+.top{position:sticky;top:0;z-index:5;background:var(--bar);display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;font-family:"Noto Sans TC","PingFang TC",sans-serif;font-size:14px}
+.top b{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.top button{border:0;border-radius:8px;background:rgba(127,127,127,.15);color:var(--fg);font-size:14px;padding:6px 10px}
+.wrap{max-width:680px;margin:0 auto;padding:20px 22px 140px}
+.tag{display:inline-block;background:#c62828;color:#fff;border-radius:6px;padding:1px 8px;font-size:12px;font-family:"Noto Sans TC",sans-serif}
+/* 目錄 */
+.toc h1{font-family:"Noto Serif TC","Songti TC",serif;text-align:center;letter-spacing:.2em;font-size:24px;margin:.6em 0 .2em}
+.toc .sub{text-align:center;color:var(--mut);font-size:13px;margin:0 0 1.2em;font-family:"Noto Sans TC",sans-serif}
+.toc h2{font-size:15px;color:var(--mut);margin:1.4em 0 .4em;font-family:"Noto Sans TC",sans-serif;border-bottom:1px solid var(--line);padding-bottom:4px}
+.toc button.it{display:flex;gap:10px;width:100%;text-align:left;border:0;background:none;color:var(--fg);padding:10px 4px;border-bottom:1px dashed var(--line);font-family:"Noto Serif TC","Songti TC",serif;font-size:16px;line-height:1.5}
+.toc button.it small{color:var(--mut);font-family:"Noto Sans TC",sans-serif;font-size:12px;min-width:2.2em;padding-top:3px}
+.toc button.it em{font-style:normal;color:var(--note);font-size:12px;font-family:"Noto Sans TC",sans-serif;white-space:nowrap;padding-top:3px}
+.toc button.it span{flex:1}
+/* 閱讀 */
+.text{font-size:var(--size);line-height:1.9;font-family:"Noto Serif TC","Songti TC","PMingLiU",serif;letter-spacing:.03em}
+.text h1{text-align:center;font-size:1.15em;letter-spacing:.12em;margin:.6em 0 .2em;line-height:1.6}
+.text .sub{text-align:center;color:var(--mut);font-size:.68em;margin:0 0 1.6em;font-family:"Noto Sans TC",sans-serif}
 .text p{margin:0 0 .9em;text-indent:2em;text-align:justify}
-.text p.cont{text-indent:0}
-/* 筆記數字：跟著字體大小一起縮放 */
 .fn{color:var(--note);font-family:"Noto Sans TC",sans-serif;font-size:.62em;font-weight:700;vertical-align:super;line-height:0;margin:0 1px;padding:6px 3px;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.fw.on{background:rgba(198,40,40,.13);border-radius:3px}
+.fw{cursor:pointer}
+.fw.on{background:rgba(198,40,40,.15);border-radius:3px}
+.nav{display:flex;gap:10px;margin:2em 0 1em}
+.nav button{flex:1;border:0;border-radius:10px;padding:12px;font-size:15px;background:#8a6d3b;color:#fff;font-family:"Noto Sans TC",sans-serif}
+.nav button.ghost{background:rgba(127,127,127,.18);color:var(--fg)}
+.nav button:disabled{opacity:.4}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--bar);color:var(--fg);border-radius:16px 16px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.18);padding:14px 20px calc(22px + env(safe-area-inset-bottom));font-family:"Noto Sans TC","PingFang TC",sans-serif;transform:translateY(110%);transition:transform .22s ease}
 .sheet.show{transform:none}
 .sheet .hd{display:flex;align-items:center;margin-bottom:6px}
@@ -28,32 +42,17 @@ html,body{margin:0;background:var(--bg);color:var(--fg)}
 .sheet .hd button{border:0;background:none;font-size:20px;color:var(--mut)}
 .sheet .q{color:var(--mut);font-size:14px;margin:0 0 6px}
 .sheet .n{font-size:18px;line-height:1.7;white-space:pre-line;margin:0}
-.foot{max-width:680px;margin:0 auto;padding:0 22px 40px;color:var(--mut);font-size:12px;font-family:"Noto Sans TC",sans-serif;line-height:1.7}
-.tag{display:inline-block;background:#c62828;color:#fff;border-radius:6px;padding:1px 8px;font-size:12px;margin-bottom:6px}
+.foot{color:var(--mut);font-size:12px;font-family:"Noto Sans TC",sans-serif;line-height:1.7;margin-top:2em;border-top:1px solid var(--line);padding-top:10px}
+.load{text-align:center;color:var(--mut);font-family:"Noto Sans TC",sans-serif}
 </style>
 </head>
 <body data-theme="paper">
-<div class="top"><b>太上感應篇彙編・試做</b>
+<div class="top"><button type="button" id="back" hidden>‹ 目錄</button><b id="ttl">太上感應篇彙編</b>
 <button type="button" id="sm" aria-label="字變小">A−</button>
 <button type="button" id="lg" aria-label="字變大">A＋</button>
 <button type="button" id="th">🌙</button></div>
 
-<main class="text" id="text">
-<span class="tag">試做頁（只有這一頁）</span>
-<h1>卷一</h1>
-<p class="sub">書第 47 頁・點紅色數字看筆記</p>
-
-<p class="cont">……然不信，謂為善未必獲報，為惡未必蒙災，斷自己福緣，滅他人善根，是心<span class="fw" data-n="1">誠</span><span class="fn" data-n="1">1</span>何心哉！見此者，正宜起大信心。一念信，便是一念善根；念念信，便是念念善根。</p>
-
-<p>一、囑勤修。夫為善未有二三其念而得報者。以一杯水救<span class="fw" data-n="2">一輿薪</span><span class="fn" data-n="2">2</span>，遂謂善不必為，怠玩復生，不又與於不仁之甚者乎？正當喫緊修持，<span class="fw" data-n="3">勇</span><span class="fn" data-n="3">3</span>猛不懈。常如天地臨我，鬼神詔我，方不辜負此身。不然，悠悠忽忽，日復一日，人壽幾何？待我徐徐積累，恐無常猝至，嗟何及矣！</p>
-
-<p>一、重養心。《管子》云：「喜氣迎人，親於兄弟；怒氣迎人，慘於兵戈。」《南華》亦云：「兵莫慘於志，而鏌鋣為下。」由此言之，志氣之間，於物未有所濟，而含和飲醕，固已捷若桴鼓。昔禹稷佐堯舜定天下，水民而致居之，飢民而致飽之，固功德浩大，實被斯民矣。而尼山布衣，一籌未展，空言何施？獨是老安少懷之心，勤懇至死，竟得與南面者比功絜德，師祀萬世，則心之具萬法也。人但能涵養本原，沖和活潑，不動浮氣，遇親便能孝，遇物便能仁，遇善便能果，……</p>
-</main>
-
-<div class="foot">
-資料來源：《太上感應篇彙編》卷一，原書第 47 頁（文字由原書頁面人工輸入，試做用，尚未逐字校對）；筆記為手寫筆記整理，本頁只放 3 則示範。<br>
-資料時點：2026-12-01　頁面更新：2026-12-01
-</div>
+<main class="wrap" id="main"><p class="load">載入中…</p></main>
 
 <div class="sheet" id="sheet" role="dialog" aria-modal="false">
 <div class="hd"><b id="sT">筆記</b><button type="button" id="sX" aria-label="關閉">✕</button></div>
@@ -62,23 +61,58 @@ html,body{margin:0;background:var(--bg);color:var(--fg)}
 </div>
 
 <script>
-const NOTES={
-  1:{w:"誠",t:"誠然：到底"},
-  2:{w:"一輿薪",t:"一車柴火"},
-  3:{w:"勇",t:"智：智者不惑\n仁：仁者不憂\n勇：勇者不懼"}
-};
-const $=id=>document.getElementById(id),sheet=$("sheet");
+const BASE="../books/hb/",VOL=["","卷一","卷二","卷三","卷四"];
+const $=id=>document.getElementById(id),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+let TOC=null,NOTES={},CUR=null,curNotes=[];
+const FOOT=()=>{const f=el("div","foot");f.innerHTML="資料來源：《太上感應篇註講證案彙編》電子版，淨空老法師專集網 amtb.tw（HZ28-018-01）。筆記為手寫筆記整理（目前只有卷一前言 18 則）。<br>資料時點：2026-12-01　頁面更新：2026-12-01";return f};
+
+async function load(){
+  try{const [a,b]=await Promise.all([fetch(BASE+"toc.json").then(r=>r.json()),fetch(BASE+"notes.json").then(r=>r.json())]);TOC=a;NOTES=b}
+  catch(e){$("main").innerHTML="";$("main").appendChild(el("p","load","讀不到目錄，請檢查網路後再試一次。"));return}
+  const n=+(location.hash.slice(1)||0);n?openSec(n):showToc();
+}
+function showToc(){
+  closeNote();CUR=null;$("back").hidden=true;$("ttl").textContent="太上感應篇彙編";history.replaceState(null,"","#");
+  const m=$("main");m.innerHTML="";const t=el("div","toc");
+  t.append(el("span","tag","試做頁"),el("h1",null,"太上感應篇彙編"),el("p","sub",`照經文分段・共 ${TOC.eps.length} 段・紅字＝有筆記`));
+  let v=-1;
+  TOC.eps.forEach(([n,title,len,vol,pg])=>{
+    if(vol!==v){v=vol;t.appendChild(el("h2",null,VOL[vol]||""))}
+    const b=el("button","it");b.type="button";b.append(el("small",null,String(n)),el("span",null,title));
+    const k=(NOTES[n]||[]).length;if(k)b.appendChild(el("em",null,`筆記 ${k}`));
+    b.onclick=()=>openSec(n);t.appendChild(b)});
+  t.appendChild(FOOT());m.appendChild(t);window.scrollTo(0,0)
+}
+function esc(s){return s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))}
+async function openSec(n){
+  closeNote();const m=$("main");m.innerHTML="";m.appendChild(el("p","load","載入中…"));
+  let j;try{j=await fetch(BASE+n+".json").then(r=>r.json())}catch(e){m.innerHTML="";m.appendChild(el("p","load","讀不到這一段，請檢查網路後再試一次。"));return}
+  CUR=n;$("back").hidden=false;$("ttl").textContent=`第 ${n} 段`;history.replaceState(null,"","#"+n);
+  const notes=(NOTES[n]||[]),used=new Set();curNotes=[];
+  const tx=el("div","text");tx.append(el("h1",null,j.t),el("p","sub",`${VOL[j.vol]||""}・書第 ${j.pg} 頁起`));
+  // 把筆記依出現順序編號，數字放在對應字的後面
+  let num=0;
+  j.p.forEach(s=>{
+    const hits=[];notes.forEach(x=>{if(used.has(x))return;const i=s.indexOf(x.ctx);if(i>=0){used.add(x);hits.push({at:i+x.ctx.indexOf(x.w),x})}});
+    hits.sort((a,b)=>a.at-b.at);let h="",k=0;
+    hits.forEach(({at,x})=>{num++;curNotes[num]=x;h+=esc(s.slice(k,at))+`<span class="fw" data-n="${num}">${esc(x.w)}</span><span class="fn" data-n="${num}">${num}</span>`;k=at+x.w.length});
+    h+=esc(s.slice(k));const p=el("p");p.innerHTML=h;tx.appendChild(p)});
+  const nav=el("div","nav"),pv=el("button","ghost",n>1?"‹ 上一段":"已是第一段"),nx=el("button",null,n<TOC.eps.length?"下一段 ›":"已經讀完了");
+  pv.disabled=n<=1;nx.disabled=n>=TOC.eps.length;pv.onclick=()=>openSec(n-1);nx.onclick=()=>openSec(n+1);nav.append(pv,nx);
+  m.innerHTML="";m.append(tx,nav,FOOT());window.scrollTo(0,0)
+}
 function clearOn(){document.querySelectorAll(".fw.on").forEach(e=>e.classList.remove("on"))}
-function openNote(n){const x=NOTES[n];if(!x)return;clearOn();
+function openNote(n){const x=curNotes[n];if(!x)return;clearOn();
   document.querySelectorAll(`.fw[data-n="${n}"]`).forEach(e=>e.classList.add("on"));
-  $("sT").textContent="筆記 "+n;$("sQ").textContent="「"+x.w+"」";$("sN").textContent=x.t;sheet.classList.add("show")}
-function closeNote(){sheet.classList.remove("show");clearOn()}
-$("text").addEventListener("click",e=>{const f=e.target.closest(".fn,.fw");if(f){e.stopPropagation();openNote(f.dataset.n)}else closeNote()});
-$("sX").onclick=closeNote;
+  $("sT").textContent="筆記 "+n;$("sQ").textContent="「"+x.w+"」";$("sN").textContent=x.t;$("sheet").classList.add("show")}
+function closeNote(){$("sheet").classList.remove("show");clearOn()}
+$("main").addEventListener("click",e=>{const f=e.target.closest(".fn,.fw");if(f){e.stopPropagation();openNote(f.dataset.n)}else closeNote()});
+$("sX").onclick=closeNote;$("back").onclick=showToc;
 let size=19;const setSize=()=>document.documentElement.style.setProperty("--size",size+"px");
 $("sm").onclick=()=>{size=Math.max(14,size-2);setSize()};
 $("lg").onclick=()=>{size=Math.min(30,size+2);setSize()};
 $("th").onclick=()=>{const b=document.body,n=b.dataset.theme==="night";b.dataset.theme=n?"paper":"night";$("th").textContent=n?"🌙":"☀️"};
+load();
 </script>
 </body>
 </html>
