@@ -23,7 +23,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="家庭記帳本">
-<link rel="stylesheet" href="style.css?v=20261201d">
+<link rel="stylesheet" href="style.css?v=20261201e">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@graph":[
  {"@type":"WebApplication","name":"家庭記帳本","url":"https://tim062480-create.github.io/family-ledger/","applicationCategory":"FinanceApplication","operatingSystem":"Web","inLanguage":"zh-TW","description":"免費的家庭記帳網頁 App：Google 帳號登入、邀請家人、每人一本帳加全家共同帳。","offers":{"@type":"Offer","price":"0","priceCurrency":"TWD"}},
@@ -295,6 +295,19 @@
   </section>
   </div>
 
+  <div id="vListen" hidden>
+  <div class="vhd"><h2>聽經</h2></div>
+  <div id="lsMain"></div>
+  <section class="card rdhelp">
+    <h2>關於聽經</h2>
+    <ul>
+      <li>邊看講經影片邊讀講記：講到哪一句，下面的文字就淡淡標出來，並自動往下捲；拖影片進度條或點一句文字，兩邊會一起跳過去。</li>
+      <li>影片來自 amtb 官方影音，文字是同一集的講記原文，沒有修改。</li>
+      <li>目前是<b>試做</b>：只有《無量壽經（淨土大經解演義）》第 1 集，而且只同步到約第 12 分鐘。</li>
+    </ul>
+  </section>
+  </div>
+
   <div id="vAi" hidden>
   <div class="vhd"><h2>AI 幫你輸入 <small class="aihint">懶得輸入？交給 AI</small></h2></div>
   <section class="card">
@@ -553,6 +566,7 @@
   <button type="button" id="tabNote" class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h10.5a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H6z"/><path d="M6 3.5v17M9.5 8h6M9.5 11.5h6M9.5 15h4"/></svg><span>記事本</span></button>
   <button type="button" id="tabDiary" class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/><path d="M9 7.5h6"/></svg><span>日記</span></button>
   <button type="button" id="tabRead" class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5v13"/></svg><span>讀經</span></button>
+  <button type="button" id="tabListen" class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3.5" y="14" width="4" height="6.5" rx="1.5"/><rect x="16.5" y="14" width="4" height="6.5" rx="1.5"/></svg><span>聽經</span></button>
   <button type="button" id="tabCal" class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20.5h16"/><path d="M5.5 20.5v-6.5a1.5 1.5 0 0 1 1.5-1.5h10a1.5 1.5 0 0 1 1.5 1.5v6.5"/><path d="M5.5 16.5c1.2 0 1.6-1 2.6-1s1.4 1 2.6 1 1.6-1 2.6-1 1.4 1 2.6 1 1.6-1 2.6-1"/><path d="M12 12.5V9.5"/><path d="M12 7.2c-.9-.8-.9-2 0-3.2.9 1.2.9 2.4 0 3.2z"/></svg><span>生日</span></button>
   <button type="button" id="tabAi" class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg><span>AI 輸入</span></button>
   <button type="button" id="tabSet" class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>設定</span></button>
@@ -564,8 +578,8 @@
 <script src="profiles.js?v=20261125c"></script>
 <script src="ai.js?v=20261201a"></script>
 <script src="diary.js?v=20261123a"></script>
-<script src="read.js?v=20261201a"></script>
+<script src="read.js?v=20261201b"></script>
 <script src="notes.js?v=20261119a"></script>
-<script src="app.js?v=20261201c"></script>
+<script src="app.js?v=20261201d"></script>
 </body>
 </html>

@@ -11,6 +11,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Serif TC",
 .vid video{display:block;width:100%;max-height:38vh;margin:0 auto;background:#000}
 header{max-width:760px;margin:0 auto;padding:18px 22px 4px}
 h1{font-size:20px;margin:0 0 4px}
+.back{display:inline-block;color:var(--accent);text-decoration:none;font-family:sans-serif;font-size:15px;padding:6px 0 10px}
 .trial{display:inline-block;background:var(--accent);color:#fff;font-size:13px;padding:2px 10px;border-radius:10px;margin-bottom:6px;font-family:sans-serif}
 .meta{color:var(--mute);font-size:14px}
 main{max-width:760px;margin:0 auto;padding:6px 22px 40vh}
@@ -25,7 +26,7 @@ footer a{color:var(--mute)}
 <div class="vid"><video id="v" controls preload="metadata" playsinline>
 <source src="https://cf.sanshi.uk/media/himp4/02/02-039/02-039-0001.mp4" type="video/mp4">
 <source src="https://vod.amtb.de/redirect/media/mp4/02/02-039/02-039-0001.mp4" type="video/mp4"></video></div>
-<header><div class="trial">試做</div><h1>淨土大經解演義（第1集）</h1>
+<header><a class="back" href="../" onclick="if(document.referrer.indexOf(location.origin)===0&&history.length>1){history.back();return false}">‹ 回到聽經</a><br><div class="trial">試做</div><h1>淨土大經解演義（第1集）</h1>
 <div class="meta">淨空法師｜2010/4/5｜香港佛陀教育協會</div>
 <div class="meta">影片與文字同步的試做頁，目前同步到約第 12 分鐘</div></header>
 <main id="txt">
