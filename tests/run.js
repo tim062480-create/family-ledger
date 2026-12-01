@@ -405,7 +405,22 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   await pg.evaluate(() => { setAutoWho(false); setPicked(true); render(); }); await wait(300);
   // 讀經
   await tab("#tabRead"); await wait(800);
-  ok((await pg.$$("#rdMain .rdbook")).length === 5 && await pg.isVisible("#rdHelp") && !(await pg.innerText("#rdHelp")).includes("簡琮諺"), "讀經 shelf shows five books with a short note");
+  ok((await pg.$$("#rdMain .rdbook")).length === 6 && await pg.isVisible("#rdHelp") && !(await pg.innerText("#rdHelp")).includes("簡琮諺"), "讀經 shelf shows six books with a short note");
+  // 太上感應篇彙編（不含筆記）：依經文分段、目錄顯示標題、缺字用原書字形圖片
+  ok((await pg.innerText("#rdMain .rdbook[data-id='hb']")).includes("共 134 段"), "彙編 is on the shelf with 134 段");
+  await pg.click("#rdMain .rdbook[data-id='hb']"); await wait(300);
+  ok((await pg.innerText("#rdMain")).includes("目錄") && (await pg.innerText("#rdMain .rdep >> nth=7")).includes("禍福無門") && (await pg.$$("#rdMain .rdr")).length === 7, "彙編 book page lists sections by their 經文 titles");
+  ok(!(await pg.$("#rdVideo")) && (await pg.innerText("#rdIntro")).includes("不含個人筆記"), "彙編 intro, no video link");
+  await pg.click("#rdMain .rdep >> nth=6"); await wait(800);
+  ok((await pg.innerText("#rdTitle")).includes("第 7 段") && (await pg.innerText("#rdText .rdhd")).includes("卷一・前言") && (await pg.innerText("#rdText .rdhd")).includes("原書第 37 頁"), "彙編 section opens with its title and page");
+  const gl = await pg.evaluate(() => { const g = document.querySelector("#rdText .rdgl"); if (!g) return null; const r = new Image(); return { bg: g.style.backgroundImage, txt: g.closest("p").textContent.includes("病□久廢") }; });
+  ok(gl && gl.bg.includes("books/hb/glyph/g1.png") && gl.txt, "missing character shows the original glyph image, text unchanged");
+  ok(!(await pg.$("#rdText .fn")) && !(await pg.innerText("#rdText")).includes("ㄒㄧㄢ"), "no personal notes in the 彙編 text");
+  await shot("08-hb-reader");
+  await pg.click("#rdNext"); await wait(800);
+  ok((await pg.innerText("#rdText .rdhd h1")).includes("禍福無門") && (await pg.innerText("#rdNext")).includes("下一段"), "下一段 goes to the first 經文 section");
+  await pg.evaluate(() => document.getElementById("rdClose").click()); await wait(300);
+  await pg.click("#rdBack"); await wait(300);
   await pg.click("#rdMain .rdbook[data-id='wls']"); await wait(300);
   ok((await pg.$$("#rdMain .rdr")).length === 30 && (await pg.$$("#rdMain .rdep")).length === 20, "book page has 1–20, 21–40 … and 20 episodes");
   ok(await pg.getAttribute("#rdVideo", "href") === "https://www.youtube.com/playlist?list=PLj3-6Dw0D3Q4LAmJ7x70Vf9u28UNIlgQ8" && await pg.getAttribute("#rdVideo", "target") === "_blank", "book page links to its YouTube playlist");

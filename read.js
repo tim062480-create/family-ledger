@@ -1,9 +1,17 @@
 // ---- 讀經：像小說 App 的書架、選集數、沉浸式閱讀 ----
 // 經文文字在 books/（由下載的 PDF 轉出，只調整換行，不改任何字）；閱讀進度與版面設定存在 prefs/ui.read
 let rdIdx=null,rdBook=null,rdRange=0,rdCur=null,rdBar=true,rdSaveT=null,rdRestoring=false;
-const RD_COVER={gy:["#7a1f1f","#c0392b","太上感應篇"],dzg:["#1f5c55","#2f8f83","弟子規"],wls:["#2b3a67","#b08d3c","無量壽經"],sx:["#4a3a6b","#8a6fb5","十善業道經"],lf:["#6b4a2b","#b07d48","了凡四訓"]};
+const RD_COVER={gy:["#7a1f1f","#c0392b","太上感應篇"],hb:["#5c2a1a","#a8653a","感應篇彙編"],dzg:["#1f5c55","#2f8f83","弟子規"],wls:["#2b3a67","#b08d3c","無量壽經"],sx:["#4a3a6b","#8a6fb5","十善業道經"],lf:["#6b4a2b","#b07d48","了凡四訓"]};
 // 每本書的講經影片（YouTube 播放清單）
 const RD_VIDEO={wls:"https://www.youtube.com/playlist?list=PLj3-6Dw0D3Q4LAmJ7x70Vf9u28UNIlgQ8",sx:"https://www.youtube.com/playlist?list=PLj3-6Dw0D3Q70HliQ7hzTAoVdYCd9FdkT",gy:"https://www.youtube.com/playlist?list=PLj3-6Dw0D3Q4KrFdPBEjx9HkikG1OePDX",dzg:"https://www.youtube.com/playlist?list=PLj3-6Dw0D3Q6gtkQ7K6chU3M3cidBKF8N"};
+// 以「段」為單位、每段有標題的書（例如彙編）；□ 是電子版缺字，用原書字形圖片顯示（不改文字）
+const rdU=b=>(b&&b.unit)||"集";
+const RD_GLYPH={hb:{7:"glyph/g1.png",127:"glyph/g2.png"}};
+const RD_VOL=["書前","卷一","卷二","卷三","卷四","書末"];
+function rdGlyph(p){const src=rdCur&&RD_GLYPH[rdCur.id]&&RD_GLYPH[rdCur.id][rdCur.n];if(!src||!p.textContent.includes("□"))return;
+  const w=document.createTreeWalker(p,NodeFilter.SHOW_TEXT),ns=[];while(w.nextNode())ns.push(w.currentNode);
+  ns.forEach(t=>{if(t.parentElement&&t.parentElement.classList.contains("rdgl"))return;const v=t.nodeValue;if(!v.includes("□"))return;
+    const f=document.createDocumentFragment();v.split("□").forEach((x,k)=>{if(k){const g=mkEl("span","rdgl","□");g.style.backgroundImage=`url("books/${rdCur.id}/${src}")`;g.title="原書字形（電子版缺字）";f.appendChild(g)}if(x)f.appendChild(document.createTextNode(x))});t.replaceWith(f)})}
 const rdVidLink=(id,cls,label)=>{if(!RD_VIDEO[id])return null;const a=mkEl("a",cls,label);a.href=RD_VIDEO[id];a.target="_blank";a.rel="noopener noreferrer";return a};
 const RD_THEMES=[["paper","米黃"],["white","白"],["green","護眼綠"],["night","夜間"]];
 const rdPref=()=>{const c=(curPrefs&&curPrefs.read)||{};let l={};try{l=JSON.parse(localStorage.getItem("fl_read_"+myId)||"{}")}catch(e){}
@@ -11,7 +19,7 @@ const rdPref=()=>{const c=(curPrefs&&curPrefs.read)||{};let l={};try{l=JSON.pars
   return Object.assign({size:19,lh:1.9,theme:"paper",font:"serif"},l,c,{prog})};
 function rdFlush(){clearTimeout(rdSaveT);rdSaveT=null;const r=rdPref();try{localStorage.setItem("fl_read_"+myId,JSON.stringify(r))}catch(e){}if(prefsRef)prefsRef.set({read:r},{merge:true}).catch(()=>{})}
 async function rdSet(patch){const r={...rdPref(),...patch};curPrefs={...(curPrefs||{}),read:r};try{localStorage.setItem("fl_read_"+myId,JSON.stringify(r))}catch(e){}clearTimeout(rdSaveT);rdSaveT=setTimeout(rdFlush,600)}
-async function rdLoadIdx(){if(rdIdx)return rdIdx;const r=await fetch("books/index.json?v=3");rdIdx=await r.json();return rdIdx}
+async function rdLoadIdx(){if(rdIdx)return rdIdx;const r=await fetch("books/index.json?v=4");rdIdx=await r.json();return rdIdx}
 const rdWan=n=>n>=10000?(n/10000).toFixed(1)+" 萬字":n+" 字";
 function rdCover(id,small){const c=RD_COVER[id]||["#555","#888",""];const d=mkEl("div","rdcover"+(small?" sm":""));d.style.background=`linear-gradient(160deg,${c[1]},${c[0]})`;d.appendChild(mkEl("span",null,c[2]));return d}
 function goRead(){view="read";rdBook=null;render();window.scrollTo(0,0)}
@@ -27,9 +35,9 @@ function renderShelf(){
     const words=b.eps.reduce((t,e)=>t+(e[2]||0),0),have=b.eps.length,done=!!b.total&&have>=b.total,p=pr[b.id];
     const r=mkEl("button","rdbook");r.type="button";r.dataset.id=b.id;
     const info=mkEl("div","rdinfo");
-    info.append(mkEl("h3",null,b.name),mkEl("p","rdau","主講："+b.author));
+    info.append(mkEl("h3",null,b.name),mkEl("p","rdau",(b.role||"主講")+"："+b.author));
     const tags=mkEl("div","rdtags");tags.append(mkEl("span","t1",rdWan(words)),mkEl("span","t2",done?"全集":"更新中"));info.appendChild(tags);
-    info.appendChild(mkEl("p","rdlast",p&&p.n?`讀到：第 ${p.n} 集${p.pos>0.01?`・${Math.round(p.pos*100)}%`:""}`:(b.total?`共 ${b.total} 集${done?"":`・已收 ${have} 集`}`:`已收 ${have} 集`)));
+    const u=rdU(b);info.appendChild(mkEl("p","rdlast",p&&p.n?`讀到：第 ${p.n} ${u}${p.pos>0.01?`・${Math.round(p.pos*100)}%`:""}`:(b.total?`共 ${b.total} ${u}${done?"":`・已收 ${have} ${u}`}`:`已收 ${have} ${u}`)));
     r.append(rdCover(b.id),info);r.onclick=()=>{rdBook=b.id;rdRange=p&&p.n?Math.floor((p.n-1)/20):0;renderRead();window.scrollTo(0,0)};box.appendChild(r);
   });
 }
@@ -39,6 +47,8 @@ const RD_INTRO={
        "這部經在中國前後翻譯了十二次，是譯本最多的經，可見佛陀當年講了不只一次，地位非常重要。唐朝善導大師說「如來所以興出世，唯說彌陀本願海」，諸佛出現在世間，就是為了講阿彌陀佛的本願，教人用念佛的方法回歸自性。法師也談到自己年輕時以為佛教是迷信，後來經方東美先生、章嘉大師的引導，才從經典裡重新認識佛法。2010 年清明節在香港開講。"],
   gy:["《太上感應篇》原是道教的勸善書，講的是「種善因得善果、造惡因得惡報」的感應道理，書中列出許多該做的善事和不該做的惡事。",
       "佛門也講這本書，是因為印光大師一生極力提倡它和《了凡四訓》、《安士全書》，三本書印了超過三百萬冊。書中每一句都在講五戒十善，而五戒十善是佛法的根本，所以是斷惡修善、化解災難最好的教材。1999 年在新加坡淨宗學會，利用每天早上半小時講述。"],
+  hb:["全名《太上感應篇註講證案彙編》。把古今各家對《太上感應篇》的註解、講述和靈驗故事（證案）彙集起來，逐句編排成書；編者沒有留下名字。印光大師稱讚它是「雅俗同觀之最上善本」。",
+      "這裡依《感應篇》經文分成 134 段：書前的序文和本文 6 段、卷一前言，接著每一句經文一段（經文＋註解＋故事），最後是書末的跋、書後和頌。只放原文，不含個人筆記。"],
   dzg:["《弟子規》是清朝李毓秀依《論語》「弟子入則孝，出則弟」編成的三字一句生活規範，講孝順父母、友愛兄弟、待人接物和讀書做事的基本道理。",
        "這套是蔡禮旭老師 2005 年在台南「幸福人生講座」的課程。從「人生最難的不是奮鬥，而是抉擇」談起，提醒家長教孩子不能只看分數，做人做事的態度、孝心與責任心，才是一生幸福的根本；也舉企業找不到人才的例子，說明誠實、謙虛、有責任感的人才真正受用。講課輕鬆、常和台下互動，很適合入門。"],
   sx:["《十善業道經》講的是「十善」：身不殺生、不偷盜、不邪淫；口不妄語、不兩舌、不惡口、不綺語；意不貪、不瞋、不痴，是學佛做人的根本。",
@@ -51,17 +61,17 @@ function renderBook(){
   const b={...b0,total:b0.total||Math.max(0,...b0.eps.map(e=>e[0]))};
   const pr=(rdPref().prog||{})[b.id],have=new Set(b.eps.map(e=>e[0])),dates={};b.eps.forEach(e=>{dates[e[0]]=e[1]});
   const top=mkEl("div","rdbhead");const back=mkEl("button","ghost sm","‹ 書架");back.type="button";back.id="rdBack";back.onclick=()=>{rdBook=null;renderRead()};
-  const hi=mkEl("div","rdinfo");hi.append(mkEl("h3",null,b.name),mkEl("p","rdau",`主講：${b.author}・${b0.total?"共":"已收"} ${b.total} 集`));
+  const hi=mkEl("div","rdinfo");hi.append(mkEl("h3",null,b.name),mkEl("p","rdau",`${b.role||"主講"}：${b.author}・${b0.total?"共":"已收"} ${b.total} ${rdU(b)}`));
   top.append(rdCover(b.id,true),hi);box.append(back,top);
   if(RD_INTRO[b.id]){const it=mkEl("div","rdintro");it.id="rdIntro";it.appendChild(mkEl("h4",null,"關於這部經"));RD_INTRO[b.id].forEach(t=>it.appendChild(mkEl("p",null,t)));box.appendChild(it)}
-  const go=mkEl("button","rdgo",pr&&pr.n?`繼續閱讀　第 ${pr.n} 集${pr.pos>0.01?`（${Math.round(pr.pos*100)}%）`:""}`:"從第 1 集開始讀");go.type="button";go.id="rdContinue";go.onclick=()=>openEp(b.id,pr&&pr.n||b.eps[0][0]);box.appendChild(go);
-  box.appendChild(mkEl("h2","rdsec","選集數"));
+  const go=mkEl("button","rdgo",pr&&pr.n?`繼續閱讀　第 ${pr.n} ${rdU(b)}${pr.pos>0.01?`（${Math.round(pr.pos*100)}%）`:""}`:`從第 1 ${rdU(b)}開始讀`);go.type="button";go.id="rdContinue";go.onclick=()=>openEp(b.id,pr&&pr.n||b.eps[0][0]);box.appendChild(go);
+  box.appendChild(mkEl("h2","rdsec",b.titled?"目錄":"選集數"));
   const rg=mkEl("div","rdranges");const N=Math.ceil(b.total/20);
   for(let i=0;i<N;i++){const a=i*20+1,z=Math.min(b.total,a+19),c=mkEl("button","rdr"+(i===rdRange?" on":""),`${a}–${z}`);c.type="button";c.onclick=()=>{rdRange=i;renderBook()};rg.appendChild(c)}
   box.appendChild(rg);
-  const g=mkEl("div","rdeps");const a=rdRange*20+1,z=Math.min(b.total,a+19);
+  const g=mkEl("div","rdeps"+(b.titled?" tl":""));const a=rdRange*20+1,z=Math.min(b.total,a+19);
   for(let n=a;n<=z;n++){const ok=have.has(n),c=mkEl("button","rdep"+(pr&&pr.n===n?" on":"")+(ok?"":" off"));c.type="button";c.dataset.n=n;
-    c.append(mkEl("b",null,String(n)),mkEl("small",null,ok?(dates[n]||""):"還沒收錄"));c.disabled=!ok;c.onclick=()=>openEp(b.id,n);g.appendChild(c)}
+    if(b.titled)c.classList.add("rdept");c.append(mkEl("b",null,String(n)),mkEl("small",null,ok?(dates[n]||""):"還沒收錄"));c.disabled=!ok;c.onclick=()=>openEp(b.id,n);g.appendChild(c)}
   box.appendChild(g);
   {const v=rdVidLink(b.id,"rdvid","▶ 看講經影片（YouTube 播放清單）");if(v){v.id="rdVideo";box.appendChild(v)}}
 }
@@ -72,18 +82,18 @@ function rdApply(){const p=rdPref(),o=$("rdOver");o.dataset.theme=p.theme;o.styl
 async function openEp(id,n){
   const b0=rdIdx.books.find(x=>x.id===id),b={...b0,total:b0.total||Math.max(0,...b0.eps.map(e=>e[0]))};const o=$("rdOver"),tx=$("rdText");
   o.hidden=false;rdLockBody(true);rdZoom(true);rdApply();rdBar=true;o.classList.add("rdui");$("rdSet").hidden=true;
-  rdCur=null;$("rdTitle").textContent=`${b.name}・第 ${n} 集`;tx.innerHTML="";tx.appendChild(mkEl("p","rdload","載入中…"));
+  rdCur=null;$("rdTitle").textContent=`${b.name}・第 ${n} ${rdU(b)}`;tx.innerHTML="";tx.appendChild(mkEl("p","rdload","載入中…"));
   let j;try{const r=await fetch(`books/${id}/${n}.json?v=1`);j=await r.json()}catch(e){tx.innerHTML="";tx.appendChild(mkEl("p","rdload","讀不到這一集，請檢查網路後再試一次。"));return}
   rdCur={id,n,b};tx.innerHTML="";
-  const h=mkEl("header","rdhd");h.append(mkEl("h1",null,`第 ${n} 集`),mkEl("p",null,[b.name,j.date,j.place].filter(Boolean).join("・")));tx.appendChild(h);
+  const h=mkEl("header","rdhd");if(b.titled){h.classList.add("tl");h.append(mkEl("h1",null,j.t||`第 ${n} ${rdU(b)}`),mkEl("p",null,[b.name,`第 ${n} ${rdU(b)}`,RD_VOL[j.vol]||"",j.pg?`原書第 ${j.pg} 頁`:""].filter(Boolean).join("・")))}else h.append(mkEl("h1",null,`第 ${n} 集`),mkEl("p",null,[b.name,j.date,j.place].filter(Boolean).join("・")));tx.appendChild(h);
   j.p.forEach((s,i)=>{const p=mkEl("p",null,s);p.dataset.i=i;tx.appendChild(p)});
   rdMk={key:`${id}_${n}`,j,items:rdMkLocal(`${id}_${n}`)};rdPaint();rdMkLoad(rdMk.key);
-  const nav=mkEl("div","rdnav"),pv=mkEl("button","ghost",n>1?"‹ 上一集":"已是第一集"),nx=mkEl("button",null,n<b.total?"下一集 ›":"已經讀完了");pv.type=nx.type="button";
+  const nav=mkEl("div","rdnav"),pv=mkEl("button","ghost",n>1?`‹ 上一${rdU(b)}`:`已是第一${rdU(b)}`),nx=mkEl("button",null,n<b.total?`下一${rdU(b)} ›`:"已經讀完了");pv.type=nx.type="button";
   const has=k=>b.eps.some(e=>e[0]===k);pv.disabled=!has(n-1);nx.disabled=!has(n+1);pv.id="rdPrev";nx.id="rdNext";
   pv.onclick=()=>openEp(id,n-1);nx.onclick=()=>openEp(id,n+1);
   $("rdChPrev").disabled=!has(n-1);$("rdChNext").disabled=!has(n+1);nav.append(pv,nx);tx.appendChild(nav);
   {const v=rdVidLink(id,"rdvid2","▶ 看這部經的講經影片");if(v)tx.appendChild(v)}
-  tx.appendChild(mkEl("p","rdsrc",`文字來源：淨空老法師專集網 amtb.tw（${j.code}）`));
+  tx.appendChild(mkEl("p","rdsrc",`文字來源：淨空老法師專集網 amtb.tw（${j.code||b.code}）`));
   const pr=rdPref().prog||{},last=pr[id];const pos=last&&last.n===n?last.pos||0:0;
   rdRestoring=true;o.scrollTop=0;
   const go=()=>{o.scrollTop=pos*(o.scrollHeight-o.clientHeight);rdProg()};
@@ -156,12 +166,12 @@ function rdMkSave(){if(!rdMk)return;const k=rdMk.key,it=rdMk.items;try{localStor
 function rdPaint(){if(!rdMk)return;const tx=$("rdText"),its=rdMk.items||[];
   tx.querySelectorAll("p[data-i]").forEach(p=>{const i=+p.dataset.i,t=rdMk.j.p[i]||"";
     const segs=its.filter(m=>m.p<=i&&i<=m.pe).map(m=>({id:m.id,note:!!(m.note||"").trim(),s:i===m.p?m.s:0,e:i===m.pe?m.e:t.length})).filter(x=>x.e>x.s);
-    if(!segs.length){if(p.childElementCount)p.textContent=t;return}
+    if(!segs.length){if(p.childElementCount)p.textContent=t;rdGlyph(p);return}
     const cut=new Set([0,t.length]);segs.forEach(x=>{cut.add(Math.max(0,Math.min(t.length,x.s)));cut.add(Math.max(0,Math.min(t.length,x.e)))});
     const pts=[...cut].sort((a,b)=>a-b);p.textContent="";
     for(let k=0;k<pts.length-1;k++){const a=pts[k],b=pts[k+1],piece=t.slice(a,b),on=segs.filter(x=>x.s<=a&&x.e>=b);
       if(!on.length){p.appendChild(document.createTextNode(piece));continue}
-      const m=document.createElement("mark");m.className="rdhl"+(on.some(x=>x.note)?" hasnote":"");m.dataset.id=on[0].id;m.textContent=piece;p.appendChild(m)}});
+      const m=document.createElement("mark");m.className="rdhl"+(on.some(x=>x.note)?" hasnote":"");m.dataset.id=on[0].id;m.textContent=piece;p.appendChild(m)}rdGlyph(p)});
   if(rdFindOn())rdFindRun(false);
   const n=its.length,b=$("rdMkN");b.hidden=!n;b.textContent=n;if(!$("rdMkSheet").hidden)rdMkList()}
 // 平常不顯示顏色，打開「重點筆記」時才在經文上標出來

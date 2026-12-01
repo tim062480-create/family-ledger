@@ -679,6 +679,13 @@ input[type=date],input[type=time]{max-width:100%;box-sizing:border-box}
 .rdep b{font-size:18px}.rdep small{font-size:10.5px;color:var(--muted)}
 .rdep.on{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 30%,transparent)}
 .rdep.off{opacity:.4}
+.rdeps.tl{grid-template-columns:1fr;gap:6px}
+.rdep.rdept{flex-direction:row;align-items:baseline;gap:10px;padding:10px 12px;text-align:left}
+.rdep.rdept b{font-size:15px;min-width:26px;color:var(--muted)}
+.rdep.rdept small{font-size:14px;color:var(--ink);line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rdhd.tl h1{font-size:1.15em;line-height:1.5}
+.rdgl{display:inline-block;width:1em;height:1em;vertical-align:-0.12em;color:transparent;background:center/contain no-repeat;-webkit-user-select:text;user-select:text}
+#rdOver[data-theme=night] .rdgl{filter:invert(1)}
 .rdhelp ul{margin:0;padding-left:18px;color:var(--muted);font-size:14px;line-height:1.7}
 .rdhelp li{margin:2px 0}
 /* ---- 讀經：沉浸式閱讀 ---- */
