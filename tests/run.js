@@ -94,6 +94,8 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   ok(await pg.evaluate(() => { const q = document.getElementById("nQuick"), c = document.querySelector(".ncal"); return !!(q.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING); }), "記一件事 sits above the 總日曆");
   await pg.fill("#nqText", "亂打的字"); await pg.click("#nqParse"); await wait(100); await pg.click("#nqClear"); await wait(100);
   ok((await pg.inputValue("#nqText")) === "" && (await pg.$$("#nqPrev .nqi")).length === 0, "清空 next to 解析 clears the text and the preview");
+  await pg.fill("#nqText", "asdfgh"); await pg.click("#nqParse"); await wait(100);
+  ok((await pg.innerText("#nqPrev")).includes("看起來像亂打的字"), "random typing gets a gentle 確定要記嗎？ hint (still savable)"); await pg.click("#nqClear"); await wait(100);
   await pg.fill("#nqText", "明天下午3點看牙醫，買牛奶"); await pg.click("#nqParse"); await wait(200);
   ok((await pg.$$("#nqPrev .nqi")).length === 2 && (await pg.innerText("#nqPrev")).includes("要加入總日曆嗎") && (await pg.innerText("#nqPrev")).includes("沒有寫日期，要加日期嗎"), "preview asks 加入總日曆? for dated items and 要加日期? for undated ones");
   await pg.click("#nqOk"); await wait(200);

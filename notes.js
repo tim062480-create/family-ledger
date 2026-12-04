@@ -539,6 +539,7 @@ function renderNq(){
       [["是",true],["否",false]].forEach(([l,v])=>{const b=mkEl("button",it.star===v?"on":"",l);b.type="button";b.setAttribute("aria-pressed",String(it.star===v));b.onclick=()=>{it.star=v;renderNq()};sg.appendChild(b)});ask.appendChild(sg)}
     r.appendChild(ask);
     if(!it.title.trim())r.appendChild(mkEl("div","warn","還沒寫要做什麼"));
+    else if(it.odd)r.appendChild(mkEl("div","warn","看起來像亂打的字，確定要記嗎？不要的話按「不要這件」"));
     if(it.date&&it.star===null)r.appendChild(mkEl("div","warn","請選要不要加入總日曆"));
     const del=mkEl("button","ghost sm","不要這件");del.type="button";del.onclick=()=>{nqItems.splice(i,1);renderNq()};r.appendChild(del);
     box.appendChild(r);

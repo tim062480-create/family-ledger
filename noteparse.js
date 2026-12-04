@@ -125,6 +125,18 @@
     return { remind: r, s: m.index, e: m.index + m[0].length };
   }
 
+  // 看起來像亂打的字（只提醒、不擋）：規則只有四條，寫得清楚才不會誤判
+  //   1. 只有符號或 emoji（沒有任何文字或數字）  2. 只有注音符號
+  //   3. 英文字母照鍵盤順序連打 4 個以上（asdf、qwer、hjkl…）  4. 同一個英文字母連打 4 次以上（aaaa）
+  const ROWS = ["qwertyuiop", "asdfghjkl", "zxcvbnm"];
+  function looksRandom(s) {
+    s = String(s || "").trim(); if (!s) return false;
+    if (!/[\p{L}\p{N}]/u.test(s)) return true;
+    if (/^[\u3105-\u3129ˊˇˋ˙\s]+$/.test(s)) return true;
+    const l = s.toLowerCase();
+    for (const r of ROWS) for (const row of [r, [...r].reverse().join("")]) for (let i = 0; i + 4 <= row.length; i++) if (l.includes(row.slice(i, i + 4))) return true;
+    return /([a-z])\1{3,}/.test(l);
+  }
   const STRIP_HEAD = /^(?:我們|我|記得|要記得|別忘了|不要忘記|要|得|需要|必須|準備|的|在|於|@)+\s*/;
   const STRIP_TAIL = /\s*(?:喔|哦|啊|呀|唷|囉|了|啦|的時候|左右|前後)+$/;
   const PUNCT = /^[\s,，、。．.…;；:：!！?？~～\-—_]+|[\s,，、。．.…;；:：!！?？~～\-—_]+$/g;
@@ -163,7 +175,7 @@
     if (end) note = (`到 ${+end.slice(5, 7)}/${+end.slice(8)}` + (note ? "・" + note : ""));
     const todoPage = (ctx.pages || []).find(p => p.kind === "todo");
     if (!pageHit) pageId = todoPage ? todoPage.id : "";
-    return { title, date, time, end, note: note.slice(0, 120), remind: rm ? rm.remind : null, pageId, pageHit, star: !!date && !!(ctx.autoStar && ctx.autoStar(title)), todo: !date };
+    return { title, date, time, end, note: note.slice(0, 120), remind: rm ? rm.remind : null, pageId, pageHit, star: !!date && !!(ctx.autoStar && ctx.autoStar(title)), todo: !date, odd: !date && !time && !pageHit && looksRandom(title) };
   }
 
   // 一句話 → 好幾件事：換行、句號、分號、「然後／還有／另外」分開；逗號分開的兩段各有自己的日期也分開

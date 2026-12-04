@@ -9,15 +9,18 @@ const cases = require("./note_cases.js");
 const PAGES = [{ id: "py", title: "Python", tag: "Py" }, { id: "bio", title: "生物資訊", tag: "生資" }, { id: "bad", title: "羽球", tag: "羽球" }, { id: "fam", title: "家裡", tag: "家" }, { id: "todo", title: "待辦", kind: "todo" }];
 const ctx = { today: "2026-11-15", pages: PAGES, autoStar: t => /考|作業|報告/.test(t) };
 let bad = 0;
+// 4. 亂打的字要提醒（odd），正常的句子一個都不能被誤判成亂打
 const want1 = w => ({ t: w.t, d: w.d || "", tm: w.tm || "", pg: w.pg || "todo", rm: w.rm === undefined ? null : w.rm, td: w.td !== undefined ? w.td : !w.d, no: w.no || "" });
 for (const c of cases) {
   let got, err = "";
-  try { got = noteParse(c.in, { ...ctx, today: c.today || ctx.today }).map(x => ({ t: x.title, d: x.date, tm: x.time, pg: x.pageId, rm: x.remind, td: x.todo, no: x.note })); } catch (e) { err = e.message; }
+  let odd = [];
+  try { const raw = noteParse(c.in, { ...ctx, today: c.today || ctx.today }); odd = raw.map(x => !!x.odd); got = raw.map(x => ({ t: x.title, d: x.date, tm: x.time, pg: x.pageId, rm: x.remind, td: x.todo, no: x.note })); } catch (e) { err = e.message; }
   const exp = c.want.map(want1);
   const probs = [];
   if (err) probs.push("程式出錯：" + err);
   else {
     if (JSON.stringify(got) !== JSON.stringify(exp)) probs.push("結果不對");
+    const wantOdd = c.want.map(w => !!w.odd); if (!err && JSON.stringify(odd) !== JSON.stringify(wantOdd)) probs.push("亂打提醒不對（得到 " + JSON.stringify(odd) + "）");
     got.forEach(g => { if (g.d && !/^\d{4}-\d{2}-\d{2}$/.test(g.d)) probs.push("日期格式"); if (g.tm && !/^\d{2}:\d{2}$/.test(g.tm)) probs.push("時間格式");
       if (/(^|[^週])(今天|明天|後天)|下午\s*\d|晚上\s*\d|\d{1,2}:\d{2}/.test(g.t) && !c.want.some(w => w.t === g.t)) probs.push("標題留下日期時間字"); });
   }

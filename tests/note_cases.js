@@ -67,7 +67,7 @@ const H = [
   ["牙醫", [{ t: "牙醫", td: true }]], ["a", [{ t: "a", td: true }]], ["考", [{ t: "考", td: true }]],
   ["明天", [{ t: "", d: add(1) }]], ["3點", [{ t: "", tm: "15:00", td: true }]], ["12/5", [{ t: "", d: "2026-12-05" }]],
   ["明天下午三點", [{ t: "", d: add(1), tm: "15:00" }]], ["🦷 明天", [{ t: "🦷", d: add(1) }]], ["明天🦷", [{ t: "🦷", d: add(1) }]],
-  ["asdfghjkl", [{ t: "asdfghjkl", td: true }]], ["考試12/5", [{ t: "考試", d: "2026-12-05" }]],
+  ["asdfghjkl", [{ t: "asdfghjkl", td: true, odd: true }]], ["考試12/5", [{ t: "考試", d: "2026-12-05" }]],
   ["dentist tomorrow 3pm", [{ t: "dentist", d: add(1), tm: "15:00" }]], ["meeting next fri 10am", [{ t: "meeting", d: "2026-11-20", tm: "10:00" }]],
   ["tmr gym", [{ t: "gym", d: add(1) }]], ["today 7pm dinner", [{ t: "dinner", d: add(0), tm: "19:00" }]],
   ["１２/５ 交報告", [{ t: "交報告", d: "2026-12-05" }]], ["12 / 5 交報告", [{ t: "交報告", d: "2026-12-05" }]], ["明天下午３點半 看醫生", [{ t: "看醫生", d: add(1), tm: "15:30" }]],
@@ -102,7 +102,7 @@ const H = [
   ["2/30 交報告", [{ t: "2/30 交報告", td: true }]], ["13/5 交報告", [{ t: "13/5 交報告", td: true }]], ["明天25點開會", [{ t: "25點開會", d: add(1) }]],
   ["明天交報告".repeat(1), [{ t: "交報告", d: add(1) }]],
   ["明天" + "很長的事情".repeat(20), [{ t: "很長的事情".repeat(16), d: add(1), no: "很長的事情".repeat(4) }]],
-  ["😀😀😀", [{ t: "😀😀😀", td: true }]], ["明天 😀 開心的一天", [{ t: "😀 開心的一天", d: add(1) }]],
+  ["😀😀😀", [{ t: "😀😀😀", td: true, odd: true }]], ["明天 😀 開心的一天", [{ t: "😀 開心的一天", d: add(1) }]],
   ["12/5 下午3點 Py 小考 提醒我", [{ t: "小考", d: "2026-12-05", tm: "15:00", pg: "py", rm: 0 }]],
   ["下週五晚上7點半 跟家人吃飯 前一天提醒", [{ t: "跟家人吃飯", d: add(5), tm: "19:30", rm: 1 }]],
   ["明天早上8點到10點 實驗課", [{ t: "實驗課", d: add(1), tm: "08:00", no: "到 10:00" }]],
@@ -133,4 +133,14 @@ const W = "2026-11-18", aw = n => { const d = new Date(W + "T00:00:00Z"); d.setU
   ["明天下午3點看牙醫，買牛奶", [{ t: "看牙醫", d: add(1), tm: "15:00" }, { t: "買牛奶", td: true }]], ["明天考試，帶計算機", [{ t: "考試", d: add(1) }, { t: "帶計算機", td: true }]],
   ["明天下午三點，看牙醫", [{ t: "看牙醫", d: add(1), tm: "15:00" }]], ["明天考試，下午3點", [{ t: "考試", d: add(1), tm: "15:00" }]], ["明天...看牙醫...", [{ t: "看牙醫", d: add(1) }]],
 ].forEach(([i, w]) => C.push({ in: i, want: w }));
+// 10. 亂打的字：要提醒（還是可以記）
+[["qwerty", "qwerty"], ["asdf", "asdf"], ["zxcvbnm", "zxcvbnm"], ["hjkl", "hjkl"], ["fdsa", "fdsa"], ["poiu", "poiu"], ["aaaa", "aaaa"], ["kkkkkk", "kkkkkk"],
+ ["ㄅㄆㄇㄈ", "ㄅㄆㄇㄈ"], ["ㄏㄏ", "ㄏㄏ"], ["😂😂", "😂😂"], ["@@##$$", "##$$"], ["💯🔥", "💯🔥"], ["asdf jkl", "asdf jkl"], ["ASDFG", "ASDFG"], ["123qwer", "123qwer"]]
+  .forEach(([i, t]) => C.push({ in: i, want: [{ t, td: true, odd: true }] }));
+// 11. 看起來怪、但其實是正常的事：不能被當成亂打
+[["gym", "gym"], ["TODO", "TODO"], ["ok", "ok"], ["iPhone 換電池", "iPhone 換電池"], ["Zoom 會議", "Zoom 會議"], ["哈哈哈哈", "哈哈哈哈"],
+ ["ABC", "ABC"], ["NTU 註冊", "NTU 註冊"], ["7-11 繳費", "7-11 繳費"], ["Netflix 續訂", "Netflix 續訂"], ["Uber Eats", "Uber Eats"], ["ㄅ半", "ㄅ半"], ["A+", "A+"],
+ ["Typewriter 修理", "Typewriter 修理"], ["access 帳號", "access 帳號"], ["coffee", "coffee"], ["Mississippi 報告", "Mississippi 報告"], ["2+2=4", "2+2=4"], ["%$#@ 明天", null]]
+  .concat([["寫 python", "寫"]].map(x => x))
+  .forEach(([i, t]) => C.push(i === "寫 python" ? { in: i, want: [{ t, td: true, pg: "py" }] } : t === null ? { in: i, want: [{ t: "%$#@", d: add(1) }] } : { in: i, want: [{ t, td: true }] }));
 module.exports = C;
