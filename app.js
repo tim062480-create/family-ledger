@@ -444,7 +444,7 @@ function enterLedger(kind){
   unsubs.push(cpCol.onSnapshot(sn=>{coupons=sn.docs.map(d=>({id:d.id,...d.data()}));if(loaded)renderCoupons()},()=>{}));
   unsubs.push(incCol.onSnapshot(sn=>{incomes=sn.docs.map(d=>({id:d.id,...d.data()}));if(loaded)render();schedulePublish()},()=>{}));
   notesSub();if(typeof diarySub==="function")diarySub();
-  unsubs.push(prefsRef.onSnapshot(sn=>{const d=sn.exists?sn.data():null;curPrefs=d;prefsSeen=true;applyBg(bgOf(d));applyAppIcon();setQuote();if(view==="set"&&setSub==="look")renderLook();if(loaded)render()},()=>{}));
+  unsubs.push(prefsRef.onSnapshot(sn=>{const d=sn.exists?sn.data():null;curPrefs=d;prefsSeen=true;bgFromPrefs(d);applyAppIcon();setQuote();if(view==="set"&&setSub==="look")renderLook();if(loaded)render()},()=>{}));
   render();window.scrollTo(0,0);
 }
 function renderLedgerSw(){
@@ -1705,6 +1705,10 @@ function fitQuote(){
 }
 const BG_DEFAULT="bg-default.jpg";
 function bgOf(p){return p&&typeof p.bg==="string"?p.bg:BG_DEFAULT}  // 沒設過背景＝預設風景照；清除過（""）＝無背景
+// 記住上次的背景：打開 App、還在載入時就直接顯示自己的背景，不會先閃出預設風景照，也不用先下載它
+const BG_CACHE="fl_bg";
+function bgStart(){let c=null;try{c=localStorage.getItem(BG_CACHE)}catch(e){}applyBg(c!==null?c:BG_DEFAULT)}
+function bgFromPrefs(d){const u=bgOf(d);applyBg(u);try{localStorage.setItem(BG_CACHE,u)}catch(e){}}
 function applyBg(url){$("bgLayer").style.backgroundImage=url?'url("'+url+'")':"";document.body.classList.toggle("hasbg",!!url)}
 function shrink(file){
   return new Promise((res,rej)=>{
@@ -2088,7 +2092,7 @@ function loginErr(e){
   const c=(e&&e.code)||"";if(!c||c==="auth/popup-closed-by-user"||c==="auth/cancelled-popup-request")return;
   $("loginMsg").textContent=c==="auth/unauthorized-domain"?"這個網址還沒加到 Firebase 的授權網域。":c==="auth/network-request-failed"?"網路連線有問題，請再試一次。":c==="auth/disallowed-useragent"?"這個 App 內建的瀏覽器不能用 Google 登入，請改用 Safari 或 Chrome 打開。":"登入失敗（"+c+"），請再試一次。";
 }
-function stopAll(){whoEdit=false;stopSubs();if(xlUnsub){try{xlUnsub()}catch(e){}}xlUnsub=null;xLedgers=[];notesReset();hhStop();clearTimeout(pubTimer);curKey=null;loaded=false;settings=null;expenses=[];incomes=[];coupons=[];bdays=[];curPrefs=null;hid=null;household=null;members={};others={};goal=null;contribs=[];view="home";setSub=null;applyBg(BG_DEFAULT)}
+function stopAll(){whoEdit=false;stopSubs();if(xlUnsub){try{xlUnsub()}catch(e){}}xlUnsub=null;xLedgers=[];notesReset();hhStop();clearTimeout(pubTimer);curKey=null;loaded=false;settings=null;expenses=[];incomes=[];coupons=[];bdays=[];curPrefs=null;hid=null;household=null;members={};others={};goal=null;contribs=[];view="home";setSub=null;bgStart()}
 async function onUser(u){
   stopAll();me=u||null;joinInfo=null;
   if(!u){myId=null;profile=null;authState="out";render();return}
@@ -2142,6 +2146,6 @@ $("add").onsubmit=async ev=>{ev.preventDefault();const f=ev.target;if(!col)retur
 // 下面那排分頁：捲到最上面才出現，往下看內容時藏起來，不擋視線
 {let tk=0;const tb=$("tabbar"),upd=()=>{tk=0;tb.classList.toggle("away",window.scrollY>60)};
  window.addEventListener("scroll",()=>{if(!tk)tk=requestAnimationFrame(upd)},{passive:true});upd()}
-setQuote();setDate();
+bgStart();setQuote();setDate();
 render();
 bootFirebase();

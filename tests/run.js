@@ -623,6 +623,10 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   ok(!(await pg.evaluate(() => "households/" + Object.keys(__store).find(k => /^households\/[^/]+$/.test(k)).split("/")[1] + "/members/u2" in __store)), "member left the household");
   ok(await pg.isHidden("#ledgerSw"), "ledger switch hidden after leaving");
 
+  await pg.evaluate(() => firebase.auth().signOut()); await wait(200);
+  await pg.evaluate(() => localStorage.setItem("fl_bg", "data:image/gif;base64,R0lGODlhAQABAAAAACw="));
+  await pg.reload(); await wait(150);
+  ok((await pg.$eval("#bgLayer", e => e.style.backgroundImage)).includes("data:image/gif"), "while loading, the last background is shown right away (no default flash)");
   ok(errs.length === 0, "no page errors " + JSON.stringify(errs));
   await b.close(); server.close();
 })();
