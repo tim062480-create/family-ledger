@@ -430,6 +430,7 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   // 讀經
   await tab("#tabRead"); await wait(800);
   ok((await pg.$$("#rdMain .rdbook")).length === 6 && await pg.isVisible("#rdHelp") && !(await pg.innerText("#rdHelp")).includes("簡琮諺"), "讀經 shelf shows six books with a short note");
+  ok((await pg.getAttribute("#rdMain .rdbook", "data-id")) === "wls", "無量壽經 is first on the 讀經 shelf");
   // 太上感應篇彙編（不含筆記）：依經文分段、目錄顯示標題、缺字用原書字形圖片
   ok((await pg.innerText("#rdMain .rdbook[data-id='hb']")).includes("共 134 段"), "彙編 is on the shelf with 134 段");
   await pg.click("#rdMain .rdbook[data-id='hb']"); await wait(300);
