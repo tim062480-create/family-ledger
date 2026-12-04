@@ -36,16 +36,39 @@ const ROLES = [
   { r: "出國旅行中", age: "20-50", zoom: 1, tech: "高", say: [["拉麵 1200日圓", [1200]], ["Suica 3000", [3000]], ["🍜 拉麵 260", [260]]], diary: "在大阪吃到超好吃的章魚燒。", feat: "all", tz: "Asia/Tokyo" },
   { r: "海外家人(時差)", age: "25-60", zoom: 1, tech: "高", say: [["groceries 85", [85]], ["gas 40", [40]]], diary: "Weekend hike.", feat: "all", tz: "America/Los_Angeles" },
   { r: "打字常打錯的人", age: "20-70", zoom: 1, tech: "中", say: [["午餐120元元", [120]], ["１２０ 午餐", [120]], ["早餐 25 + 豆漿 20", [25, 20]], ["晚餐  ,  200", [200]]], diary: "今天天氣號好。", feat: "all" },
-  { r: "退貨/還錢的人", age: "20-50", zoom: 1, tech: "中", say: [["退貨 -350", [-350]], ["同學還我 200", [200]]], diary: "把衣服退掉了。", feat: "all" },
+  { r: "退貨/還錢的人", age: "20-50", zoom: 1, tech: "中", say: [["退貨 -350", [350], "inc"], ["同學還我 200", [200], "inc"]], diary: "把衣服退掉了。", feat: "all" },
   { r: "讀經的長輩", age: "60-85", zoom: 1.4, tech: "低", say: [["香油錢 500", [500]]], diary: "今天讀了無量壽經。", feat: "read" },
+];
+// 第二輪新增的 20 種身分（後 50 位）
+const ROLES2 = [
+  { r: "新住民媽媽（越南）", age: "28-45", zoom: 1, tech: "中", say: [["chợ 300", [300]], ["買菜 二百五", [250]], ["sữa 450", [450]]], diary: "Hôm nay con đi học vui.", feat: "all" },
+  { r: "社團幹部（記公帳）", age: "19-22", zoom: 1, tech: "高", say: [["場地 2400 便當 1,600", [2400, 1600]], ["社費收入 3000", [3000], "inc"]], diary: "社大會議通過預算。", feat: "all" },
+  { r: "家教老師", age: "20-30", zoom: 1, tech: "高", say: [["家教收入 1200", [1200], "inc"], ["講義影印 85", [85]]], diary: "學生數學進步了。", feat: "all" },
+  { r: "外送員", age: "20-50", zoom: 1, tech: "中", say: [["油錢 150 罰單 600", [150, 600]], ["機車保養 1,350", [1350]]], diary: "今天跑了三十單。", feat: "less" },
+  { r: "夜市攤販", age: "35-60", zoom: 1.1, tech: "低", say: [["批貨 3500 塑膠袋 120", [3500, 120]], ["攤位租金 一萬五", [15000]]], diary: "下雨，客人少。", feat: "all" },
+  { r: "單親爸爸", age: "35-50", zoom: 1, tech: "中", say: [["安親班 6000", [6000]], ["學校午餐費 1,050", [1050]]], diary: "陪小孩寫功課。", feat: "all" },
+  { r: "研究生", age: "23-30", zoom: 1, tech: "高", say: [["論文印刷 1,250", [1250]], ["期刊投稿費 USD 50", [50]]], diary: "實驗終於有結果。", feat: "all" },
+  { r: "慢性病長輩", age: "65-85", zoom: 1.3, tech: "低", say: [["回診 掛號 200 藥費 50", [200, 50]], ["血壓計 一千二", [1200]]], diary: "血壓正常。", feat: "all" },
+  { r: "新婚夫妻", age: "26-35", zoom: 1, tech: "高", say: [["家具 2萬3", [23000]], ["喜餅 8,800", [8800]]], diary: "一起去 IKEA。", feat: "all" },
+  { r: "養貓的人", age: "20-45", zoom: 1, tech: "中", say: [["貓砂 399 飼料 1,280", [399, 1280]], ["獸醫 850", [850]]], diary: "貓咪今天很黏人。", feat: "all" },
+  { r: "健身族", age: "20-40", zoom: 1, tech: "高", say: [["健身房月費 1499", [1499]], ["乳清 1,890", [1890]]], diary: "深蹲進步了。", feat: "all" },
+  { r: "投資小白", age: "22-35", zoom: 1, tech: "中", say: [["定期定額 3000", [3000]], ["股利 560", [560], "inc"]], diary: "第一次領股利。", feat: "all" },
+  { r: "遠距工作者（倫敦）", age: "25-40", zoom: 1, tech: "高", say: [["coffee 3.5", [3.5]], ["train 12.8", [12.8]]], diary: "Rainy day in London.", feat: "all", tz: "Europe/London" },
+  { r: "退休志工", age: "60-75", zoom: 1.2, tech: "低", say: [["捐款 一千", [1000]], ["志工背心 350", [350]]], diary: "在醫院當志工。", feat: "all" },
+  { r: "手遊玩家", age: "16-30", zoom: 1, tech: "高", say: [["課金 990", [990]], ["宵夜 鹽酥雞 160", [160]]], diary: "抽到 SSR 了！", feat: "less" },
+  { r: "環島旅人（橫拿手機）", age: "20-35", zoom: 1, tech: "高", say: [["民宿 2200 早餐 80", [2200, 80]], ["火車 783", [783]]], diary: "今天騎到台東。", feat: "all", land: true },
+  { r: "宜蘭農家二代", age: "25-45", zoom: 1, tech: "中", say: [["肥料 1,800 農藥 650", [1800, 650]], ["賣菜收入 4200", [4200], "inc"]], diary: "颱風前搶收。", feat: "all" },
+  { r: "孕婦", age: "25-40", zoom: 1, tech: "中", say: [["產檢 300 葉酸 450", [300, 450]], ["孕婦裝 1,290", [1290]]], diary: "寶寶踢了一下。", feat: "all" },
+  { r: "極度放大字體的長輩（200%）", age: "70-90", zoom: 2, tech: "低", say: [["藥 120", [120]], ["菜 一百五", [150]]], diary: "今天天氣好。", feat: "read" },
+  { r: "宗教團體義工", age: "40-70", zoom: 1.15, tech: "中", say: [["香油錢 五百", [500]], ["光明燈 600", [600]]], diary: "法會很圓滿。", feat: "all" },
 ];
 const NAMES = ["阿嬤", "小明", "Mei", "王大明", "陳美玲", "林志豪🙂", "Siti Nurhaliza", "張", "歐陽娜娜娜娜娜娜娜娜", "Tom", "黃爸爸", "李媽媽", "阿公", "小芸", "Ana Santos", "吳家豪", "😀", "鄭"];
 const NETS = ["正常", "正常", "正常", "慢速網路", "途中斷網"];
 function personas(n) {
   const out = [];
   for (let i = 0; i < n; i++) {
-    const R = ROLES[i % ROLES.length], D = DEVICES[(i * 3 + Math.floor(i / ROLES.length)) % DEVICES.length];
-    out.push({ id: i + 1, name: NAMES[(i * 7) % NAMES.length], ...R, dev: D, dark: i % 3 === 0, net: NETS[(i * 5) % NETS.length], tz: R.tz || "Asia/Taipei", landscape: i % 23 === 11 });
+    const R = i < 50 ? ROLES[i % ROLES.length] : ROLES2[(i - 50) % ROLES2.length], D = DEVICES[(i * 3 + Math.floor(i / ROLES.length)) % DEVICES.length];
+    out.push({ id: i + 1, name: NAMES[(i * 7) % NAMES.length], ...R, dev: D, dark: i % 3 === 0, net: NETS[(i * 5) % NETS.length], tz: R.tz || "Asia/Taipei", landscape: !!R.land || i % 23 === 11 });
   }
   return out;
 }
@@ -56,7 +79,7 @@ async function audit(pg, where) {
     const out = [], W = innerWidth;
     const vis = e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none" && r.bottom > 0 && r.top < innerHeight; };
     if (document.documentElement.scrollWidth > W + 2) out.push({ k: "整頁可以左右滑（內容比螢幕寬）", where, v: document.documentElement.scrollWidth - W + "px" });
-    const wide = [...document.querySelectorAll("body *")].filter(e => vis(e) && e.getBoundingClientRect().right > W + 2 && !e.closest("[style*=overflow],.ledsw,#tabbar,.ntabs,.rdtags,table,pre")).slice(0, 3);
+    const wide = [...document.querySelectorAll("body *")].filter(e => vis(e) && e.getBoundingClientRect().right > W + 2 && !e.closest("[style*=overflow],.ledsw,#tabbar,.ntabs,.rdtags,.rdranges,table,pre")).slice(0, 3);
     wide.forEach(e => out.push({ k: "元素超出螢幕右邊", where, v: (e.id ? "#" + e.id : e.className || e.tagName) + "：" + (e.innerText || "").slice(0, 20) }));
     const small = [...document.querySelectorAll("button,a,input[type=checkbox],select,.tab,.mi")].filter(e => vis(e) && !e.closest("p,li") && (e.getBoundingClientRect().height < 30 || e.getBoundingClientRect().width < 30));
     small.slice(0, 4).forEach(e => out.push({ k: "按鈕太小不好按（<30px）", where, v: (e.id ? "#" + e.id : (e.className || e.tagName)) + " " + Math.round(e.getBoundingClientRect().width) + "×" + Math.round(e.getBoundingClientRect().height) + "「" + (e.innerText || e.getAttribute("aria-label") || "").trim().slice(0, 12) + "」" }));
@@ -65,7 +88,7 @@ async function audit(pg, where) {
     const cut = [...document.querySelectorAll("#tabbar .tab span,button,h2,h3,.mi")].filter(e => vis(e) && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow !== "visible");
     cut.slice(0, 3).forEach(e => out.push({ k: "文字被截斷", where, v: (e.id ? "#" + e.id : e.className || e.tagName) + "「" + e.innerText.trim().slice(0, 14) + "」" }));
     const tb = document.getElementById("tabbar");
-    if (tb && vis(tb)) { const tr = tb.getBoundingClientRect(); const btn = [...document.querySelectorAll("main button, .card button, #confirm, #parse, #dySave")].filter(vis).find(b => { const r = b.getBoundingClientRect(); return r.bottom > tr.top + 4 && r.top < tr.top && document.documentElement.scrollHeight <= innerHeight + 2; }); if (btn) out.push({ k: "按鈕被下方分頁列蓋住且無法捲動", where, v: btn.id || btn.innerText.slice(0, 10) }); }
+    const ov = document.getElementById("rdOver"); if (tb && vis(tb) && !(ov && vis(ov))) { const tr = tb.getBoundingClientRect(); const btn = [...document.querySelectorAll("main button, .card button, #confirm, #parse, #dySave")].filter(vis).find(b => { const r = b.getBoundingClientRect(); return r.bottom > tr.top + 4 && r.top < tr.top && document.documentElement.scrollHeight <= innerHeight + 2; }); if (btn) out.push({ k: "按鈕被下方分頁列蓋住且無法捲動", where, v: btn.id || btn.innerText.slice(0, 10) }); }
     return out;
   }, where);
 }
@@ -103,13 +126,16 @@ async function runOne(b, P, mock) {
       await wait(400); if (await pg.isVisible("#fsheet")) { await pg.click("#fsCancel"); await wait(150); }
     });
     if (P.net === "途中斷網") await ctx.setOffline(true);
-    if (P.feat !== "read") for (const [s, amts] of P.say) await step("記帳：" + s, async () => {
+    if (P.feat !== "read") for (const [s, amts, kind] of P.say) await step("記帳：" + s, async () => {
       await tab("#tabRec"); await pg.fill("#vtext", s); await pg.click("#parse"); await wait(250);
       const got = await pg.$$eval("#preview .pv", rs => rs.map(r => { const v = [...r.querySelectorAll("input")].map(i => i.value); return v; }));
       const nums = got.map(v => v.map(Number).find(x => !isNaN(x) && x !== 0 && !/^\d{4}-/.test(String(x))));
       const amtsGot = got.map(v => { const n = v.filter(x => /^-?\d+(\.\d+)?$/.test(x)).map(Number); return n.length ? n[n.length - 1] : null; });
       if (JSON.stringify(amtsGot) !== JSON.stringify(amts)) issues.push({ k: "記帳解析結果不對", where: s, v: "預期 " + JSON.stringify(amts) + "，得到 " + JSON.stringify(amtsGot) });
       if (!got.length) throw new Error("解析後沒有任何一筆");
+      const cats_ = await pg.$$eval("#preview .pv select", ss => ss.map(x => x.value));
+      if (kind === "inc" && !cats_.every(c => c === "inc:")) issues.push({ k: "收入被記成支出", where: s, v: JSON.stringify(cats_) });
+      if (kind !== "inc" && cats_.some(c => c === "inc:")) issues.push({ k: "支出被記成收入", where: s, v: JSON.stringify(cats_) });
       await pg.click("#confirm"); await wait(400);
       const msg = await pg.innerText("#vmsg").catch(() => ""); if (!/已記帳/.test(msg)) issues.push({ k: "按確認後沒有「已記帳」", where: s, v: msg.slice(0, 40) });
     });

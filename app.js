@@ -219,6 +219,7 @@ function preNorm(t){
   // 沒寫「元」的國字金額（三百五、兩千、一百、一萬二）：至少兩個字、有十百千萬，後面不是量詞或分數、年齡、日期
   t=t.replace(/(^|[^第週周星期禮拜初])([零〇一二兩两三四五六七八九十百千萬万]{2,})(?![分歲岁年月日號号點点名度級级樓楼週周天次個个人杯份張张件顆颗包瓶罐盒片支條条碗盤盘串倍])/g,(m,p,n)=>{if(!/[十百千萬万]/.test(n))return m;const v=cn2num(n);return v?p+" "+v+" ":m});
   // 阿拉伯數字＋萬／千：1.2萬、3千
+  t=t.replace(/(\d+)\s*(萬|万|千)\s*(\d)(?![\d.])/g,(m,n,u,d)=>String(u==="千"?+n*1000+ +d*100:+n*10000+ +d*1000));  // 2萬3＝23000、3千5＝3500
   t=t.replace(/(\d+(?:\.\d+)?)\s*(萬|万|千)(?![分歲岁年])/g,(m,n,u)=>String(Math.round(+n*(u==="千"?1000:10000))));
   const keep=[];BRANDS.forEach(re=>{t=t.replace(re,m=>{keep.push(m);return"\uE000"+String.fromCharCode(0xE100+keep.length-1)})});
   return{t,keep};
@@ -316,7 +317,7 @@ function localParse(t0){
     if(!cat)cat=guess(desc+" "+remark);
     let nd=desc;
     if(/券|劵|禮物卡/.test(desc+remark)){const st=desc.replace(/用|使用|付了|付|買了|買/g,"");cat="coupon:"+st;nd=toT(st).replace(CPW,"").trim()||desc}
-    if(ams[i].neg||/退貨|退款|退費|退錢|退回|還我|還給我|refund/i.test(desc+" "+remark))cat=INC_CAT;  // 退貨、別人還錢：記成收入
+    if(ams[i].neg||/退貨|退款|退費|退錢|退回|還我|還給我|refund|收入|薪水|薪資|股利|股息|利息|獎學金|獎金|退稅|紅包收|收到紅包/i.test(desc+" "+remark))cat=INC_CAT;  // 退貨、別人還錢、薪水、股利：記成收入
     return{category:cat,amount:ams[i].v,date:f.date,note:nd,remark};
   });
 }
@@ -1061,7 +1062,7 @@ function normItems(arr){
     let face=Math.round(+a.face||0),count=Math.round(+a.count||0);
     if(/^(coupon|cpadd):/.test(cat)){const kind=cat.slice(0,cat.indexOf(":"));cat=kind+":"+matchWallet(cat.slice(kind.length+1)||note)}
     else if(cat!==INC_CAT&&!ok.has(cat))cat=guess(note+" "+remark);
-    let amount=Math.round(+a.amount)||0;
+    let amount=Math.round(+a.amount*100)/100||0;  // 保留小數（影印 3.5、國外 3.5 鎊），顯示時才四捨五入
     if(cat.startsWith("cpadd:")){if(!count)count=1;if(!face)face=amount&&count?Math.round(amount/count):0;if(!amount)amount=face*count}
     let nNote=note,nRem=remark;
     if(!cat.startsWith("cpadd:")){const sm=splitMeal(note,remark);nNote=sm[0];nRem=sm[1];
