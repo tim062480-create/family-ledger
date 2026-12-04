@@ -1,4 +1,5 @@
 // End-to-end smoke test with a mock Firebase: node tests/run.js
+{ const r = require("child_process").spawnSync(process.execPath, [__dirname + "/note_harness.js"], { encoding: "utf8" }); console.log((r.status === 0 ? "PASS " : "FAIL ") + "記事本一句話解析：" + r.stdout.trim().split("\n").pop()); if (r.status) { console.log(r.stdout); process.exitCode = 1; } }
 { const r = require("child_process").spawnSync(process.execPath, [__dirname + "/parse_harness.js"], { encoding: "utf8" }); console.log((r.status === 0 ? "PASS " : "FAIL ") + "記帳句子解析：" + r.stdout.trim().split("\n").pop()); if (r.status) console.log(r.stdout); }
 // Needs Playwright (and a Chromium it can launch). Optional: BACKUP=path/to/backup.json to test importing it.
 const { chromium } = require("playwright");
@@ -89,6 +90,17 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   await tab("#tabNote"); await wait(200);
   ok(await pg.isVisible("#nlView") && await pg.isVisible("#ncGrid") && await pg.isVisible("#nTabCal"), "notebook tab shows the overall calendar and page buttons");
   ok(await pg.isHidden("#nRemind") && await pg.isVisible("#nMemoSum"), "總日曆 has no separate 今明後天 card; 未來一個月 covers it");
+  // 記一件事：一句話解析
+  ok(await pg.evaluate(() => { const q = document.getElementById("nQuick"), c = document.querySelector(".ncal"); return !!(q.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING); }), "記一件事 sits above the 總日曆");
+  await pg.fill("#nqText", "明天下午3點看牙醫，買牛奶"); await pg.click("#nqParse"); await wait(200);
+  ok((await pg.$$("#nqPrev .nqi")).length === 2 && (await pg.innerText("#nqPrev")).includes("要加入總日曆嗎") && (await pg.innerText("#nqPrev")).includes("沒有寫日期，要加日期嗎"), "preview asks 加入總日曆? for dated items and 要加日期? for undated ones");
+  await pg.click("#nqOk"); await wait(200);
+  ok((await pg.innerText("#nqMsg")).includes("請選要不要加入總日曆"), "must answer 加入總日曆 before saving");
+  await pg.locator("#nqPrev .nqi >> nth=0").locator(".seg button:has-text('是')").click(); await wait(100);
+  await pg.click("#nqOk"); await wait(500);
+  ok((await pg.innerText("#nqMsg")).includes("記好了 2 件"), "both items saved");
+  const tmrQ = await pg.evaluate(() => new Date(Date.now() + 8 * 3600e3 + 864e5).toISOString().slice(0, 10));
+  ok(await pg.evaluate(d => notes.some(p => (p.items || []).some(i => i.title === "看牙醫" && i.date === d && i.time === "15:00" && i.star)) && notes.some(p => p.kind === "todo" && (p.items || []).some(i => i.title === "買牛奶" && i.date === "" && i.todo)), tmrQ), "看牙醫 goes on the calendar tomorrow 15:00 ★; 買牛奶 goes to 待辦 with no date");
   ok(await pg.isHidden("#appTitle"), "app title hidden outside the home page");
   ok(await pg.isHidden("#nTabsMore"), "other pages fold under 其他");
   await pg.evaluate(() => { document.body.style.minHeight = "4000px"; window.scrollTo(0, 120); }); await wait(100);

@@ -508,9 +508,67 @@ function notesICS(){
   L.push("END:VCALENDAR");return{text:L.join("\r\n")+"\r\n",count:list.length};
 }
 
+// ---- 記一件事：打一句話 → 解析 → 預覽（問要不要加日期、要不要加入總日曆）→ 確認 ----
+let nqItems=[];
+const nqPages=()=>notes.map(p=>({id:p.id,title:p.title||"",tag:pageTag(p),kind:p.kind}));
+function nqParse(){
+  const tx=$("nqText").value.trim();$("nqMsg").textContent="";if(!tx)return;
+  nqItems=noteParse(tx,{today:today(),pages:nqPages(),autoStar}).map(x=>({...x,star:x.date?(x.star?true:null):false}));
+  if(!nqItems.length)$("nqMsg").textContent="沒有看到要記的事，寫成「明天下午3點看牙醫」這樣就可以";
+  renderNq();
+}
+function renderNq(){
+  const box=$("nqPrev");box.innerHTML="";$("nqRow").hidden=!nqItems.length;
+  const todoP=notes.find(x=>x.kind==="todo");
+  nqItems.forEach((it,i)=>{
+    const r=mkEl("div","nqi");
+    const fld=(lab,el,full)=>{const l=mkEl("label",full?"full":"");l.append(lab,el);r.appendChild(l);return el};
+    const ti=document.createElement("input");ti.value=it.title;ti.placeholder="要做什麼？";ti.maxLength=80;ti.oninput=()=>{it.title=ti.value};fld("要做的事",ti,true);
+    const d=document.createElement("input");d.type="date";d.value=it.date;d.onchange=()=>{it.date=d.value;it.todo=!d.value;if(!d.value)it.star=false;else if(it.star===false)it.star=null;renderNq()};fld("日期",d);
+    const tm=document.createElement("input");tm.type="time";tm.value=it.time;tm.onchange=()=>{it.time=tm.value};fld("時間",tm);
+    const pg=document.createElement("select");
+    notes.forEach(p=>{const o=document.createElement("option");o.value=p.id;o.textContent=p.title||"未命名";pg.appendChild(o)});
+    if(!it.pageId||!notes.some(p=>p.id===it.pageId))it.pageId=todoP?todoP.id:(notes[0]?notes[0].id:"");pg.value=it.pageId;pg.onchange=()=>{it.pageId=pg.value};fld("放在哪一頁",pg);
+    const rm=document.createElement("select");RM_OPTS.forEach(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent=l;rm.appendChild(o)});rm.value=it.remind===null?"":String(it.remind);rm.onchange=()=>{it.remind=rm.value===""?null:+rm.value};fld("通知",rm);
+    if(it.note){const no=document.createElement("input");no.value=it.note;no.maxLength=120;no.oninput=()=>{it.note=no.value};fld("備註",no,true)}
+    // 問：沒日期要不要加日期；有日期要不要加入總日曆
+    const ask=mkEl("div","ask");
+    if(!it.date){ask.append(mkEl("span",null,"沒有寫日期，要加日期嗎？"));const b=mkEl("button","ghost sm","加今天");b.type="button";b.onclick=()=>{it.date=today();it.todo=false;it.star=null;renderNq()};
+      const b2=mkEl("button","ghost sm","選日期");b2.type="button";b2.onclick=()=>{try{d.showPicker()}catch(e){d.focus()}};ask.append(b,b2,mkEl("small","m","不加就放進待辦"))}
+    else{ask.append(mkEl("span",null,"要加入總日曆嗎？"));const sg=mkEl("div","seg");
+      [["是",true],["否",false]].forEach(([l,v])=>{const b=mkEl("button",it.star===v?"on":"",l);b.type="button";b.setAttribute("aria-pressed",String(it.star===v));b.onclick=()=>{it.star=v;renderNq()};sg.appendChild(b)});ask.appendChild(sg)}
+    r.appendChild(ask);
+    if(!it.title.trim())r.appendChild(mkEl("div","warn","還沒寫要做什麼"));
+    if(it.date&&it.star===null)r.appendChild(mkEl("div","warn","請選要不要加入總日曆"));
+    const del=mkEl("button","ghost sm","不要這件");del.type="button";del.onclick=()=>{nqItems.splice(i,1);renderNq()};r.appendChild(del);
+    box.appendChild(r);
+  });
+}
+async function nqSave(){
+  if(!notesRef)return;
+  if(nqItems.some(x=>!x.title.trim())){$("nqMsg").textContent="有一件還沒寫要做什麼";return}
+  if(nqItems.some(x=>x.date&&x.star===null)){$("nqMsg").textContent="請選要不要加入總日曆";return}
+  $("nqOk").disabled=true;
+  try{
+    const by={};let made=null;
+    for(const it of nqItems){
+      let p=notes.find(x=>x.id===it.pageId)||notes.find(x=>x.kind==="todo");
+      const ni={id:"q"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:it.date||"",time:it.time||"",title:it.title.trim().slice(0,80),note:(it.note||"").slice(0,120),
+        star:!!it.date&&it.star===true,remind:it.date?it.remind:null,todo:!it.date||!!(p&&p.kind==="todo"),pri:it.date?null:autoCat(it.title),sec:"",ts:Date.now()};
+      if(!p){made=made||[];made.push(ni);continue}
+      (by[p.id]=by[p.id]||(p.items||[]).slice()).push(ni);
+    }
+    for(const id in by)await notesRef.doc(id).update({items:by[id]});
+    if(made)await notesRef.add({title:"我的行程",text:"",items:made,ts:Date.now(),order:Date.now()});
+    const n=nqItems.length;nqItems=[];$("nqText").value="";renderNq();$("nqMsg").textContent=`記好了 ${n} 件 ✓`;
+  }catch(e){$("nqMsg").textContent="沒有存到，請再試一次"}
+  $("nqOk").disabled=false;
+}
+
 function initNotes(){
   $("tabNote").onclick=()=>{flushText();goNotes()};
   $("npEdit").onclick=editPage;
+  $("nqParse").onclick=nqParse;$("nqOk").onclick=nqSave;$("nqCancel").onclick=()=>{nqItems=[];renderNq();$("nqMsg").textContent=""};
   // 一鍵標註／清除：這一頁有日期的行程全部標 ★ 或全部取消（按兩下確認）
   const bulk=(btn,v,label)=>{btn.onclick=async()=>{
     const p=notes.find(x=>x.id===noteSel);if(!p)return;const dated=(p.items||[]).filter(x=>x.date),chg=dated.filter(x=>!!x.star!==v).length;

@@ -224,6 +224,13 @@
   <div class="vhd"><h2 id="nHead">記事本</h2><button type="button" id="npEdit" class="ghost sm" hidden>編輯這頁</button></div>
   <div class="ntabs" id="nTabs" role="tablist" aria-label="記事本頁面"></div><div class="ntabs nmore" id="nTabsMore" role="tablist" aria-label="其他頁面" hidden></div>
   <div id="nlView">
+  <section class="card" id="nQuick">
+    <h2>記一件事</h2>
+    <textarea id="nqText" rows="2" maxlength="2000" placeholder="例如：明天下午3點看牙醫，週五交報告" aria-label="記一件事"></textarea>
+    <div class="bt"><button type="button" id="nqParse">解析</button><small class="m" id="nqMsg"></small></div>
+    <div id="nqPrev"></div>
+    <div class="bt" id="nqRow" hidden><button type="button" id="nqOk">確認記下</button><button type="button" id="nqCancel" class="ghost">取消</button></div>
+  </section>
   <section class="card cal ncal">
     <div class="calhead">
       <button type="button" class="ghost cnav" id="ncPrev" aria-label="上個月">‹</button>
@@ -319,7 +326,7 @@
       <details><summary>📔 日記</summary><p>打開就是今天，一天可以寫好幾篇。</p><ul><li>選一個心情、寫好按「儲存」，就收到下面「今天寫的」，輸入框會清空。</li><li>還沒按儲存的字會自動暫存，跳出 App 也不會不見。</li><li>點下面的一篇可以修改或刪除；「看其他天」可以選日期，看或補寫過去的日記。</li><li>右上角可以設日記密碼，離開 App 超過 3 分鐘回來要重新輸入。</li></ul></details>
       <details><summary>📖 讀經</summary><p>書架上有太上感應篇、弟子規、無量壽經（淨土大經解演義）、十善業道經、了凡四訓。</p><ul><li>點一本書，選 1–20、21–40……再點集數就開始讀；書本頁最下面的「▶ 看講經影片」可以到 YouTube 聽講經。</li><li>閱讀時點一下畫面中間，下方會出現上一頁、下一頁、上一集、下一集和「Aa 設定」，可以調亮度、字級、行距、字體和底色（米黃、白、護眼綠、夜間）。</li><li>長按經文選一段字，上方會出現「🖍 標重點」和「📝 寫筆記」。平常讀的時候不會出現顏色；按下方「重點」才會在經文上標出黃色，清單裡可以改筆記、刪筆記或刪除重點（按兩次才會刪），點一則就跳過去。重複標到同一段會自動合併。</li><li>下方的「🔍 搜尋」可以在這一集找字詞，▲▼ 跳到上一個、下一個。</li><li>會記住讀到第幾集、讀到哪裡，下次按「繼續閱讀」就接著讀。</li></ul></details>
       <h3 class="ggrp">其他</h3>
-      <details><summary>🎂 生日</summary><p>記家人朋友的生日，國曆、農曆都會自動算出今年是哪一天、還剩幾天。</p><ul><li>按「生日名單」新增，可以分成家人、朋友、同學。</li></ul></details>
+      <details><summary>🎂 生日</summary><p>可以記家人、朋友的生日，國曆或農曆都可以記。農曆生日會自動對照出今年的國曆日期，也會算出還剩幾天。</p><ul><li>在生日頁按「＋ 新增生日」，可以分成家人、朋友、同學。</li><li>月曆上每一天都有標農曆，可以對照國曆和農曆。</li></ul></details>
       <details><summary>🎨 外觀、每日一句與音樂</summary><p>「設定 → 背景與每日一句」。</p><ul><li>換背景照片、選每日一句的主題（也能自己寫句子）、換手機主畫面的圖示。</li><li>右上角 ♪ 可以放輕音樂、古典樂或民謠，有上一首、下一首。</li></ul></details>
       <details><summary>🧩 功能開關、備份與意見</summary><p></p><ul><li>「設定 → 帳號 → 要用的功能」可以關掉用不到的分頁，資料都還在。</li><li>「設定 → 匯出與備份」可以下載備份檔或匯出成表格，換手機前記得先備份。</li><li>有問題或想要新功能，到「設定 → 意見回饋」告訴我們。</li></ul></details>
       <details><summary>📱 加到手機主畫面與更新</summary><p>不用下載 App，用瀏覽器打開就能用。</p><ul><li>iPhone：Safari 打開網站 → 「分享」→「加入主畫面」。</li><li>Android：Chrome 打開網站 → 選單 →「安裝應用程式」或「加到主畫面」。</li><li>跳出「✨ 有新版本」時點一下就會更新到最新版。</li></ul></details>
@@ -531,7 +538,8 @@
 <script src="profiles.js?v=20261125c"></script>
 <script src="diary.js?v=20261123a"></script>
 <script src="read.js?v=20261201a"></script>
-<script src="notes.js?v=20261119a"></script>
+<script src="noteparse.js?v=20261204a"></script>
+<script src="notes.js?v=20261204a"></script>
 <script src="app.js?v=20261201c"></script>
 </body>
 </html>

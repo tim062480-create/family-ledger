@@ -864,3 +864,13 @@ input,select,textarea{max-width:100%;box-sizing:border-box}
 .acch{font-size:18px;font-weight:700;margin:22px 0 6px;color:var(--ink)}
 .featSet .opt.feat.on{background:color-mix(in srgb,var(--accent) 22%,var(--track));outline:2px solid var(--accent)}
 .featSet .opt.feat small{font-size:13px;line-height:1.5}
+/* 記事本「記一件事」的預覽 */
+.nqi{border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.nqi .full{grid-column:1/-1}
+.nqi label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
+.nqi input,.nqi select{width:100%;color:var(--ink)}
+.nqi .ask{grid-column:1/-1;font-size:13px;color:var(--ink);display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.nqi .ask .seg button{padding:6px 12px}
+.nqi .ask .seg button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.nqi .warn{grid-column:1/-1;color:var(--warn);font-size:13px}
+.nqi label{min-width:0}.nqi input,.nqi select{min-width:0;box-sizing:border-box}.nqi>button{justify-self:start;grid-column:1/-1}

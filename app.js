@@ -461,7 +461,7 @@ function renderAcct(){
 }
 
 // ---- 功能開關：使用者可以只用記帳、記事本或生日 ----
-const FEATS=[["rec","✏️ 記帳","記下每一筆花費，看每月、各類預算"],["note","📒 記事本","行程、待辦、總日曆、課表"],["bd","🎂 生日","記家人朋友的生日，國曆農曆都算好"],["diary","📔 日記","每天寫幾句、記心情，可以設密碼，也能翻回過去的日子"],["read","📖 讀經","無量壽經、了凡四訓、弟子規等講記，像小說 App 一樣好讀"]];
+const FEATS=[["rec","✏️ 記帳","記下每一筆花費，看每月、各類預算"],["note","📒 記事本","行程、待辦、總日曆、課表"],["bd","🎂 生日","記家人、朋友的生日；農曆生日會自動對照出國曆日期"],["diary","📔 日記","每天寫幾句、記心情，可以設密碼，也能翻回過去的日子"],["read","📖 讀經","無量壽經、了凡四訓、弟子規等講記，像小說 App 一樣好讀"]];
 const feat=k=>{const f=curPrefs&&curPrefs.features;return !f||f[k]!==false};
 const firstView=()=>feat("rec")?"home":feat("note")?"note":feat("bd")?"cal":feat("diary")?"diary":"read";
 async function saveFeats(f){if(!prefsRef)return;curPrefs={...(curPrefs||{}),features:f};await prefsRef.set({features:f},{merge:true})}
@@ -2032,7 +2032,7 @@ function renderAccount(){
   c.appendChild(mkEl("p","sub","關掉的功能，下方的分頁就不會出現；資料都還在，隨時可以再打開。")).style.margin="0 0 8px";
   {const HOW={rec:"在「記一筆」打字或按語音，例如「午餐 120 捷運 30」，按解析再確認。「每月帳本」看得到各類別花了多少。",
      note:"在總日曆點日期加行程，打 ★ 的會列進「未來一個月」。待辦頁可以列要做的事。",
-     bd:"在生日頁按「＋ 新增生日」，國曆、農曆都可以。快到的生日會列在最上面。",
+     bd:"記家人、朋友的生日，國曆或農曆都可以記。農曆生日會自動對照出今年的國曆日期。在生日頁按「＋ 新增生日」，快到的生日會列在最上面。",
      diary:"每天寫幾句、選個心情，按儲存。可以設密碼，也能翻回過去的日子。",
      read:"點書本、選集數就能讀，會記住讀到哪裡。閱讀時點一下畫面可以調字級和底色。",};
    const box=mkEl("div","featSet");
