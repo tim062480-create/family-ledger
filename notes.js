@@ -89,7 +89,7 @@ function renderNotes(){
   let p=noteSel?notes.find(x=>x.id===noteSel):null;
   if(noteSel&&!p&&notesLoaded){closePage();p=null}
   $("nlView").hidden=!!p;$("npView").hidden=!p;$("npEdit").hidden=!p;$("nHead").textContent=p?(p.title||"未命名"):"記事本";
-  renderTabs(p);if(p)$("nRemind").hidden=true;else{renderRemindCard($("nRemind"),false);foldCard($("nRemind"),"remind")}
+  renderTabs(p);$("nRemind").hidden=true;  // 「今天、明天、後天」已併進「未來一個月」（近三天的事會標醒目顏色）
   // 「待辦清單」頁（例如代辦）：不顯示行程表，改顯示跟總日曆一樣的待辦清單
   {const tc=$("nTodo"),tp=!!(p&&p.kind==="todo");$("npSched").hidden=tp;
    if(tp){if(tc.parentElement!==$("npView"))$("npView").insertBefore(tc,$("npSched"));renderTodos()}

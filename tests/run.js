@@ -80,9 +80,7 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   await pg.evaluate(() => { localStorage.setItem("fl_fold_remind", "1"); localStorage.setItem("fl_fold_month", "1"); });
   await tab("#tabNote"); await wait(200);
   ok(await pg.isVisible("#nlView") && await pg.isVisible("#ncGrid") && await pg.isVisible("#nTabCal"), "notebook tab shows the overall calendar and page buttons");
-  await pg.click("#nRemind > :first-child"); await wait(150);
-  ok(await pg.isHidden("#nRemind .fbody"), "今明後天 folds when you tap its title");
-  await pg.click("#nRemind > :first-child"); await wait(150);
+  ok(await pg.isHidden("#nRemind") && await pg.isVisible("#nMemoSum"), "總日曆 has no separate 今明後天 card; 未來一個月 covers it");
   ok(await pg.isHidden("#appTitle"), "app title hidden outside the home page");
   ok(await pg.isHidden("#nTabsMore"), "other pages fold under 其他");
   await pg.evaluate(() => { document.body.style.minHeight = "4000px"; window.scrollTo(0, 120); }); await wait(100);
@@ -127,7 +125,7 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   await pg.fill("#npText", "考試範圍：第 1-5 章"); await wait(1200);
   ok((await pg.evaluate(() => Object.entries(__store).find(([k, v]) => /^users\/u1\/notes\/[^/]+$/.test(k) && v.title === "期中考")[1].text)) === "考試範圍：第 1-5 章", "notes text autosaves");
   await pg.click("#nTabCal"); await wait(300);
-  ok((await pg.innerText("#nRemind")).includes("普化期中考") && !(await pg.innerText("#nRemind")).includes("還書"), "reminder card shows ★ / 通知 items in the next 3 days only");
+  ok(await pg.locator("#nMemoSum .msr.soon", { hasText: "普化期中考" }).count() === 1 && (await pg.locator("#nMemoSum .msr.soon", { hasText: "普化期中考" }).innerText()).includes("明天"), "未來一個月 highlights items in the next 3 days (明天)");
   const lbl = await pg.$$eval("#ncGrid .pli", ls => ls.map(l => l.lastChild.textContent));
   ok(lbl.some(x => x.startsWith("普化")) && !lbl.some(x => x.includes("還書")), "only ★ items label the calendar: " + JSON.stringify(lbl));
   ok((await pg.$$eval("#ncGrid .pli b", ts => ts.map(x => x.textContent))).includes("期中"), "calendar shows which page (course) an item is from");
@@ -146,12 +144,12 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   const nt = fs.readFileSync(await nics.path(), "utf8");
   ok(/SUMMARY:普化期中考/.test(nt) && /TRIGGER:-PT15H/.test(nt) && /TRIGGER:-P1DT15H/.test(nt) && !/還書/.test(nt), "calendar file holds ★ items with 3-day alarms");
   await pg.uncheck("#nSoon"); await wait(300);
-  ok((await pg.innerText("#nRemind")).includes("普化期中考"), "explicit 通知 still shows with the 3-day reminder off");
+  ok((await pg.innerText("#nMemoSum")).includes("普化期中考"), "explicit 通知 still shows in 未來一個月 with the 3-day reminder off");
   await pg.check("#nSoon"); await wait(200);
   ok((await pg.$$eval("#nTabsMore .ntab", b => b.map(x => x.textContent))).includes("期中考"), "page has its own button under 其他");
   ok((await pg.$$eval("#nTabs .ntab", b => b.map(x => x.textContent))).length === 3, "top row is just 總日曆 / 待辦 / 其他");
   ok((await pg.$$eval("#nTabs .ntab", b => b.map(x => x.textContent)))[1] === "✅ 待辦", "everyone gets a 待辦 page, first after 總日曆");
-  ok(await pg.evaluate(() => { const r = document.getElementById("nRemind"), c = document.querySelector(".ncal"); return !!(c.compareDocumentPosition(r) & Node.DOCUMENT_POSITION_FOLLOWING); }), "今明後天 sits under the calendar");
+  ok(await pg.evaluate(() => { const r = document.getElementById("nMemoSum"), c = document.querySelector(".ncal"); return !!(c.compareDocumentPosition(r) & Node.DOCUMENT_POSITION_FOLLOWING); }), "未來一個月 sits under the calendar");
   const toTodo = async () => { await pg.click("#nTabs .ntab:has-text('待辦')"); await wait(300); };
   await toTodo();
   await pg.click("#nTodoAdd"); await pg.fill("#fs_ti", "領貨");
@@ -164,9 +162,9 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   await pg.click("#nTodoTabs button:has-text('全部')"); await wait(300);
   ok(await pg.isHidden("#nRemind"), "今明後天 only on 總日曆, not on pages");
   await pg.click("#nTabCal"); await wait(300);
-  await pg.locator("#nRemind .nit", { hasText: "普化期中考" }).locator(".ntodo").click(); await wait(400);
+  await pg.locator("#nMemoSum .msr", { hasText: "普化期中考" }).locator(".ntodo").click(); await wait(400);
   await toTodo();
-  ok((await pg.innerText("#nTodoList")).includes("普化期中考"), "dated item can be put into 待辦 from the calendar lists: " + (await pg.innerText("#nRemind")).replace(/\n/g," ") + " || " + (await pg.innerText("#nTodoList")).replace(/\n/g," "));
+  ok((await pg.innerText("#nTodoList")).includes("普化期中考"), "dated item can be put into 待辦 from the calendar lists: " + (await pg.innerText("#nMemoSum")).replace(/\n/g," ") + " || " + (await pg.innerText("#nTodoList")).replace(/\n/g," "));
   ok(!(await pg.$("#nRemind .rseg")), "reminder shows only 今明後天 (no range buttons)");
   await pg.locator("#nTodoList .nit", { hasText: "領貨" }).locator(".ncheck").click(); await wait(400);
   ok((await pg.innerText("#nTodoList")).includes("做完了"), "ticking a to-do marks it done");
