@@ -102,7 +102,6 @@
     <div class="feat"><span class="fi">曆</span><div><h3>國曆農曆日曆</h3><p>節氣、節日，還有家人朋友的生日（農曆也可以），提前提醒。</p></div></div>
     <div class="feat"><span class="fi">記</span><div><h3>記事本與總日曆</h3><p>行程、待辦、課表都放這裡，標 ★ 的事會出現在總日曆，今天、明天、後天的事提早提醒。</p></div></div>
     <div class="feat"><span class="fi">日</span><div><h3>日記</h3><p>每天寫幾句、記心情，可以設密碼，也能翻回過去任何一天。</p></div></div>
-    <div class="feat"><span class="fi">AI</span><div><h3>交給 AI 幫你輸入</h3><p>用免費的 ChatGPT、Claude 或 Gemini，把課表截圖、一長串花費丟給 AI，貼回來一鍵加入。</p></div></div>
     <div class="feat"><span class="fi">存</span><div><h3>家庭存錢目標</h3><p>旅遊基金大家一起存，每個人存了多少都看得到。</p></div></div>
   </div>
 
@@ -295,36 +294,6 @@
   </section>
   </div>
 
-  <div id="vAi" hidden>
-  <div class="vhd"><h2>AI 幫你輸入 <small class="aihint">懶得輸入？交給 AI</small></h2></div>
-  <section class="card">
-    <h2>1. 複製說明，打開 AI</h2>
-    <p class="sub" style="margin-bottom:10px">用免費的 ChatGPT、Claude 或 Gemini 就可以。先按下面複製說明，再選一個 AI 打開。</p>
-    <button type="button" id="aiCopy" class="aicopy">📋 複製給 AI 的說明</button>
-    <div class="aiapps" id="aiApps" hidden></div>
-    <p class="sub" id="aiMsg1" style="margin:8px 0 0"></p>
-    <textarea id="aiPromptBox" hidden readonly rows="6" aria-label="給 AI 的說明"></textarea>
-  </section>
-  <section class="card">
-    <h2>2. 跟 AI 說你想加什麼</h2>
-    <p class="sub" style="margin:0">貼上說明後，接著打字或上傳照片，例如：</p>
-    <ul class="aiex"><li>「昨天午餐 120、捷運 30、買書 350」</li><li>（上傳課表截圖）「幫我把這學期的課表加進去，考試和作業標起來」</li><li>「下週三前要繳學費、週五要回診」</li><li>「媽媽生日農曆 8 月 15」</li></ul>
-    <p class="sub" style="margin:6px 0 0">AI 整理好會回一段 <code>json</code> 程式碼，把它整段複製起來。</p>
-  </section>
-  <section class="card aitip">
-    <h2>💡 小技巧：同一個聊天室可以一直用</h2>
-    <p class="sub" style="margin:0">說明只要貼一次。之後回到<b>同一個 AI 聊天室</b>，直接說「再幫我加：今天晚餐 150」就可以，不用再複製說明。</p>
-    <p class="sub" style="margin:6px 0 0">如果隔了好幾天，記得順便跟 AI 說今天幾號；新增了記帳類別或記事本頁面，再重新複製一次說明會更準。</p>
-  </section>
-  <section class="card">
-    <h2>3. 貼回來，一鍵加入</h2>
-    <textarea id="aiIn" rows="6" placeholder="把 AI 的回覆整段貼在這裡" aria-label="AI 的回覆"></textarea>
-    <div class="bt"><button type="button" id="aiRead">讀取</button><button type="button" class="ghost" id="aiPaste">從剪貼簿貼上</button></div>
-    <p class="sub" id="aiMsg2" style="margin:6px 0 0"></p>
-    <div id="aiPlan" hidden></div>
-  </section>
-  </div>
-
   <div id="vSet" hidden>
   <div id="setHead"><button type="button" id="setBack" class="ghost" hidden>‹ 設定</button><h2 id="setTitle">設定</h2></div>
   <div class="card menu" id="setMenu"></div>
@@ -351,7 +320,6 @@
       <details><summary>📖 讀經</summary><p>書架上有太上感應篇、弟子規、無量壽經（淨土大經解演義）、十善業道經、了凡四訓。</p><ul><li>點一本書，選 1–20、21–40……再點集數就開始讀；書本頁最下面的「▶ 看講經影片」可以到 YouTube 聽講經。</li><li>閱讀時點一下畫面中間，下方會出現上一頁、下一頁、上一集、下一集和「Aa 設定」，可以調亮度、字級、行距、字體和底色（米黃、白、護眼綠、夜間）。</li><li>長按經文選一段字，上方會出現「🖍 標重點」和「📝 寫筆記」。平常讀的時候不會出現顏色；按下方「重點」才會在經文上標出黃色，清單裡可以改筆記、刪筆記或刪除重點（按兩次才會刪），點一則就跳過去。重複標到同一段會自動合併。</li><li>下方的「🔍 搜尋」可以在這一集找字詞，▲▼ 跳到上一個、下一個。</li><li>會記住讀到第幾集、讀到哪裡，下次按「繼續閱讀」就接著讀。</li></ul></details>
       <h3 class="ggrp">其他</h3>
       <details><summary>🎂 生日</summary><p>記家人朋友的生日，國曆、農曆都會自動算出今年是哪一天、還剩幾天。</p><ul><li>按「生日名單」新增，可以分成家人、朋友、同學。</li></ul></details>
-      <details><summary>✨ AI 幫你輸入</summary><p>懶得打字，就交給免費的 ChatGPT、Claude 或 Gemini。</p><ul><li>到「AI 輸入」先按「📋 複製給 AI 的說明」，貼給 AI，再告訴它要加什麼（也可以傳課表或收據截圖）。</li><li>把 AI 的回覆貼回來按「讀取」，勾選後「全部加入」；已經有的待辦會自動跳過。</li><li>之後在同一個聊天室繼續請 AI 做就好，不用再複製說明。</li></ul></details>
       <details><summary>🎨 外觀、每日一句與音樂</summary><p>「設定 → 背景與每日一句」。</p><ul><li>換背景照片、選每日一句的主題（也能自己寫句子）、換手機主畫面的圖示。</li><li>右上角 ♪ 可以放輕音樂、古典樂或民謠，有上一首、下一首。</li></ul></details>
       <details><summary>🧩 功能開關、備份與意見</summary><p></p><ul><li>「設定 → 帳號 → 要用的功能」可以關掉用不到的分頁，資料都還在。</li><li>「設定 → 匯出與備份」可以下載備份檔或匯出成表格，換手機前記得先備份。</li><li>有問題或想要新功能，到「設定 → 意見回饋」告訴我們。</li></ul></details>
       <details><summary>📱 加到手機主畫面與更新</summary><p>不用下載 App，用瀏覽器打開就能用。</p><ul><li>iPhone：Safari 打開網站 → 「分享」→「加入主畫面」。</li><li>Android：Chrome 打開網站 → 選單 →「安裝應用程式」或「加到主畫面」。</li><li>跳出「✨ 有新版本」時點一下就會更新到最新版。</li></ul></details>
@@ -554,7 +522,6 @@
   <button type="button" id="tabDiary" class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/><path d="M9 7.5h6"/></svg><span>日記</span></button>
   <button type="button" id="tabRead" class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5v13"/></svg><span>讀經</span></button>
   <button type="button" id="tabCal" class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20.5h16"/><path d="M5.5 20.5v-6.5a1.5 1.5 0 0 1 1.5-1.5h10a1.5 1.5 0 0 1 1.5 1.5v6.5"/><path d="M5.5 16.5c1.2 0 1.6-1 2.6-1s1.4 1 2.6 1 1.6-1 2.6-1 1.4 1 2.6 1 1.6-1 2.6-1"/><path d="M12 12.5V9.5"/><path d="M12 7.2c-.9-.8-.9-2 0-3.2.9 1.2.9 2.4 0 3.2z"/></svg><span>生日</span></button>
-  <button type="button" id="tabAi" class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg><span>AI 輸入</span></button>
   <button type="button" id="tabSet" class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>設定</span></button>
 </nav>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -562,7 +529,6 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
 <script src="profiles.js?v=20261125c"></script>
-<script src="ai.js?v=20261201a"></script>
 <script src="diary.js?v=20261123a"></script>
 <script src="read.js?v=20261201a"></script>
 <script src="notes.js?v=20261119a"></script>
