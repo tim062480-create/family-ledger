@@ -847,4 +847,3 @@ html:has(body.rdlock),body.rdlock{overflow:hidden;overscroll-behavior:none}
 .fbih{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--muted)}
 .fbst{color:#e0a100;letter-spacing:1px}
 .fbt{margin:6px 0 0;white-space:pre-wrap;line-height:1.6}
-a.rdbook{text-decoration:none}

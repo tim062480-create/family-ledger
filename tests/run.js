@@ -191,7 +191,7 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   await tab("#tabCal"); await wait(300);
   ok((await pg.$$eval("#calGrid .l.plan", ls => ls.length)) === 0, "birthday calendar does not show notebook items");
   ok((await pg.innerText("#vCal .vhd h2")) === "朋友和家人生日", "birthday page has its heading");
-  ok(JSON.stringify(await pg.$$eval("#tabbar .tab span", s => s.map(x => x.textContent))) === JSON.stringify(["記帳", "記事本", "日記", "讀經", "聽經", "生日", "AI 輸入", "設定"]), "tab order 記帳・記事本・日記・讀經・聽經・生日・AI 輸入・設定");
+  ok(JSON.stringify(await pg.$$eval("#tabbar .tab span", s => s.map(x => x.textContent))) === JSON.stringify(["記帳", "記事本", "日記", "讀經", "生日", "AI 輸入", "設定"]), "tab order 記帳・記事本・日記・讀經・生日・AI 輸入・設定");
   await tab("#tabRec"); await wait(300);
   ok(await pg.isHidden("#homeRemind"), "home page no longer shows the 3-day reminder");
   ok(await pg.isVisible("#appTitle"), "app title shows on the home page");
@@ -427,10 +427,6 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   await pg.evaluate(() => { whoEdit = false; whoAsk = true; setPicked(false); render(); }); await wait(300);
   ok(await pg.isVisible("#who"), "the avatar button still opens the picker");
   await pg.evaluate(() => { setAutoWho(false); setPicked(true); render(); }); await wait(300);
-  // 聽經（試做）
-  await tab("#tabListen"); await wait(800);
-  ok(await pg.isVisible("#vListen") && (await pg.$$("#lsMain a.rdbook")).length === 1 && (await pg.getAttribute("#lsMain a.rdbook", "href")) === "trial/wls-video-1.html" && (await pg.innerText("#lsMain")).includes("試做"), "聽經 tab lists the trial video episode marked 試做");
-  ok(await pg.isVisible("#tabbar") && await pg.$eval("#tabListen", e => e.classList.contains("on")), "聽經 tab is highlighted");
   // 讀經
   await tab("#tabRead"); await wait(800);
   ok((await pg.$$("#rdMain .rdbook")).length === 6 && await pg.isVisible("#rdHelp") && !(await pg.innerText("#rdHelp")).includes("簡琮諺"), "讀經 shelf shows six books with a short note");

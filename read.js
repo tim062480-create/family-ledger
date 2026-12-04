@@ -41,20 +41,6 @@ function renderShelf(){
     r.append(rdCover(b.id),info);r.onclick=()=>{rdBook=b.id;rdRange=p&&p.n?Math.floor((p.n-1)/20):0;renderRead();window.scrollTo(0,0)};box.appendChild(r);
   });
 }
-// 聽經：影片＋同步講記（試做）
-const LS_LIST=[{book:"wls",n:1,url:"trial/wls-video-1.html",note:"同步到約第 12 分鐘"}];
-function renderListen(){
-  const box=$("lsMain");box.innerHTML="";
-  LS_LIST.forEach(x=>{
-    const b=rdIdx&&rdIdx.books.find(k=>k.id===x.book),r=mkEl("a","rdbook");r.href=x.url;
-    const info=mkEl("div","rdinfo");
-    info.append(mkEl("h3",null,(b?b.name:"無量壽經")+`　第 ${x.n} 集`),mkEl("p","rdau","主講："+(b?b.author:"淨空法師")));
-    const tags=mkEl("div","rdtags");tags.append(mkEl("span","t2","試做"),mkEl("span","t1","影片＋講記"));info.appendChild(tags);
-    info.appendChild(mkEl("p","rdlast",x.note));
-    r.append(rdCover(x.book),info);box.appendChild(r);
-  });
-  if(!rdIdx)rdLoadIdx().then(()=>{if(view==="listen")renderListen()}).catch(()=>{});
-}
 // 書本頁的介紹
 const RD_INTRO={
   wls:["「淨土大經」就是《無量壽經》。這套講記用的是夏蓮居老居士會集的經本，加上他的學生黃念祖老居士的註解（書名的「解」），再由淨空法師逐段講解（「演義」）。",
@@ -132,7 +118,6 @@ function rdLockBody(on){const b=document.body;
 function closeEp(){rdFlush();$("rdOver").hidden=true;["rdSelBar","rdMkSheet","rdNoteBox","rdFind"].forEach(k=>$(k).hidden=true);rdFindQ0="";rdFindFrom=null;rdShowMk(false);rdMk=null;rdLockBody(false);rdZoom(false);rdCur=null;if(view==="read")renderRead()}
 let rdKeep=0;
 function initRead(){
-  $("tabListen").onclick=()=>{if(typeof flushText==="function")flushText();if(typeof flushDiary==="function")flushDiary();view="listen";render();window.scrollTo(0,0)};
   $("tabRead").onclick=()=>{if(typeof flushText==="function")flushText();if(typeof flushDiary==="function")flushDiary();goRead()};
   const o=$("rdOver");
   o.addEventListener("scroll",()=>{const f=rdProg();if(rdCur&&!rdRestoring&&$("rdFind").hidden){const pr=rdPref().prog||{};rdSet({prog:{...pr,[rdCur.id]:{n:rdCur.n,pos:Math.round(f*1000)/1000,ts:Date.now()}}})}if(rdBar&&!$("rdSet").hidden)return;if(Date.now()-rdKeep<900)return;if(rdBar){rdBar=false;o.classList.remove("rdui")}},{passive:true});
