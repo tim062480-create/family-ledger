@@ -227,12 +227,13 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   ok((await pg.innerText("#aiMsg2")).includes("加入完成") && await pg.evaluate(() => Object.values(__store).some(v => v && v.note === "AI午餐" && v.amount === 88) && Object.values(__store).some(v => v && v.title === "AI課表" && v.items && v.items.length === 2) && notes.some(p => p.kind === "todo" && p.items.some(i => i.title === "AI買文具")) && bdays.some(b => b.name === "AI同學")), "AI data is added to the ledger, notebook, to-dos and birthdays");
   await shot("06-ai");
 
-  // 3c0. 每日一句先顯示選擇卡
+  // 3c0. 每日一句預設「道家智慧」
   await tab("#tabRec"); await wait(300);
-  ok((await pg.innerText("#quote")).includes("選一種每日一句") && !(await pg.$("#quote .qt")), "first time shows a theme picker, not 太上感應篇");
-  ok((await pg.$$eval("#quote .qpb b", b => b.map(x => x.textContent)))[0] === "改命", "改命 is the first theme");
-  await pg.click("#quote .qpb:has-text('輕鬆小品')"); await wait(400);
-  ok((await pg.innerText("#quote")).includes("輕鬆小品"), "picking a theme shows its quote");
+  ok(!(await pg.innerText("#quote")).includes("選一種每日一句") && await pg.evaluate(() => { const t = document.querySelector("#quote .qt"); return !!t && QUOTE_SETS.find(s => s.k === "daojia").list.some(q => q.t === t.textContent); }), "每日一句 defaults to 道家智慧 (no picker)");
+  await tab("#tabSet"); await pg.click("#setMenu .mi:has-text('背景與每日一句')"); await wait(200);
+  ok((await pg.inputValue("#quoteSet")) === "daojia", "settings show 道家智慧 as the current theme");
+  await pg.selectOption("#quoteSet", "qingsong"); await wait(400); await tab("#tabRec"); await wait(300);
+  ok((await pg.innerText("#quote")).includes("輕鬆小品"), "picking another theme in settings shows its quote");
   // 3c. 自己的每日一句
   await tab("#tabSet"); await pg.click("#setMenu .mi:has-text('背景與每日一句')"); await wait(200);
   await pg.click("#myQuoteAdd"); await pg.fill("#fs_qt", "今天也要好好照顧自己。"); await pg.fill("#fs_qs", "自己"); await pg.click("#fsSave"); await wait(400);

@@ -1662,7 +1662,7 @@ const myThemeOf=q=>(q&&q.theme)||MY_DEF;
 const myThemes=()=>[...new Set(myQuotes().map(myThemeOf))];
 const quoteSetKey=()=>{const k=curPrefs&&curPrefs.quoteSet;if(QUOTE_SETS.some(s=>s.k===k))return k;
   if(typeof k==="string"&&k.startsWith("my:")&&myQuotes().length&&(k==="my:*"||myThemes().includes(k.slice(3))))return k;
-  if(!k&&myQuotes().length)return "my:*";return null};
+  if(!k&&myQuotes().length)return "my:*";return "daojia"};  // 還沒選過：預設「道家智慧」（老子、莊子的話），可在設定更換
 const quoteSetList=()=>{const k=quoteSetKey()||"";if(k.startsWith("my:")){const l=k==="my:*"?myQuotes():myQuotes().filter(q=>myThemeOf(q)===k.slice(3));return l.length?l:QUOTES}const s=QUOTE_SETS.find(x=>x.k===k);return s?s.list:QUOTES};
 const quoteSetName=k=>{if(!k)return"";if(k==="my:*")return"我自己的全部句子";if(k.startsWith("my:"))return k.slice(3);const s=QUOTE_SETS.find(x=>x.k===k);return s?s.name:""};
 let prefsSeen=false;
