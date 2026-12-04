@@ -435,7 +435,7 @@ function enterLedger(kind){
   render();window.scrollTo(0,0);
 }
 function renderLedgerSw(){
-  const sw=$("ledgerSw");sw.hidden=!(curKey&&(hid||xLedgers.length));if(sw.hidden)return;
+  const sw=$("ledgerSw");sw.hidden=!curKey;if(sw.hidden)return;
   const opts=[["me","我的帳"],...(hid?[["fam","全家的帳"]]:[]),...xLedgers.map(l=>["t:"+l.id,"✈️ "+l.name])],sig=JSON.stringify(opts);
   if(sw.dataset.sig!==sig){sw.dataset.sig=sig;sw.innerHTML="";
     opts.forEach(([k,t])=>{const b=mkEl("button","",t);b.type="button";b.dataset.k=k;b.onclick=()=>{if(k!==curKey)enterLedger(k)};sw.appendChild(b)});
@@ -810,12 +810,11 @@ $("rcAdd").onclick=async()=>{
 };
 
 // ---- settings menu ----
-const SETS=[["ledger","這本帳本（改名、刪除）"],["newled","新增帳本（例如旅行帳）"],["guide","使用說明與示範"],["cat","額度與類別"],["recur","固定支出"],["family","家庭成員與邀請"],["share","分享給家人"],["goal","家庭存錢目標"],["remind","每日記帳提醒"],["look","背景與每日一句"],["export","匯出與備份"],["feedback","意見回饋"],["account","帳號"]];
+const SETS=[["ledger","這本帳本（改名、刪除）"],["guide","使用說明與示範"],["cat","額度與類別"],["recur","固定支出"],["family","家庭成員與邀請"],["share","分享給家人"],["goal","家庭存錢目標"],["remind","每日記帳提醒"],["look","背景與每日一句"],["export","匯出與備份"],["feedback","意見回饋"],["account","帳號"]];
 const setsFor=()=>SETS.filter(([k])=>isX()?!["share","family","goal","recur"].includes(k):k!=="ledger"&&!(curKey==="fam"&&k==="share"));
 function setTitle(k){if(curKey==="fam"&&k==="cat")return"共同帳的預算與類別";if(isX()&&k==="cat")return"預算與類別";return(SETS.find(x=>x[0]===k)||["",""])[1]}
 function setValue(k){
   if(k==="ledger")return xName();
-  if(k==="newled")return xLedgers.length?xLedgers.length+" 本":"";
   if(k==="family")return hid?hhName():"還沒有";
   if(k==="account")return(me&&me.email)||"";
   if(k==="look")return(curPrefs&&curPrefs.bg?"有背景":"無背景")+"・"+(quoteOn()?"每日一句開":"每日一句關")+(quoteSetKey()?`・${quoteSetName(quoteSetKey())}`:"");
@@ -834,7 +833,7 @@ function renderSet(){
   if(!setSub){
     menu.innerHTML="";
     setsFor().forEach(([k])=>{const b=document.createElement("button");b.type="button";b.className="mi";const a=document.createElement("span");a.textContent=setTitle(k);const v=document.createElement("span");v.textContent=(setValue(k)?setValue(k)+"  ":"")+"›";b.append(a,v);
-      b.onclick=()=>{if(k==="ledger"){editLedgerForm();return}if(k==="newled"){newLedgerForm();return}setSub=k;sstate=null;["setupMsg","rcMsg","goalMsg","bgMsg","expMsg","shareMsg","bkMsg","fbMsg","remindMsg"].forEach(i=>{const e=$(i);if(e)e.textContent=""});render();window.scrollTo(0,0)};menu.appendChild(b)});
+      b.onclick=()=>{if(k==="ledger"){editLedgerForm();return}setSub=k;sstate=null;["setupMsg","rcMsg","goalMsg","bgMsg","expMsg","shareMsg","bkMsg","fbMsg","remindMsg"].forEach(i=>{const e=$(i);if(e)e.textContent=""});render();window.scrollTo(0,0)};menu.appendChild(b)});
     return;
   }
   if(setSub==="cat"&&!sstate)openSetup();

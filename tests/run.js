@@ -603,7 +603,8 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   await tab("#tabSet"); await pg.click("#setMenu .mi:has-text('家庭成員與邀請')"); await wait(200);
   await pg.click("#famCard button:has-text('離開這個家')"); await pg.click("#fsSave"); await wait(600);
   ok(!(await pg.evaluate(() => "households/" + Object.keys(__store).find(k => /^households\/[^/]+$/.test(k)).split("/")[1] + "/members/u2" in __store)), "member left the household");
-  ok(await pg.isHidden("#ledgerSw"), "ledger switch hidden after leaving");
+  ok(await pg.isVisible("#ledgerSw button.add") && !(await pg.$("#ledgerSw button[data-k=fam]")), "after leaving: no 全家的帳, ＋ still there to add a ledger");
+  await tab("#tabSet"); ok(!(await pg.innerText("#setMenu")).includes("新增帳本"), "設定 no longer lists 新增帳本 (use ＋ at the top)");
 
   ok(errs.length === 0, "no page errors " + JSON.stringify(errs));
   await b.close(); server.close();
