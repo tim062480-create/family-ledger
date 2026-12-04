@@ -409,6 +409,8 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   { const got = await pg.evaluate(async () => { let sh = null; const o = navigator.share; navigator.share = d => { sh = d; return Promise.resolve(); }; await shareVid("skit"); navigator.share = o; return sh; });
     ok(got && /media\/skit\.mp4$/.test(got.url) && got.title.includes("零用錢"), "分享影片 shares the video link: " + JSON.stringify(got)); }
   await pg.click("#setBack"); await wait(200); await pg.click("#setMenu .mi:has-text('帳號')"); await wait(300);
+  ok(JSON.stringify(await pg.$$eval(".acch", h => h.map(x => x.textContent))) === JSON.stringify(["功能開關", "密碼鎖", "選人畫面", "刪除帳號"]), "帳號 page sections use heading-size titles, starting with 功能開關");
+  ok((await pg.$$eval(".featSet .opt.feat small", s => s.map(x => x.textContent))).length === 6 && (await pg.innerText("#feat_rec small")).includes("記一筆"), "each feature switch has a short how-to in small text");
   await pg.click("#feat_rec"); await wait(200); await pg.click("#feat_bd"); await wait(300);
   ok(await pg.isHidden("#tabRec") && await pg.isHidden("#tabCal") && await pg.isVisible("#tabNote"), "turning off 記帳 and 生日 in 設定 hides their tabs");
   await pg.evaluate(() => { view = "home"; render(); }); await wait(300);
@@ -438,11 +440,8 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   ok(await pg.isVisible("#who"), "the avatar button still opens the picker");
   await pg.evaluate(() => { setAutoWho(false); setPicked(true); render(); }); await wait(300);
   // 讀經
-  // 預設背景：沒設過＝風景照、清除＝無背景、可換回預設
-  ok((await pg.$eval("#bgLayer", e => e.style.backgroundImage)).includes("bg-default.jpg") && await pg.$eval("body", b => b.classList.contains("hasbg")), "default background is the landscape photo");
-  await tab("#tabSet"); await pg.click("#setMenu .mi:has-text('背景與每日一句')"); await wait(150);
-  await pg.click("#bgClear"); await wait(300); ok((await pg.$eval("#bgLayer", e => e.style.backgroundImage)) === "" && !(await pg.$eval("body", b => b.classList.contains("hasbg"))), "清除背景 removes it (stays off)");
-  await pg.click("#bgDef"); await wait(300); ok((await pg.$eval("#bgLayer", e => e.style.backgroundImage)).includes("bg-default.jpg"), "用預設風景 brings the landscape back");
+  // 沒設背景就沒有背景（不放預設照片）
+  ok((await pg.$eval("#bgLayer", e => e.style.backgroundImage)) === "" && !(await pg.$eval("body", b => b.classList.contains("hasbg"))), "no background photo by default");
   await tab("#tabRead"); await wait(800);
   ok((await pg.$$("#rdMain .rdbook")).length === 6 && await pg.isVisible("#rdHelp") && !(await pg.innerText("#rdHelp")).includes("簡琮諺"), "讀經 shelf shows six books with a short note");
   ok((await pg.getAttribute("#rdMain .rdbook", "data-id")) === "wls", "無量壽經 is first on the 讀經 shelf");

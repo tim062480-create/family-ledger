@@ -830,7 +830,7 @@ function setValue(k){
   if(k==="newled")return xLedgers.length?xLedgers.length+" 本":"";
   if(k==="family")return hid?hhName():"還沒有";
   if(k==="account")return(me&&me.email)||"";
-  if(k==="look")return(!bgOf(curPrefs)?"無背景":bgOf(curPrefs)===BG_DEFAULT?"預設風景":"有背景")+"・"+(quoteOn()?"每日一句開":"每日一句關")+(quoteSetKey()?`・${quoteSetName(quoteSetKey())}`:"");
+  if(k==="look")return(bgOf(curPrefs)?"有背景":"無背景")+"・"+(quoteOn()?"每日一句開":"每日一句關")+(quoteSetKey()?`・${quoteSetName(quoteSetKey())}`:"");
   if(k==="remind"){const t=curPrefs&&curPrefs.remindTime;return t?"每天 "+t:"未設定"}
   if(k==="goal")return goal?goal.name:(hid?"未設定":"需先加入家庭");
   if(!settings)return"";
@@ -1232,7 +1232,6 @@ $("bgFile").onchange=async e=>{
   catch(err){$("bgMsg").textContent="換背景失敗，請換一張照片試試"}
   e.target.value="";
 };
-$("bgDef").onclick=async()=>{if(!prefsRef)return;try{await prefsRef.set({bg:BG_DEFAULT},{merge:true});$("bgMsg").textContent="已換回預設風景"}catch(e){}};
 $("bgClear").onclick=async()=>{if(!prefsRef)return;try{await prefsRef.set({bg:""},{merge:true});$("bgMsg").textContent="已清除"}catch(e){}};
 
 // ---- music (original, generated in the browser) ----
@@ -1703,11 +1702,10 @@ function fitQuote(){
   const t=q.querySelector(".qt"),m=q.querySelector(".qmore");if(!t||!m)return;
   m.hidden=!(t.scrollHeight>t.clientHeight+2);
 }
-const BG_DEFAULT="bg-default.jpg";
-function bgOf(p){return p&&typeof p.bg==="string"?p.bg:BG_DEFAULT}  // 沒設過背景＝預設風景照；清除過（""）＝無背景
-// 記住上次的背景：打開 App、還在載入時就直接顯示自己的背景，不會先閃出預設風景照，也不用先下載它
+function bgOf(p){return(p&&typeof p.bg==="string"&&p.bg!=="bg-default.jpg")?p.bg:""}  // 沒設過背景＝無背景（之前選過「預設風景」的也當作無背景）
+// 記住上次的背景：打開 App、還在載入時就直接顯示自己的背景
 const BG_CACHE="fl_bg";
-function bgStart(){let c=null;try{c=localStorage.getItem(BG_CACHE)}catch(e){}applyBg(c!==null?c:BG_DEFAULT)}
+function bgStart(){let c=null;try{c=localStorage.getItem(BG_CACHE)}catch(e){}applyBg(c&&c!=="bg-default.jpg"?c:"")}
 function bgFromPrefs(d){const u=bgOf(d);applyBg(u);try{localStorage.setItem(BG_CACHE,u)}catch(e){}}
 function applyBg(url){$("bgLayer").style.backgroundImage=url?'url("'+url+'")':"";document.body.classList.toggle("hasbg",!!url)}
 function shrink(file){
@@ -2029,23 +2027,30 @@ function renderAccount(){
   const lo=mkEl("button","ghost","登出");lo.type="button";lo.onclick=()=>{setPicked(false);fbAuth.signOut()};
   const ea=mkEl("button","ghost","換頭像、改稱呼");ea.type="button";ea.onclick=editMe;
   const row=mkEl("div","bt");row.append(ea,lo);c.appendChild(row);
-  c.appendChild(mkEl("div","bdgrp","要用的功能"));
+  // 功能開關：每個功能一列，下面用小字寫怎麼用（最多三句）
+  c.appendChild(mkEl("h3","acch","功能開關"));
   c.appendChild(mkEl("p","sub","關掉的功能，下方的分頁就不會出現；資料都還在，隨時可以再打開。")).style.margin="0 0 8px";
-  {const box=mkEl("div","bt featSet");FEATS.forEach(([k,lab])=>{const on=feat(k);const b=mkEl("button",on?"":"ghost",(on?"☑ ":"☐ ")+lab);b.type="button";b.id="feat_"+k;b.setAttribute("aria-pressed",String(on));
-    b.onclick=async()=>{const f={};FEATS.forEach(([x])=>{f[x]=feat(x)});f.ai=feat("ai");f[k]=!f[k];if(!FEATS.some(([x])=>f[x])){toast("至少要留一個功能");return}b.disabled=true;try{await saveFeats(f);renderAccount();render()}catch(e){toast("沒有存到，請再試一次");b.disabled=false}};box.appendChild(b)});c.appendChild(box)}
-  {const on=feat("ai");c.appendChild(mkEl("p","sub","「AI 幫你輸入」分頁用不到也可以關掉，不影響其他功能。")).style.margin="10px 0 8px";
-   const b=mkEl("button",on?"":"ghost",(on?"☑ ":"☐ ")+"🤖 AI 幫你輸入");b.type="button";b.id="feat_ai";b.setAttribute("aria-pressed",String(on));
-   b.onclick=async()=>{const f={};FEATS.forEach(([x])=>{f[x]=feat(x)});f.ai=!on;b.disabled=true;try{await saveFeats(f);toast(on?"已關掉 AI 幫你輸入":"已打開 AI 幫你輸入");renderAccount();render()}catch(e){toast("沒有存到，請再試一次");b.disabled=false}};
-   const r2=mkEl("div","bt");r2.appendChild(b);c.appendChild(r2)}
-  c.appendChild(mkEl("div","bdgrp","密碼鎖"));
+  {const HOW={rec:"在「記一筆」打字或按語音，例如「午餐 120 捷運 30」，按解析再確認。「每月帳本」看得到各類別花了多少。",
+     note:"在總日曆點日期加行程，打 ★ 的會列進「未來一個月」。待辦頁可以列要做的事。",
+     bd:"在生日頁按「＋ 新增生日」，國曆、農曆都可以。快到的生日會列在最上面。",
+     diary:"每天寫幾句、選個心情，按儲存。可以設密碼，也能翻回過去的日子。",
+     read:"點書本、選集數就能讀，會記住讀到哪裡。閱讀時點一下畫面可以調字級和底色。",
+     ai:"複製說明給 ChatGPT 等 AI，把一段話或收據整理好，再貼回來，一次記好幾筆。"};
+   const box=mkEl("div","featSet");
+   const mk=(k,lab,onClick)=>{const on=feat(k);const b=mkEl("button","opt feat"+(on?" on":""));b.type="button";b.id="feat_"+k;b.setAttribute("aria-pressed",String(on));
+     b.append(mkEl("b",null,(on?"☑ ":"☐ ")+lab),mkEl("small",null,HOW[k]||""));b.onclick=()=>onClick(b,on);box.appendChild(b)};
+   FEATS.forEach(([k,lab])=>mk(k,lab,async(b)=>{const f={};FEATS.forEach(([x])=>{f[x]=feat(x)});f.ai=feat("ai");f[k]=!f[k];if(!FEATS.some(([x])=>f[x])){toast("至少要留一個功能");return}b.disabled=true;try{await saveFeats(f);renderAccount();render()}catch(e){toast("沒有存到，請再試一次");b.disabled=false}}));
+   mk("ai","🤖 AI 幫你輸入",async(b,on)=>{const f={};FEATS.forEach(([x])=>{f[x]=feat(x)});f.ai=!on;b.disabled=true;try{await saveFeats(f);toast(on?"已關掉 AI 幫你輸入":"已打開 AI 幫你輸入");renderAccount();render()}catch(e){toast("沒有存到，請再試一次");b.disabled=false}});
+   c.appendChild(box)}
+  c.appendChild(mkEl("h3","acch","密碼鎖"));
   c.appendChild(mkEl("p","sub",profile&&profile.pinHash?"已設定 🔒：在「選擇使用者」點你的頭像要輸入密碼。":"可以設一組 4–6 位數字的密碼，別人拿到你的手機也不能點進你的帳。")).style.margin="0 0 8px";
   {const pb=mkEl("button","ghost",profile&&profile.pinHash?"更改或取消密碼":"設定密碼");pb.type="button";pb.onclick=editPin;const r3=mkEl("div","bt");r3.appendChild(pb);c.appendChild(r3)}
-  c.appendChild(mkEl("div","bdgrp","選人畫面"));
+  c.appendChild(mkEl("h3","acch","選人畫面"));
   {const lk=!!(profile&&profile.whoLocked);c.appendChild(mkEl("p","sub",lk?"「新增」和「編輯」已經收起來了。":"「誰要記帳？」畫面上有「新增」和「編輯」，可以新增家人、換頭像。")).style.margin="0 0 8px";
    const b=mkEl("button","ghost",lk?"重新顯示「新增」和「編輯」":"收起「新增」和「編輯」");b.type="button";b.onclick=lk?unlockWho:lockWho;const r4=mkEl("div","bt");r4.appendChild(b);c.appendChild(r4)}
   {const on=autoWho(),pin=!!(profile&&profile.pinHash);c.appendChild(mkEl("p","sub",pin?"你設了密碼，所以每次打開還是會先問誰要記帳、輸入密碼。":on?"這台裝置打開網站時，會直接進入你的帳。":"這台裝置打開網站時，會先問「誰要記帳？」。")).style.margin="10px 0 8px";
    if(!pin){const b=mkEl("button","ghost",on?"改回每次先問誰要記帳":`以後直接進入「${myName()}」`);b.type="button";b.id="autoWhoSet";b.onclick=()=>{setAutoWho(!on);toast(on?"以後打開會先問誰要記帳":"以後打開就直接進入你的帳");renderAccount()};const r5=mkEl("div","bt");r5.appendChild(b);c.appendChild(r5)}}
-  c.appendChild(mkEl("div","bdgrp","刪除帳號"));
+  c.appendChild(mkEl("h3","acch","刪除帳號"));
   c.appendChild(mkEl("p","sub","會刪除你的帳、照片、生日名單和設定，並離開所有家庭。刪除後不能復原；想留著資料，先到「匯出與備份」下載備份檔。")).style.margin="0 0 8px";
   const del=mkEl("button","ghost","刪除我的帳號和資料");del.type="button";const msg=mkEl("small","m");
   del.onclick=()=>openForm({title:"確定要刪除帳號和所有資料？",sub:"這個動作不能復原。",fields:[],okLabel:"刪除",onSave:async()=>{try{await deleteAccount()}catch(e){msg.textContent=e&&e.message==="owner"?"你是某個家的擁有者，請先把擁有者轉給其他家人":"刪除失敗，請重新登入後再試";throw e}}});
