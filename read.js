@@ -31,6 +31,7 @@ async function renderRead(){
 }
 function renderShelf(){
   const box=$("rdMain");box.innerHTML="";const pr=rdPref().prog||{};
+  {const h=$("rdHas");if(h)h.textContent="目前收錄："+rdIdx.books.map(b=>b.name).join("、")+"。"}
   rdIdx.books.forEach(b=>{
     const words=b.eps.reduce((t,e)=>t+(e[2]||0),0),have=b.eps.length,done=!!b.total&&have>=b.total,p=pr[b.id];
     const r=mkEl("button","rdbook");r.type="button";r.dataset.id=b.id;
