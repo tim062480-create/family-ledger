@@ -92,6 +92,8 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   ok(await pg.isHidden("#nRemind") && await pg.isVisible("#nMemoSum"), "總日曆 has no separate 今明後天 card; 未來一個月 covers it");
   // 記一件事：一句話解析
   ok(await pg.evaluate(() => { const q = document.getElementById("nQuick"), c = document.querySelector(".ncal"); return !!(q.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING); }), "記一件事 sits above the 總日曆");
+  await pg.fill("#nqText", "亂打的字"); await pg.click("#nqParse"); await wait(100); await pg.click("#nqClear"); await wait(100);
+  ok((await pg.inputValue("#nqText")) === "" && (await pg.$$("#nqPrev .nqi")).length === 0, "清空 next to 解析 clears the text and the preview");
   await pg.fill("#nqText", "明天下午3點看牙醫，買牛奶"); await pg.click("#nqParse"); await wait(200);
   ok((await pg.$$("#nqPrev .nqi")).length === 2 && (await pg.innerText("#nqPrev")).includes("要加入總日曆嗎") && (await pg.innerText("#nqPrev")).includes("沒有寫日期，要加日期嗎"), "preview asks 加入總日曆? for dated items and 要加日期? for undated ones");
   await pg.click("#nqOk"); await wait(200);
@@ -609,6 +611,7 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   await pg.evaluate(() => localStorage.setItem("fl_bg", "data:image/gif;base64,R0lGODlhAQABAAAAACw="));
   await pg.reload(); await wait(150);
   ok((await pg.$eval("#bgLayer", e => e.style.backgroundImage)).includes("data:image/gif"), "while loading, the last background is shown right away (no default flash)");
+  ok(await pg.evaluate(() => { const s = document.getElementById("status"); s.hidden = false; s.textContent = "載入中…"; const r = s.firstChild ? (() => { const g = document.createRange(); g.selectNodeContents(s); return g.getBoundingClientRect(); })() : s.getBoundingClientRect(); s.hidden = true; return Math.abs((r.left + r.right) / 2 - innerWidth / 2) < 3 && Math.abs((r.top + r.bottom) / 2 - innerHeight / 2) < 3; }), "載入中… is in the middle of the screen");
   ok(errs.length === 0, "no page errors " + JSON.stringify(errs));
   await b.close(); server.close();
 })();

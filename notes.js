@@ -568,7 +568,7 @@ async function nqSave(){
 function initNotes(){
   $("tabNote").onclick=()=>{flushText();goNotes()};
   $("npEdit").onclick=editPage;
-  $("nqParse").onclick=nqParse;$("nqOk").onclick=nqSave;$("nqCancel").onclick=()=>{nqItems=[];renderNq();$("nqMsg").textContent=""};
+  $("nqParse").onclick=nqParse;$("nqClear").onclick=()=>{$("nqText").value="";nqItems=[];renderNq();$("nqMsg").textContent="";$("nqText").focus()};$("nqOk").onclick=nqSave;$("nqCancel").onclick=()=>{nqItems=[];renderNq();$("nqMsg").textContent=""};
   // 一鍵標註／清除：這一頁有日期的行程全部標 ★ 或全部取消（按兩下確認）
   const bulk=(btn,v,label)=>{btn.onclick=async()=>{
     const p=notes.find(x=>x.id===noteSel);if(!p)return;const dated=(p.items||[]).filter(x=>x.date),chg=dated.filter(x=>!!x.star!==v).length;

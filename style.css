@@ -874,3 +874,5 @@ input,select,textarea{max-width:100%;box-sizing:border-box}
 .nqi .ask .seg button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 .nqi .warn{grid-column:1/-1;color:var(--warn);font-size:13px}
 .nqi label{min-width:0}.nqi input,.nqi select{min-width:0;box-sizing:border-box}.nqi>button{justify-self:start;grid-column:1/-1}
+/* 「載入中…」放在畫面正中間（不擋住按鈕） */
+#status:not([hidden]){position:fixed;inset:0;display:flex;align-items:center;justify-content:center;margin:0;font-size:17px;pointer-events:none;z-index:5;text-align:center;padding:0 24px}
