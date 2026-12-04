@@ -123,6 +123,8 @@ function initDiary(){
   $("dyJump").onchange=e=>{const v=e.target.value;if(/^\d{4}-\d{2}-\d{2}$/.test(v))dyGo(v)};
   $("dyText").oninput=()=>{$("dySave").disabled=!$("dyText").value.trim()&&!dyMood;clearTimeout(dyTimer);dyTimer=setTimeout(flushDiary,1500)};
   $("dySave").onclick=dySaveNow;
+  // 按下儲存時不要先讓輸入框失焦：失焦會先存草稿、畫面跳一下，手指放開時就不在按鈕上，這一下會沒按到
+  $("dySave").onpointerdown=$("dySave").onmousedown=e=>e.preventDefault();
   $("dyText").onblur=flushDiary;
   $("dyLockBtn").onclick=dyEditPin;
   $("dyUnlock").onclick=dyUnlock;$("dyPin").onkeydown=e=>{if(e.key==="Enter")dyUnlock()};
