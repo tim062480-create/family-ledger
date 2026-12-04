@@ -431,15 +431,14 @@ function enterLedger(kind){
   unsubs.push(cpCol.onSnapshot(sn=>{coupons=sn.docs.map(d=>({id:d.id,...d.data()}));if(loaded)renderCoupons()},()=>{}));
   unsubs.push(incCol.onSnapshot(sn=>{incomes=sn.docs.map(d=>({id:d.id,...d.data()}));if(loaded)render();schedulePublish()},()=>{}));
   notesSub();if(typeof diarySub==="function")diarySub();
-  unsubs.push(prefsRef.onSnapshot(sn=>{const d=sn.exists?sn.data():null;curPrefs=d;prefsSeen=true;applyBg(d&&d.bg);applyAppIcon();setQuote();if(view==="set"&&setSub==="look")renderLook();if(loaded)render()},()=>{}));
+  unsubs.push(prefsRef.onSnapshot(sn=>{const d=sn.exists?sn.data():null;curPrefs=d;prefsSeen=true;applyBg(bgOf(d));applyAppIcon();setQuote();if(view==="set"&&setSub==="look")renderLook();if(loaded)render()},()=>{}));
   render();window.scrollTo(0,0);
 }
 function renderLedgerSw(){
-  const sw=$("ledgerSw");sw.hidden=!curKey;if(sw.hidden)return;
+  const sw=$("ledgerSw");sw.hidden=!(curKey&&(hid||xLedgers.length));if(sw.hidden)return;
   const opts=[["me","我的帳"],...(hid?[["fam","全家的帳"]]:[]),...xLedgers.map(l=>["t:"+l.id,"✈️ "+l.name])],sig=JSON.stringify(opts);
   if(sw.dataset.sig!==sig){sw.dataset.sig=sig;sw.innerHTML="";
-    opts.forEach(([k,t])=>{const b=mkEl("button","",t);b.type="button";b.dataset.k=k;b.onclick=()=>{if(k!==curKey)enterLedger(k)};sw.appendChild(b)});
-    const p=mkEl("button","add","＋");p.type="button";p.title="新增帳本";p.setAttribute("aria-label","新增帳本（例如旅行帳）");p.onclick=newLedgerForm;sw.appendChild(p)}
+    opts.forEach(([k,t])=>{const b=mkEl("button","",t);b.type="button";b.dataset.k=k;b.onclick=()=>{if(k!==curKey)enterLedger(k)};sw.appendChild(b)});}
   [...sw.children].forEach(b=>{if(!b.dataset.k)return;b.classList.toggle("on",b.dataset.k===curKey);b.setAttribute("aria-pressed",String(b.dataset.k===curKey))});
   const on=sw.querySelector("button.on");if(on&&on.scrollIntoView&&sw.scrollWidth>sw.clientWidth)sw.scrollLeft=Math.max(0,on.offsetLeft-sw.clientWidth/2+on.offsetWidth/2);
 }
@@ -810,14 +809,15 @@ $("rcAdd").onclick=async()=>{
 };
 
 // ---- settings menu ----
-const SETS=[["ledger","這本帳本（改名、刪除）"],["guide","使用說明與示範"],["cat","額度與類別"],["recur","固定支出"],["family","家庭成員與邀請"],["share","分享給家人"],["goal","家庭存錢目標"],["remind","每日記帳提醒"],["look","背景與每日一句"],["export","匯出與備份"],["feedback","意見回饋"],["account","帳號"]];
+const SETS=[["ledger","這本帳本（改名、刪除）"],["newled","新增帳本（例如旅行帳）"],["guide","使用說明與示範"],["cat","額度與類別"],["recur","固定支出"],["family","家庭成員與邀請"],["share","分享給家人"],["goal","家庭存錢目標"],["remind","每日記帳提醒"],["look","背景與每日一句"],["export","匯出與備份"],["feedback","意見回饋"],["account","帳號"]];
 const setsFor=()=>SETS.filter(([k])=>isX()?!["share","family","goal","recur"].includes(k):k!=="ledger"&&!(curKey==="fam"&&k==="share"));
 function setTitle(k){if(curKey==="fam"&&k==="cat")return"共同帳的預算與類別";if(isX()&&k==="cat")return"預算與類別";return(SETS.find(x=>x[0]===k)||["",""])[1]}
 function setValue(k){
   if(k==="ledger")return xName();
+  if(k==="newled")return xLedgers.length?xLedgers.length+" 本":"";
   if(k==="family")return hid?hhName():"還沒有";
   if(k==="account")return(me&&me.email)||"";
-  if(k==="look")return(curPrefs&&curPrefs.bg?"有背景":"無背景")+"・"+(quoteOn()?"每日一句開":"每日一句關")+(quoteSetKey()?`・${quoteSetName(quoteSetKey())}`:"");
+  if(k==="look")return(!bgOf(curPrefs)?"無背景":bgOf(curPrefs)===BG_DEFAULT?"預設風景":"有背景")+"・"+(quoteOn()?"每日一句開":"每日一句關")+(quoteSetKey()?`・${quoteSetName(quoteSetKey())}`:"");
   if(k==="remind"){const t=curPrefs&&curPrefs.remindTime;return t?"每天 "+t:"未設定"}
   if(k==="goal")return goal?goal.name:(hid?"未設定":"需先加入家庭");
   if(!settings)return"";
@@ -833,7 +833,7 @@ function renderSet(){
   if(!setSub){
     menu.innerHTML="";
     setsFor().forEach(([k])=>{const b=document.createElement("button");b.type="button";b.className="mi";const a=document.createElement("span");a.textContent=setTitle(k);const v=document.createElement("span");v.textContent=(setValue(k)?setValue(k)+"  ":"")+"›";b.append(a,v);
-      b.onclick=()=>{if(k==="ledger"){editLedgerForm();return}setSub=k;sstate=null;["setupMsg","rcMsg","goalMsg","bgMsg","expMsg","shareMsg","bkMsg","fbMsg","remindMsg"].forEach(i=>{const e=$(i);if(e)e.textContent=""});render();window.scrollTo(0,0)};menu.appendChild(b)});
+      b.onclick=()=>{if(k==="ledger"){editLedgerForm();return}if(k==="newled"){newLedgerForm();return}setSub=k;sstate=null;["setupMsg","rcMsg","goalMsg","bgMsg","expMsg","shareMsg","bkMsg","fbMsg","remindMsg"].forEach(i=>{const e=$(i);if(e)e.textContent=""});render();window.scrollTo(0,0)};menu.appendChild(b)});
     return;
   }
   if(setSub==="cat"&&!sstate)openSetup();
@@ -1219,6 +1219,7 @@ $("bgFile").onchange=async e=>{
   catch(err){$("bgMsg").textContent="換背景失敗，請換一張照片試試"}
   e.target.value="";
 };
+$("bgDef").onclick=async()=>{if(!prefsRef)return;try{await prefsRef.set({bg:BG_DEFAULT},{merge:true});$("bgMsg").textContent="已換回預設風景"}catch(e){}};
 $("bgClear").onclick=async()=>{if(!prefsRef)return;try{await prefsRef.set({bg:""},{merge:true});$("bgMsg").textContent="已清除"}catch(e){}};
 
 // ---- music (original, generated in the browser) ----
@@ -1687,6 +1688,8 @@ function fitQuote(){
   const t=q.querySelector(".qt"),m=q.querySelector(".qmore");if(!t||!m)return;
   m.hidden=!(t.scrollHeight>t.clientHeight+2);
 }
+const BG_DEFAULT="bg-default.jpg";
+function bgOf(p){return p&&typeof p.bg==="string"?p.bg:BG_DEFAULT}  // 沒設過背景＝預設風景照；清除過（""）＝無背景
 function applyBg(url){$("bgLayer").style.backgroundImage=url?'url("'+url+'")':"";document.body.classList.toggle("hasbg",!!url)}
 function shrink(file){
   return new Promise((res,rej)=>{
@@ -2051,7 +2054,7 @@ function loginErr(e){
   const c=(e&&e.code)||"";if(!c||c==="auth/popup-closed-by-user"||c==="auth/cancelled-popup-request")return;
   $("loginMsg").textContent=c==="auth/unauthorized-domain"?"這個網址還沒加到 Firebase 的授權網域。":c==="auth/network-request-failed"?"網路連線有問題，請再試一次。":c==="auth/disallowed-useragent"?"這個 App 內建的瀏覽器不能用 Google 登入，請改用 Safari 或 Chrome 打開。":"登入失敗（"+c+"），請再試一次。";
 }
-function stopAll(){whoEdit=false;stopSubs();if(xlUnsub){try{xlUnsub()}catch(e){}}xlUnsub=null;xLedgers=[];notesReset();hhStop();clearTimeout(pubTimer);curKey=null;loaded=false;settings=null;expenses=[];incomes=[];coupons=[];bdays=[];curPrefs=null;hid=null;household=null;members={};others={};goal=null;contribs=[];view="home";setSub=null;applyBg("")}
+function stopAll(){whoEdit=false;stopSubs();if(xlUnsub){try{xlUnsub()}catch(e){}}xlUnsub=null;xLedgers=[];notesReset();hhStop();clearTimeout(pubTimer);curKey=null;loaded=false;settings=null;expenses=[];incomes=[];coupons=[];bdays=[];curPrefs=null;hid=null;household=null;members={};others={};goal=null;contribs=[];view="home";setSub=null;applyBg(BG_DEFAULT)}
 async function onUser(u){
   stopAll();me=u||null;joinInfo=null;
   if(!u){myId=null;profile=null;authState="out";render();return}

@@ -260,7 +260,8 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
 
   // 5b. 自己新增的帳本（旅行帳）
   await pg.evaluate(() => window.scrollTo(0, 0)); await wait(300);
-  await pg.click("#ledgerSw button.add"); await wait(150);
+  ok(!(await pg.$("#ledgerSw button.add")), "ledger switch has no ＋ button");
+  await tab("#tabSet"); await pg.click("#setMenu .mi:has-text('新增帳本')"); await wait(150);
   await pg.fill("#fs_n", "日本旅行"); await pg.fill("#fs_b", "30000"); await pg.click("#fsSave"); await wait(500);
   const tripKey = await pg.evaluate(() => Object.keys(__store).find(k => /^users\/u1\/ledgers\/[^/]+$/.test(k) && !k.endsWith("/main")));
   ok(!!tripKey && (await pg.evaluate(k => __store[k].kind === "trip" && __store[k].name === "日本旅行" && __store[k].defaultAllowance === 30000, tripKey)), "trip ledger created under the user");
@@ -428,6 +429,11 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   ok(await pg.isVisible("#who"), "the avatar button still opens the picker");
   await pg.evaluate(() => { setAutoWho(false); setPicked(true); render(); }); await wait(300);
   // 讀經
+  // 預設背景：沒設過＝風景照、清除＝無背景、可換回預設
+  ok((await pg.$eval("#bgLayer", e => e.style.backgroundImage)).includes("bg-default.jpg") && await pg.$eval("body", b => b.classList.contains("hasbg")), "default background is the landscape photo");
+  await tab("#tabSet"); await pg.click("#setMenu .mi:has-text('背景與每日一句')"); await wait(150);
+  await pg.click("#bgClear"); await wait(300); ok((await pg.$eval("#bgLayer", e => e.style.backgroundImage)) === "" && !(await pg.$eval("body", b => b.classList.contains("hasbg"))), "清除背景 removes it (stays off)");
+  await pg.click("#bgDef"); await wait(300); ok((await pg.$eval("#bgLayer", e => e.style.backgroundImage)).includes("bg-default.jpg"), "用預設風景 brings the landscape back");
   await tab("#tabRead"); await wait(800);
   ok((await pg.$$("#rdMain .rdbook")).length === 6 && await pg.isVisible("#rdHelp") && !(await pg.innerText("#rdHelp")).includes("簡琮諺"), "讀經 shelf shows six books with a short note");
   ok((await pg.getAttribute("#rdMain .rdbook", "data-id")) === "wls", "無量壽經 is first on the 讀經 shelf");
@@ -603,8 +609,7 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   await tab("#tabSet"); await pg.click("#setMenu .mi:has-text('家庭成員與邀請')"); await wait(200);
   await pg.click("#famCard button:has-text('離開這個家')"); await pg.click("#fsSave"); await wait(600);
   ok(!(await pg.evaluate(() => "households/" + Object.keys(__store).find(k => /^households\/[^/]+$/.test(k)).split("/")[1] + "/members/u2" in __store)), "member left the household");
-  ok(await pg.isVisible("#ledgerSw button.add") && !(await pg.$("#ledgerSw button[data-k=fam]")), "after leaving: no 全家的帳, ＋ still there to add a ledger");
-  await tab("#tabSet"); ok(!(await pg.innerText("#setMenu")).includes("新增帳本"), "設定 no longer lists 新增帳本 (use ＋ at the top)");
+  ok(await pg.isHidden("#ledgerSw"), "ledger switch hidden after leaving");
 
   ok(errs.length === 0, "no page errors " + JSON.stringify(errs));
   await b.close(); server.close();
