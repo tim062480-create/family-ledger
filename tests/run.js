@@ -72,6 +72,12 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   ok(pv.length === 2 && pv[0].includes("|120|") && pv[1].includes("|30|"), "parses 中文數字 and two items: " + JSON.stringify(pv));
   await pg.click("#confirm"); await wait(300);
   ok((await pg.innerText("#vmsg")).includes("已記帳"), "confirm writes entries");
+  await pg.fill("#vtext", "退貨 -350"); await pg.click("#parse"); await wait(150);
+  ok((await pg.$eval("#preview .pv select", s => s.value)) === "inc:", "退貨 shows as 收入 in the preview");
+  await pg.click("#confirm"); await wait(300);
+  ok(await pg.evaluate(() => Object.entries(__store).some(([k, v]) => /^users\/u1\/ledgers\/main\/incomes\//.test(k) && v.amount === 350 && v.note === "退貨")), "退貨 is saved as 收入 350");
+  await pg.fill("#vtext", "沒有數字"); await pg.click("#parse"); await wait(150);
+  ok((await pg.innerText("#vmsg")).includes("沒有看到金額"), "typed text without an amount gets a typing hint (not 聽)");
   ok(JSON.stringify(await pg.evaluate(() => localParse("活大素食 62 晚餐").map(x => [x.note, x.amount, x.remark]))) === JSON.stringify([["活大素食", 62, "晚餐"]]), "text after the amount becomes 備註");
   ok(JSON.stringify(await pg.evaluate(() => localParse("豆花 65 下午茶 小時堂 100 午餐 蛋餅 25 早餐").map(x => [x.note, x.amount, x.remark, x.category]))) === JSON.stringify([["豆花", 65, "下午茶", "餐飲"], ["小時堂", 100, "午餐", "餐飲"], ["蛋餅", 25, "早餐", "餐飲"]]), "meal words without commas stay with their own item; 豆花 is 餐飲");
   ok(await pg.evaluate(() => ["回台北 150", "回家車錢 200", "客運 120", "統聯 280"].every(x => localParse(x)[0].category === "交通")), "回台北、客運 count as 交通");

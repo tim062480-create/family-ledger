@@ -20,7 +20,8 @@ KEYS["食物"]=KEYS["餐飲"];
 KEYS["交通"]=/捷運|捷运|公車|公车|火車|火车|高鐵|高铁|台鐵|臺鐵|台铁|區間車|自強號|莒光號|客運|客运|統聯|统联|國光|国光|車票|车票|機票|机票|船票|車錢|车钱|車資|车资|路費|路费|過路費|etag|計程|计程|小黃|uber|ubike|youbike|加油|機車|机车|停車|停车|油錢|悠遊卡|一卡通|交通|(?:回|去|到|往|搭車到|坐車回)(?:羅東|罗东|礁溪|頭城|头城|蘇澳|苏澳|冬山|五結|三星|壯圍|員山|淡水|板橋|板桥|永和|中和|新店|三重|新莊|新庄|土城|汐止|林口|竹北|中壢|中坜|台大|臺大|台北|臺北|台北市|新北|桃園|桃园|新竹|苗栗|台中|臺中|彰化|南投|雲林|云林|嘉義|嘉义|台南|臺南|高雄|屏東|屏东|宜蘭|宜兰|花蓮|花莲|台東|臺東|基隆|澎湖|金門|金门|馬祖|马祖|家|老家|宿舍|學校|学校|公司)/i;
 KEYS["攀岩"]=/攀岩|岩館|岩馆|抱石|岩鞋|粉袋/;
 KEYS["洗衣服"]=/洗衣|烘衣|洗衣服|自助洗|投幣洗/;
-KEYS["捐款"]=/捐/;
+KEYS["捐款"]=/捐|香油錢|添香油|香油|光明燈|安太歲|功德金/;  // 香油錢比「油錢」長，會優先配到這裡
+KEYS["餐飲"]=new RegExp(KEYS["餐飲"].source+"|買菜|菜市場|青菜|蔬菜|市場");
 const SITE_URL=location.origin+location.pathname.replace(/index\.html$/,"");
 const REPO_URL="https://github.com/tim062480-create/family-ledger";
 const JOIN=(new URLSearchParams(location.search).get("join")||"").trim();
@@ -190,6 +191,7 @@ function guess(s){
 function findDate(t){
   const base=new Date(today()+"T00:00:00Z");
   let m=t.match(/(\d{1,2})\s*[\/月.]\s*(\d{1,2})\s*[日號号]?/);
+  if(m&&/\./.test(m[0])&&!/\d/.test(t.replace(m[0],"")))m=null;  // 「影印 3.5」：只有這個數字時是金額，不是 3 月 5 日
   if(m){const mo=+m[1],dd=+m[2];if(mo>=1&&mo<=12&&dd>=1&&dd<=31)return{date:`${base.getUTCFullYear()}-${String(mo).padStart(2,"0")}-${String(dd).padStart(2,"0")}`,rest:t.replace(m[0]," ")}}
   if(/前天/.test(t)){base.setUTCDate(base.getUTCDate()-2);return{date:iso(base),rest:t.replace("前天"," ")}}
   if(/昨天/.test(t)){base.setUTCDate(base.getUTCDate()-1);return{date:iso(base),rest:t.replace("昨天"," ")}}
@@ -212,6 +214,10 @@ const BRANDS=[/7-?11|7-?eleven|seven-?eleven/ig,/85度C/ig,/50嵐/g,/21世紀/g,
 function preNorm(t){
   t=String(t||"").replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[＄$]\s*(?=\d)/g,"").replace(/(\d),(?=\d{3}\b)/g,"$1");
   t=t.replace(/([零〇一二兩两三四五六七八九十百千萬万]+)\s*(元|塊|块|圓)/g,(m,n,u)=>{const v=cn2num(n);return v?v+u:m});
+  // 沒寫「元」的國字金額（三百五、兩千、一百、一萬二）：至少兩個字、有十百千萬，後面不是量詞或分數、年齡、日期
+  t=t.replace(/(^|[^第週周星期禮拜初])([零〇一二兩两三四五六七八九十百千萬万]{2,})(?![分歲岁年月日號号點点名度級级樓楼週周天次個个人杯份張张件顆颗包瓶罐盒片支條条碗盤盘串倍])/g,(m,p,n)=>{if(!/[十百千萬万]/.test(n))return m;const v=cn2num(n);return v?p+" "+v+" ":m});
+  // 阿拉伯數字＋萬／千：1.2萬、3千
+  t=t.replace(/(\d+(?:\.\d+)?)\s*(萬|万|千)(?![分歲岁年])/g,(m,n,u)=>String(Math.round(+n*(u==="千"?1000:10000))));
   const keep=[];BRANDS.forEach(re=>{t=t.replace(re,m=>{keep.push(m);return"\uE000"+String.fromCharCode(0xE100+keep.length-1)})});
   return{t,keep};
 }
@@ -219,6 +225,7 @@ const unBrand=(x,keep)=>String(x||"").replace(/\uE000([\uE100-\uE1FF])/g,(m,c)=>
 const CNUM={"一":1,"二":2,"兩":2,"两":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9,"十":10};
 const MEAL_W=/^\s*(早午餐|早餐|午餐|晚餐|宵夜|消夜|下午茶|點心|午茶|早點)(?=\s|$)/;
 const QTY_AFTER=/^(杯|份|個|个|張|张|件|顆|颗|包|瓶|罐|盒|次|人|樓|楼|週|周|號|号|天|入|片|支|條|条|碗|盤|盘|串)/;
+const INC_CAT="inc:";  // 預覽裡「收入（退款、別人還錢）」
 const escRe=s=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
 function localParse(t0){
   const pn=preNorm(t0),t=pn.t,ub=x=>unBrand(x,pn.keep);
@@ -254,10 +261,10 @@ function localParse(t0){
   while((m=AM.exec(rest))){
     const s=m.index,e=s+m[0].length,prev=rest[s-1]||"",after=rest.slice(s+m[1].length);
     if(/[A-Za-z第]/.test(prev)||(!/^\s*(元|塊|块|圓)/.test(after)&&QTY_AFTER.test(after))||+m[1]<=0)continue;
-    ams.push({s,e,v:+m[1]});
+    ams.push({s,e,v:+m[1],neg:/[-－−]/.test(prev)});
   }
   if(!ams.length)return[];
-  const clean=s=>s.replace(/^[\s元塊块,，、;；。.]+/,"").replace(/花了|共花|一共|總共|买了|買了|還有|然後|以及|加上/gi," ").replace(/(^|\s)(花|買|买|共)(?=\s|$)/g," ").replace(/^(花|買|买)(?=\S)/," ").replace(/[,，、;；。.](?!\d)/g," ").replace(/\s+/g," ").trim();
+  const clean=s=>s.replace(/^[\s元塊块,，、;；。.]+/,"").replace(/花了|共花|一共|總共|买了|買了|還有|然後|以及|加上/gi," ").replace(/(^|\s)(花|買|买|共)(?=\s|$)/g," ").replace(/^(買|买)(?=\S{2})/," ").replace(/^[\s+＋\-－−]+|[\s+＋\-－−]+$/g,"").replace(/[,，、;；。.](?!\d)/g," ").replace(/\s+/g," ").trim();
   const lite=s=>s.replace(/[,，、;；。]/g," ").replace(/\s+/g," ").trim();
   const it=ams.map(()=>({B:"",A:""}));
   it[0].B=rest.slice(0,ams[0].s);
@@ -307,6 +314,7 @@ function localParse(t0){
     if(!cat)cat=guess(desc+" "+remark);
     let nd=desc;
     if(/券|劵|禮物卡/.test(desc+remark)){const st=desc.replace(/用|使用|付了|付|買了|買/g,"");cat="coupon:"+st;nd=toT(st).replace(CPW,"").trim()||desc}
+    if(ams[i].neg||/退貨|退款|退費|退錢|退回|還我|還給我|refund/i.test(desc+" "+remark))cat=INC_CAT;  // 退貨、別人還錢：記成收入
     return{category:cat,amount:ams[i].v,date:f.date,note:nd,remark};
   });
 }
@@ -317,6 +325,7 @@ function renderPreview(){
     const dt=document.createElement("input");dt.type="date";dt.value=it.date;dt.onchange=()=>it.date=dt.value;
     const sel=document.createElement("select");
     cats().forEach(c=>{const o=document.createElement("option");o.value=o.textContent=c.name;if(c.name===it.category)o.selected=true;sel.appendChild(o)});
+    {const o=document.createElement("option");o.value=INC_CAT;o.textContent="💰 收入（退款、別人還錢）";if(it.category===INC_CAT)o.selected=true;sel.appendChild(o)}
     {const all=wallets(),opts=all.filter(w=>w.balance>0||("coupon:"+w.store)===it.category).map(w=>["coupon:"+w.store,`用${w.store}優惠券（剩 ${fmt(w.balance)}）`]);
      const cs=String(it.category);
      if(cs.startsWith("coupon:")&&!all.some(w=>"coupon:"+w.store===cs))opts.push([cs,`用${cs.slice(7)}優惠券（還沒新增）`]);
@@ -355,7 +364,7 @@ function setupVoice(){
     const arr=localParse(text);$("vmsg").textContent="";
     items=normItems(arr);
     if(vPh.length){const t=items.find(x=>!isCp(x.category));if(t){placeFromPhotos(vPh,t.place,v=>{t.place=v});t.ph=vPh;vPh=[];renderVPh()}}
-    if(!items.length)$("vmsg").textContent="沒有聽出金額，請再說一次或手動輸入";
+    if(!items.length)$("vmsg").textContent="沒有看到金額，寫成「買菜 350」這樣就可以；也可以按語音再說一次";
     else{const miss=items.filter(x=>String(x.category).startsWith("coupon:")&&!wallets().some(w=>"coupon:"+w.store===x.category)).map(x=>x.category.slice(7));
       if(miss.length)$("vmsg").textContent=`還沒有${miss[0]}的優惠券。可以先說「新增${miss[0]}禮券 500 三張」，或在優惠券卡片按＋新增`}
     renderPreview();
@@ -374,6 +383,7 @@ function setupVoice(){
           if(!st||!(st in bal)){keep.push(it);probs.push(`還沒有${st||"這家"}的優惠券，可以說「新增${st||"全聯"}禮券 500 三張」，或在優惠券卡片按＋新增`);continue}
           if(bal[st]<it.amount){keep.push(it);probs.push(`${st}優惠券只剩 ${fmt(bal[st])}，不夠扣 ${fmt(it.amount)}`);continue}
           await cpCol.add({...byFields(),store:st,type:"use",amount:it.amount,date:d,month:d.slice(0,7),note:nt,ts:Date.now()});bal[st]-=it.amount;it.done=true;done++}
+        else if(c===INC_CAT){await incCol.add({...byFields(),date:d,month:d.slice(0,7),amount:it.amount,note:nt||"退款"});it.done=true;done++}
         else{const ref=col.doc(),ph=(it.ph||[]).length?await uploadPhotos(ref.id,d,it.ph):[];
           await ref.set({...byFields(),date:d,month:d.slice(0,7),category:c,amount:it.amount,note:(it.note||"").trim(),remark:(it.remark||"").trim(),...(ph.length?{ph}:{}),...((it.place||"").trim()?{place:it.place.trim()}:{})});it.done=true;done++}
       }
@@ -1048,7 +1058,7 @@ function normItems(arr){
     let cat=String(a.category||"");const note=String(a.note||""),remark=String(a.remark||"");
     let face=Math.round(+a.face||0),count=Math.round(+a.count||0);
     if(/^(coupon|cpadd):/.test(cat)){const kind=cat.slice(0,cat.indexOf(":"));cat=kind+":"+matchWallet(cat.slice(kind.length+1)||note)}
-    else if(!ok.has(cat))cat=guess(note+" "+remark);
+    else if(cat!==INC_CAT&&!ok.has(cat))cat=guess(note+" "+remark);
     let amount=Math.round(+a.amount)||0;
     if(cat.startsWith("cpadd:")){if(!count)count=1;if(!face)face=amount&&count?Math.round(amount/count):0;if(!amount)amount=face*count}
     let nNote=note,nRem=remark;
