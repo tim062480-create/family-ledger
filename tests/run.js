@@ -616,6 +616,9 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   await pg.evaluate(() => firebase.auth().signOut()); await wait(200);
   await loginAs("u2", "測試媽媽");
   await tab("#tabSet"); await pg.click("#setMenu .mi:has-text('家庭成員與邀請')"); await wait(200);
+  ok(/在線上/.test(await pg.innerText("#famCard")), "family page shows when other members were online: " + (await pg.innerText("#famCard")).replace(/\n/g, " ").slice(0, 120));
+  await pg.click("#seenToggle"); await wait(400);
+  ok((await pg.innerText("#famCard")).includes("家人看不到你在不在線上") && await pg.evaluate(() => Object.entries(__store).some(([k, v]) => /\/members\/u2$/.test(k) && v.hideOnline === true)), "a member can hide their own online status");
   await pg.click("#famCard button:has-text('離開這個家')"); await pg.click("#fsSave"); await wait(600);
   ok(!(await pg.evaluate(() => "households/" + Object.keys(__store).find(k => /^households\/[^/]+$/.test(k)).split("/")[1] + "/members/u2" in __store)), "member left the household");
   ok(await pg.isHidden("#ledgerSw"), "ledger switch hidden after leaving");

@@ -1799,6 +1799,22 @@ $("shareLevel").onchange=async e=>{
 };
 
 // ---- households: members, invites ----
+// ---- 家人是否在線上：App 開著（畫面在前景）時，每 2 分鐘在自己的成員資料記一次上線時間 ----
+const SEEN_EVERY=120000,ONLINE_MS=180000;
+function seenBeat(minGap){
+  if(!hid||!myId||!DB||document.visibilityState==="hidden")return;const m=members[myId];if(!m||m.hideOnline)return;
+  if(minGap&&Date.now()-(+m.seen||0)<minGap)return;
+  DB.doc(`households/${hid}/members/${myId}`).update({seen:Date.now()}).catch(()=>{});
+}
+setInterval(()=>{seenBeat(0);if(view==="set"&&setSub==="family"&&hid)renderFamilyPage()},SEEN_EVERY);
+document.addEventListener("visibilitychange",()=>seenBeat(60000));
+function seenText(m){
+  if(m.hideOnline)return"";const s=+m.seen||0;if(!s)return"";const d=Date.now()-s;
+  if(d<ONLINE_MS)return"🟢 在線上";if(d<3600e3)return`${Math.max(1,Math.round(d/60000))} 分鐘前在線上`;
+  const t=new Date(s+8*3600e3).toISOString(),day=t.slice(0,10),td=today();
+  if(day===td)return`今天 ${t.slice(11,16)} 在線上`;if(day===addDays(td,-1))return"昨天在線上";
+  const n=Math.round((new Date(td)-new Date(day))/864e5);return n<30?`${n} 天前在線上`:"很久沒上線";
+}
 function hhStop(){hhUnsubs.forEach(f=>{try{f()}catch(e){}});hhUnsubs=[]}
 function rerenderHH(){if(curKey)render()}
 function pickHousehold(h){
@@ -1806,7 +1822,7 @@ function pickHousehold(h){
   if(!hid){rerenderHH();return}
   const id=hid;
   hhUnsubs.push(DB.doc(`households/${id}`).onSnapshot(sn=>{if(hid!==id)return;if(!sn.exists){dropHousehold(id);return}household=sn.data();goal=household.goal||null;rerenderHH()},()=>{if(hid===id)dropHousehold(id)}));
-  hhUnsubs.push(DB.collection(`households/${id}/members`).onSnapshot(sn=>{if(hid!==id)return;members={};sn.docs.forEach(d=>{members[d.id]={id:d.id,...d.data()}});if(sn.docs.length&&!members[myId]){dropHousehold(id);return}rerenderHH();schedulePublish()},()=>{}));
+  hhUnsubs.push(DB.collection(`households/${id}/members`).onSnapshot(sn=>{if(hid!==id)return;members={};sn.docs.forEach(d=>{members[d.id]={id:d.id,...d.data()}});if(sn.docs.length&&!members[myId]){dropHousehold(id);return}seenBeat(110000);rerenderHH();schedulePublish()},()=>{}));
   hhUnsubs.push(DB.collection(`households/${id}/shares`).onSnapshot(sn=>{if(hid!==id)return;others={};sn.docs.forEach(d=>{others[d.id]=d.data()});if(loaded)renderFam()},()=>{}));
   hhUnsubs.push(DB.collection(`households/${id}/contrib`).onSnapshot(sn=>{if(hid!==id)return;contribs=sn.docs.map(d=>({id:d.id,...d.data()}));if(loaded)renderGoal()},()=>{}));
   schedulePublish();
@@ -1879,9 +1895,12 @@ function renderFamilyPage(){
     const r=mkEl("div","mem");r.appendChild(avatarEl(m));
     const w=mkEl("div","mwho"),nb=mkEl("b","",m.name||"家人");w.appendChild(nb);
     const tags=[];if(household&&household.owner===m.id)tags.push("擁有者");if(m.id===myId)tags.push("你");
+    if(m.id!==myId){const st=seenText(m);if(st)tags.push(st)}else if(m.hideOnline)tags.push("家人看不到你在不在線上");
     if(tags.length)w.appendChild(mkEl("small","",tags.join("・")));r.appendChild(w);
     const act=mkEl("span","mact");
-    if(m.id===myId){const b=mkEl("button","ghost sm","改稱呼");b.type="button";b.onclick=()=>openForm({title:"在這個家你叫什麼？",sub:"例如 媽媽、爸爸、姐姐、弟弟。家人會看到這個稱呼。",fields:[{key:"n",label:"稱呼",value:m.name||"",full:true}],validate:()=>fv("n")?"":"請填稱呼",onSave:()=>DB.doc(`households/${hid}/members/${myId}`).update({name:fv("n").slice(0,20)})});act.appendChild(b)}
+    if(m.id===myId){const b=mkEl("button","ghost sm","改稱呼");b.type="button";b.onclick=()=>openForm({title:"在這個家你叫什麼？",sub:"例如 媽媽、爸爸、姐姐、弟弟。家人會看到這個稱呼。",fields:[{key:"n",label:"稱呼",value:m.name||"",full:true}],validate:()=>fv("n")?"":"請填稱呼",onSave:()=>DB.doc(`households/${hid}/members/${myId}`).update({name:fv("n").slice(0,20)})});act.appendChild(b);
+      const hb=mkEl("button","ghost sm",m.hideOnline?"讓家人看到我在線上":"不讓家人看到我在線上");hb.type="button";hb.id="seenToggle";
+      hb.onclick=async()=>{hb.disabled=true;try{await DB.doc(`households/${hid}/members/${myId}`).update(m.hideOnline?{hideOnline:false,seen:Date.now()}:{hideOnline:true,seen:0});toast(m.hideOnline?"家人看得到你在不在線上了":"家人看不到你在不在線上了")}catch(e){toast("沒有存到，請再試一次")}hb.disabled=false};act.appendChild(hb)}
     else if(owner){
       const b1=mkEl("button","ghost sm","設為擁有者");b1.type="button";b1.onclick=()=>openForm({title:`把擁有者轉給${m.name||"家人"}？`,sub:"擁有者可以移除成員。轉出以後，你還是這個家的成員。",fields:[],okLabel:"轉給他",onSave:()=>DB.doc(`households/${hid}`).update({owner:m.id})});
       const b2=mkEl("button","ghost sm","移除");b2.type="button";b2.onclick=()=>openForm({title:`把${m.name||"家人"}移出這個家？`,sub:"移除後對方看不到全家的帳，你也看不到他分享的帳。他自己的帳不會被刪掉。",fields:[],okLabel:"移除",onSave:async()=>{await DB.doc(`households/${hid}/shares/${m.id}`).delete().catch(()=>{});await DB.doc(`households/${hid}/members/${m.id}`).delete()}});
