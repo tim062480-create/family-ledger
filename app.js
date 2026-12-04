@@ -59,11 +59,13 @@ function render(){
   if(!loaded){$("status").hidden=false;$("status").textContent="載入中…";$("wizard").hidden=true;$("app").hidden=true;return}
   if(needWho()){renderWho("in");["app","wizard","quote","subline","datebar","ledgerSw","tabbar","acctBtn","musicBtn"].forEach(i=>{$(i).hidden=true});$("backBtn").hidden=true;$("appTitle").hidden=false;return}
   $("who").hidden=true;
-  if(!settings){showWizard();$("app").hidden=true;$("backBtn").hidden=true;return}
+  if(!settings){showWizard();$("app").hidden=true;$("quote").hidden=true;$("backBtn").hidden=true;return}  // 設定精靈時先不顯示每日一句，精靈放最上面
   $("wizard").hidden=true;
   {const inSet=view==="set"||view==="cal"||view==="bd"||view==="note"||view==="ai"||view==="diary"||view==="read";$("quote").hidden=inSet||!quoteOn();$("subline").hidden=inSet;$("datebar").hidden=inSet}
   if(view==="set")renderSet();
   {const v=$("voice");if(view==="month"){if(v.parentElement!==$("vMonth"))$("vMonth").insertBefore(v,$("monthTitle").nextSibling)}else if(v.parentElement!==$("vHome"))$("vHome").insertBefore(v,$("vHome").firstChild)}
+  // 還沒選每日一句時，選擇卡放在「記一筆」下面，不要把記一筆擠到畫面外
+  {const q=$("quote"),v=$("voice");if(q.classList.contains("qpick")&&view==="home"&&v.parentElement===$("vHome")){if(v.nextElementSibling!==q)v.after(q)}else if(q.nextElementSibling!==$("status"))$("status").before(q)}
   {const hr=$("homeRemind"),vh=$("vHome");if(vh.firstChild!==hr)vh.insertBefore(hr,vh.firstChild)}
   {const homeish=!["set","cal","bd","note","ai","diary","read"].includes(view);
    if(curKey==="me"&&((homeish&&!feat("rec"))||(view==="note"&&!feat("note"))||((view==="cal"||view==="bd")&&!feat("bd"))||(view==="diary"&&!feat("diary"))||(view==="read"&&!feat("read"))||(view==="ai"&&!feat("ai")))){const fv=firstView();if(fv!==view&&!(homeish&&fv==="home")){view=fv;if(fv==="note"&&typeof goNotes==="function"){goNotes();return}return render()}}
@@ -1454,8 +1456,10 @@ function bdRow(x){
 }
 function renderBdCard(){
   const c=$("bdCard");c.innerHTML="";
-  const h=document.createElement("div");h.className="lhead";const t=document.createElement("h2");t.textContent="近期生日";const a=document.createElement("button");a.type="button";a.className="ghost sm";a.textContent="生日名單";a.onclick=()=>{view="bd";render();window.scrollTo(0,0)};h.append(t,a);c.appendChild(h);
-  if(!bdays.length){const p=document.createElement("p");p.className="sub";p.style.margin="6px 0 0";p.textContent="還沒有生日名單。按「生日名單」新增家人、朋友、同學的生日（國曆、農曆都可以）。";c.appendChild(p);return}
+  const h=document.createElement("div");h.className="lhead";const t=document.createElement("h2");t.textContent="近期生日";const a=document.createElement("button");a.type="button";a.className="ghost sm";a.textContent="生日名單";a.onclick=()=>{view="bd";render();window.scrollTo(0,0)};
+  const nb=document.createElement("button");nb.type="button";nb.className="sm";nb.id="bdQuickAdd";nb.textContent="＋ 新增生日";nb.onclick=()=>editBday(null);  // 直接新增，不用先進生日名單
+  const bx=document.createElement("div");bx.className="bt";bx.style.marginTop="0";bx.append(nb,a);h.append(t,bx);c.appendChild(h);
+  if(!bdays.length){const p=document.createElement("p");p.className="sub";p.style.margin="6px 0 0";p.textContent="還沒有生日名單。按「＋ 新增生日」加家人、朋友、同學的生日（國曆、農曆都可以）。";c.appendChild(p);return}
   let up=upcoming(30);const more=upcoming(366);
   if(up.length<3)up=more.slice(0,3);
   up.slice(0,5).forEach(x=>c.appendChild(bdRow(x)));

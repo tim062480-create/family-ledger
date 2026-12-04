@@ -45,6 +45,7 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   await pg.evaluate(() => localStorage.setItem("__nextuser", JSON.stringify({ uid: "u1", name: "測試弟弟" })));
   await pg.click(".loginBtn >> nth=0"); await wait(500);
   ok(await pg.isVisible("#wizard"), "wizard after first sign-in");
+  ok(await pg.isHidden("#quote"), "每日一句 is not shown above the setup wizard");
   await pg.click("#acctBtn"); await wait(300);
   ok(await pg.isVisible("#who") && await pg.isHidden("#wizard"), "account button works even before setup is finished");
   ok(await pg.isVisible("#whoSwitch"), "picker offers switching to another Google account");
@@ -63,6 +64,7 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   const icsText = fs.readFileSync(await ics.path(), "utf8"); ok(/RRULE:FREQ=DAILY/.test(icsText) && /TZID=Asia\/Taipei/.test(icsText), "calendar file repeats daily in Taipei time");
   await pg.click("#wizard button:has-text('完成')"); await wait(400);
   ok(await pg.isVisible("#voice"), "home with 記一筆 after wizard");
+  ok(await pg.evaluate(() => { const q = document.getElementById("quote"); return !q.classList.contains("qpick") || document.getElementById("voice").nextElementSibling === q; }), "每日一句 picker sits below 記一筆, not above it");
   await wait(400);
   ok(!(await pg.isVisible("#fsheet")), "password offer is not repeated");
 
@@ -194,6 +196,8 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   ok((await pg.evaluate(() => __store["users/u1/prefs/memo"] && __store["users/u1/prefs/memo"].text)) .startsWith("學校 不要忘東忘西！"), "隨手記 autosaves");
   await tab("#tabCal"); await wait(300);
   ok((await pg.$$eval("#calGrid .l.plan", ls => ls.length)) === 0, "birthday calendar does not show notebook items");
+  await pg.click("#bdQuickAdd"); await wait(200);
+  ok(await pg.isVisible("#fsheet") && (await pg.innerText("#fsheet")).includes("新增生日"), "＋ 新增生日 on the 生日 page opens the form directly"); await pg.click("#fsCancel"); await wait(150);
   ok((await pg.innerText("#vCal .vhd h2")) === "朋友和家人生日", "birthday page has its heading");
   ok(JSON.stringify(await pg.$$eval("#tabbar .tab span", s => s.map(x => x.textContent))) === JSON.stringify(["記帳", "記事本", "日記", "讀經", "生日", "AI 輸入", "設定"]), "tab order 記帳・記事本・日記・讀經・生日・AI 輸入・設定");
   await tab("#tabRec"); await wait(300);
