@@ -406,8 +406,14 @@
         <li>搜尋並加入「設定專注模式」，設成「開啟」「勿擾模式」（或你要的專注模式），時間選「直到關閉」。</li>
         <li>按最上面的名稱，改成「讀經專注」（要跟上面的捷徑名稱一樣）。</li>
         <li>回到這裡按「試試看」；第一次 iPhone 會問要不要允許，按允許就好。</li></ol></details>
+      <label class="nsw"><input type="checkbox" id="rfOff" checked> <span>退出讀經時自動關掉專注模式<small>只有這次是用 App 打開的才會關；要再做一個「關閉用的捷徑」</small></span></label>
+      <label class="fld">關閉用的捷徑名稱<input id="rfOffName" maxlength="30" value="讀經專注結束"></label>
+      <details><summary>關閉用的捷徑怎麼做</summary><ol>
+        <li>在「捷徑」App 再新增一個捷徑，加入「設定專注模式」，設成「關閉」。</li>
+        <li>名稱改成「讀經專注結束」（要跟上面一樣），回到這裡按「試試關閉」。</li>
+        <li>按左上「‹」退出閱讀時會自動關掉；直接滑回主畫面離開的話，網頁沒辦法幫你關。</li></ol></details>
       <p class="sub">Android：時間到一樣會提醒你，請從通知欄打開「勿擾」或「專注模式」。</p>
-      <div class="bt"><button type="button" id="rfTry" class="ghost">試試看</button></div>
+      <div class="bt"><button type="button" id="rfTry" class="ghost">試試看</button><button type="button" id="rfTryOff" class="ghost">試試關閉</button></div>
       <p class="sub" id="rfMsg"></p>
     </div>
   </section>

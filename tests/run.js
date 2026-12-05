@@ -403,6 +403,7 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   ok(!(await pg.isChecked("#rfOn")) && await pg.isHidden("#rfBox"), "讀經專注模式 page starts switched off");
   await pg.check("#rfOn"); await wait(300);
   ok(await pg.isVisible("#rfBox") && (await pg.evaluate(() => rdPref().focusMin)) === 15 && (await pg.innerText("#rfBox")).includes("捷徑"), "turning it on shows minutes and the iPhone 捷徑 setup steps");
+  ok(await pg.isChecked("#rfOff") && (await pg.inputValue("#rfOffName")) === "讀經專注結束", "退出讀經時自動關掉 is on with a 關閉 shortcut name");
   await pg.uncheck("#rfOn"); await wait(300); ok((await pg.evaluate(() => rdPref().focusMin)) === 0, "turning it off saves 0");
   await tab("#tabSet"); await wait(300); await pg.click("#setMenu .mi:has-text('使用說明與示範')"); await wait(300);
   ok(await pg.isVisible("#guideVid") && (await pg.$$("[data-sub='guide'] details")).length >= 14, "設定 has 使用說明與示範 with the video and a guide");
@@ -469,7 +470,11 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   await pg.evaluate(() => rdFocusAdd(60001)); await wait(100);
   ok(await pg.isVisible("#rdFocus") && (await pg.innerText("#rdFocus")).includes("已經讀經 5 分鐘了"), "after reading longer than the set minutes, asks whether to turn on 專注模式");
   await pg.click("#rdFocusNo"); await wait(100);
-  ok(await pg.isHidden("#rdFocus"), "不用 closes the prompt"); await pg.evaluate(() => rdSet({ focusMin: 0 }));
+  ok(await pg.isHidden("#rdFocus"), "不用 closes the prompt");
+  ok(await pg.evaluate(() => rdFocusExit() === false), "exiting does not run the 關閉 shortcut if 專注模式 was not turned on by the app");
+  ok(await pg.evaluate(() => { rdFocusOn = true; return rdFocusExit() === true && rdFocusOn === false; }), "exiting runs the 關閉 shortcut once when the app turned 專注模式 on");
+  ok(await pg.evaluate(() => { rdSet({ focusOff: false }); rdFocusOn = true; const r = rdFocusExit(); rdSet({ focusOff: true }); return r === false; }), "auto 關閉 can be switched off");
+  await pg.evaluate(() => rdSet({ focusMin: 0 }));
   await pg.click("#rdSetBtn"); await pg.click("#rdThemes button[data-t='night']"); await pg.click("#rdBigger"); await wait(200);
   ok(await pg.evaluate(() => document.getElementById("rdOver").dataset.theme === "night" && rdPref().size === 20), "reader theme and font size can change");
   await pg.click("#rdSetBtn"); await pg.evaluate(() => document.getElementById("rdNext").click()); await wait(800);

@@ -116,7 +116,7 @@ let rdScrollY=0;
 function rdLockBody(on){const b=document.body;
   if(on){if(b.classList.contains("rdlock"))return;rdScrollY=window.scrollY||0;b.classList.add("rdlock");b.style.top=(-rdScrollY)+"px"}
   else{if(!b.classList.contains("rdlock"))return;b.classList.remove("rdlock");b.style.top="";window.scrollTo(0,rdScrollY)}}
-function closeEp(){rdFlush();$("rdOver").hidden=true;["rdSelBar","rdMkSheet","rdNoteBox","rdFind"].forEach(k=>$(k).hidden=true);rdFindQ0="";rdFindFrom=null;rdShowMk(false);rdMk=null;rdLockBody(false);rdZoom(false);rdCur=null;if(view==="read")renderRead()}
+function closeEp(){rdFocusExit();rdFlush();$("rdOver").hidden=true;["rdSelBar","rdMkSheet","rdNoteBox","rdFind"].forEach(k=>$(k).hidden=true);rdFindQ0="";rdFindFrom=null;rdShowMk(false);rdMk=null;rdLockBody(false);rdZoom(false);rdCur=null;if(view==="read")renderRead()}
 let rdKeep=0;
 function initRead(){
   $("tabRead").onclick=()=>{if(typeof flushText==="function")flushText();if(typeof flushDiary==="function")flushDiary();goRead()};
@@ -266,11 +266,17 @@ function rdFindInit(){const box=$("rdFind"),q=$("rdFindQ");let t=null;
 }
 
 // ---- 讀經專注模式（設定裡打開才有，預設關）：閱讀畫面開著、在前景時累計時間，超過設定的分鐘數跳出提醒 ----
-let rdFocusAcc=0,rdFocusLast=0,rdFocusShown=false;
+let rdFocusAcc=0,rdFocusLast=0,rdFocusShown=false,rdFocusOn=false;
 const rdIsIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 function rdRunFocus(name,msgEl){
   if(rdIsIOS()){location.href="shortcuts://run-shortcut?name="+encodeURIComponent(name||"讀經專注");if(msgEl)msgEl.textContent="正在打開「捷徑」…如果沒有反應，請確認捷徑名稱一樣";}
   else if(msgEl)msgEl.textContent="Android 請從通知欄打開「勿擾」或「專注模式」";
+}
+// 退出讀經：這次是用 App 打開專注模式的，就執行「關閉用的捷徑」
+function rdFocusExit(){
+  if(!rdFocusOn)return false;rdFocusOn=false;const p=rdPref();if(p.focusOff===false)return false;
+  if(rdIsIOS())location.href="shortcuts://run-shortcut?name="+encodeURIComponent(p.focusOffName||"讀經專注結束");
+  return true;
 }
 function rdFocusAdd(ms){
   const m=+(rdPref().focusMin||0);if(!m||$("rdOver").hidden)return;
@@ -279,4 +285,4 @@ function rdFocusAdd(ms){
 }
 setInterval(()=>{const now=Date.now();if(rdFocusLast&&now-rdFocusLast>10*60000){rdFocusAcc=0;rdFocusShown=false}   // 離開超過 10 分鐘就重新計時
   if(!$("rdOver").hidden&&document.visibilityState!=="hidden"){rdFocusAdd(rdFocusLast&&now-rdFocusLast<60000?now-rdFocusLast:0);rdFocusLast=now}},15000);
-(function(){const go=()=>{const g=$("rdFocusGo");if(!g)return;g.onclick=()=>{$("rdFocus").hidden=true;rdRunFocus(rdPref().focusName,null)};$("rdFocusNo").onclick=()=>{$("rdFocus").hidden=true}};if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",go);else go()})();
+(function(){const go=()=>{const g=$("rdFocusGo");if(!g)return;g.onclick=()=>{$("rdFocus").hidden=true;rdFocusOn=true;rdRunFocus(rdPref().focusName,null)};$("rdFocusNo").onclick=()=>{$("rdFocus").hidden=true}};if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",go);else go()})();

@@ -844,10 +844,12 @@ function setValue(k){
 function renderReadFocus(){
   const p=rdPref(),m=+(p.focusMin||0);
   $("rfOn").checked=!!m;$("rfBox").hidden=!m;$("rfMin").value=String(m||15);$("rfName").value=p.focusName||"讀經專注";
+  $("rfOff").checked=p.focusOff!==false;$("rfOffName").value=p.focusOffName||"讀經專注結束";
 }
 function initReadFocus(){
-  const save=async()=>{const on=$("rfOn").checked;await rdSet({focusMin:on?+$("rfMin").value:0,focusName:($("rfName").value||"讀經專注").trim().slice(0,30)});$("rfBox").hidden=!on;$("rfMsg").textContent=on?`好了，讀經超過 ${$("rfMin").value} 分鐘會問你要不要開專注模式`:"已關掉"};
-  $("rfOn").onchange=save;$("rfMin").onchange=save;$("rfName").onchange=save;
+  const save=async()=>{const on=$("rfOn").checked;await rdSet({focusMin:on?+$("rfMin").value:0,focusName:($("rfName").value||"讀經專注").trim().slice(0,30),focusOff:$("rfOff").checked,focusOffName:($("rfOffName").value||"讀經專注結束").trim().slice(0,30)});$("rfBox").hidden=!on;$("rfMsg").textContent=on?`好了，讀經超過 ${$("rfMin").value} 分鐘會問你要不要開專注模式`:"已關掉"};
+  $("rfOn").onchange=save;$("rfMin").onchange=save;$("rfName").onchange=save;$("rfOff").onchange=save;$("rfOffName").onchange=save;
+  $("rfTryOff").onclick=()=>rdRunFocus($("rfOffName").value||"讀經專注結束",$("rfMsg"));
   $("rfTry").onclick=()=>rdRunFocus($("rfName").value||"讀經專注",$("rfMsg"));
 }
 function renderSet(){
