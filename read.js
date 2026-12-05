@@ -85,7 +85,7 @@ async function openEp(id,n){
   o.hidden=false;rdLockBody(true);rdZoom(true);rdApply();rdBar=true;o.classList.add("rdui");$("rdSet").hidden=true;
   rdCur=null;$("rdTitle").textContent=`${b.name}・第 ${n} ${rdU(b)}`;tx.innerHTML="";tx.appendChild(mkEl("p","rdload","載入中…"));
   let j;try{const r=await fetch(`books/${id}/${n}.json?v=1`);j=await r.json()}catch(e){tx.innerHTML="";tx.appendChild(mkEl("p","rdload","讀不到這一集，請檢查網路後再試一次。"));return}
-  rdCur={id,n,b};tx.innerHTML="";
+  rdCur={id,n,b};tx.innerHTML="";setTimeout(()=>rdVidLoad(id,n),0);
   const h=mkEl("header","rdhd");if(b.titled){h.classList.add("tl");h.append(mkEl("h1",null,j.t||`第 ${n} ${rdU(b)}`),mkEl("p",null,[b.name,`第 ${n} ${rdU(b)}`,RD_VOL[j.vol]||"",j.pg?`原書第 ${j.pg} 頁`:""].filter(Boolean).join("・")))}else h.append(mkEl("h1",null,`第 ${n} 集`),mkEl("p",null,[b.name,j.date,j.place].filter(Boolean).join("・")));tx.appendChild(h);
   j.p.forEach((s,i)=>{const p=mkEl("p",null,s);p.dataset.i=i;tx.appendChild(p)});
   rdMk={key:`${id}_${n}`,j,items:rdMkLocal(`${id}_${n}`)};rdPaint();rdMkLoad(rdMk.key);
@@ -101,7 +101,8 @@ async function openEp(id,n){
   requestAnimationFrame(()=>{go();setTimeout(()=>{go();rdRestoring=false;if(pos>0.01){const m=$("rdResume");m.textContent=`接著上次的地方（${Math.round(pos*100)}%）`;m.hidden=false;clearTimeout(m._t);m._t=setTimeout(()=>{m.hidden=true},2500)}},250)});
   rdSet({prog:{...pr,[id]:{n,pos,ts:Date.now()}}});
 }
-function rdProg(){const o=$("rdOver");const f=o.scrollHeight>o.clientHeight?o.scrollTop/(o.scrollHeight-o.clientHeight):1;$("rdBarFill").style.width=Math.round(f*100)+"%";$("rdPct").textContent=Math.round(f*100)+"%";return f}
+let rdVidTm=0;
+function rdProg(){clearTimeout(rdVidTm);rdVidTm=setTimeout(rdVidUpdate,250);const o=$("rdOver");const f=o.scrollHeight>o.clientHeight?o.scrollTop/(o.scrollHeight-o.clientHeight):1;$("rdBarFill").style.width=Math.round(f*100)+"%";$("rdPct").textContent=Math.round(f*100)+"%";return f}
 // 閱讀時把手機的雙指放大縮回 1 倍並暫時關掉（iPhone 放大時固定畫面會偏掉、露出後面的頁面）；字太小用「Aa」調字級
 function rdZoom(lock){const m=document.querySelector('meta[name=viewport]');if(!m)return;
   m.setAttribute("content",lock?"width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover":"width=device-width,initial-scale=1,viewport-fit=cover")}
@@ -116,7 +117,7 @@ let rdScrollY=0;
 function rdLockBody(on){const b=document.body;
   if(on){if(b.classList.contains("rdlock"))return;rdScrollY=window.scrollY||0;b.classList.add("rdlock");b.style.top=(-rdScrollY)+"px"}
   else{if(!b.classList.contains("rdlock"))return;b.classList.remove("rdlock");b.style.top="";window.scrollTo(0,rdScrollY)}}
-function closeEp(){rdFocusExit();rdFlush();$("rdOver").hidden=true;["rdSelBar","rdMkSheet","rdNoteBox","rdFind"].forEach(k=>$(k).hidden=true);rdFindQ0="";rdFindFrom=null;rdShowMk(false);rdMk=null;rdLockBody(false);rdZoom(false);rdCur=null;if(view==="read")renderRead()}
+function closeEp(){rdFocusExit();rdVidClose();$("rdVidAsk").hidden=true;rdFlush();$("rdOver").hidden=true;["rdSelBar","rdMkSheet","rdNoteBox","rdFind"].forEach(k=>$(k).hidden=true);rdFindQ0="";rdFindFrom=null;rdShowMk(false);rdMk=null;rdLockBody(false);rdZoom(false);rdCur=null;if(view==="read")renderRead()}
 let rdKeep=0;
 function initRead(){
   $("tabRead").onclick=()=>{if(typeof flushText==="function")flushText();if(typeof flushDiary==="function")flushDiary();goRead()};
@@ -286,3 +287,40 @@ function rdFocusAdd(ms){
 setInterval(()=>{const now=Date.now();if(rdFocusLast&&now-rdFocusLast>10*60000){rdFocusAcc=0;rdFocusShown=false}   // 離開超過 10 分鐘就重新計時
   if(!$("rdOver").hidden&&document.visibilityState!=="hidden"){rdFocusAdd(rdFocusLast&&now-rdFocusLast<60000?now-rdFocusLast:0);rdFocusLast=now}},15000);
 (function(){const go=()=>{const g=$("rdFocusGo");if(!g)return;g.onclick=()=>{$("rdFocus").hidden=true;rdFocusOn=true;rdRunFocus(rdPref().focusName,null)};$("rdFocusNo").onclick=()=>{$("rdFocus").hidden=true}};if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",go);else go()})();
+
+// ---- 到影片聽這一段（目前只有無量壽經）：用讀到的位置推算影片時間 ----
+// 實測（第 4、100 集共 8 個點，比對畫面字幕）：最多差 3.2 分、平均 1.4 分，而且推算一律比較早，所以從推算的時間往後聽 0～3 分鐘內會聽到
+const RD_MP4={wls:n=>`https://vod.amtb.de/redirect/media/mp4/02/02-039/02-039-${String(n).padStart(4,"0")}.mp4`};
+const rdVidDur={};   // 每集影片長度（秒），打開那一集時讀影片的基本資料
+let rdVidT=0;
+function rdTextFrac(){   // 用「字數」算讀到哪裡：畫面最上面那一段之前有多少字
+  const ps=[...document.querySelectorAll("#rdText p[data-i]")];if(!ps.length)return 0;
+  const top=($(".rdtop")||{getBoundingClientRect:()=>({bottom:0})}).getBoundingClientRect().bottom;
+  const len=ps.map(p=>p.textContent.replace(/\s/g,"").length),tot=len.reduce((a,b)=>a+b,0)||1;let acc=0;
+  for(let i=0;i<ps.length;i++){const r=ps[i].getBoundingClientRect();if(r.bottom>top+4){const f=r.height?Math.max(0,Math.min(1,(top-r.top)/r.height)):0;return(acc+f*len[i])/tot}acc+=len[i]}
+  return 1;
+}
+function rdVidUpdate(){
+  const b=$("rdVid");if(!b)return;const c=rdCur,d=c&&rdVidDur[c.id+"/"+c.n];
+  if(!c||!RD_MP4[c.id]||!d){b.hidden=true;return}
+  rdVidT=Math.floor(rdTextFrac()*d);b.hidden=false;b.textContent=`▶ 到影片第 ${Math.floor(rdVidT/60)} 分鐘聽`;
+}
+function rdVidLoad(id,n){
+  if(!RD_MP4[id]||rdVidDur[id+"/"+n])return rdVidUpdate();
+  const v=document.createElement("video");v.preload="metadata";v.muted=true;
+  v.onloadedmetadata=()=>{if(isFinite(v.duration)&&v.duration>60){rdVidDur[id+"/"+n]=v.duration;rdVidUpdate()}v.removeAttribute("src");v.load()};
+  v.src=RD_MP4[id](n);
+}
+function rdVidAsk(){
+  rdVidUpdate();const m=Math.floor(rdVidT/60),pct=Math.round(rdTextFrac()*100);
+  $("rdVidAskT").textContent=`這是用你讀到的位置（約 ${pct}%）推算的時間，不一定準確。實際講到這一段的地方，通常在第 ${m} 分鐘之後的 0～3 分鐘內（推算多半會早一點），從第 ${m} 分鐘開始往後聽就能找到。`;
+  $("rdVidAsk").hidden=false;
+}
+function rdVidPlay(){
+  const c=rdCur;if(!c||!RD_MP4[c.id])return;$("rdVidAsk").hidden=true;
+  const v=$("rdVidEl"),t=rdVidT;$("rdVidT").textContent=`${c.b.name}・第 ${c.n} 集・從第 ${Math.floor(t/60)} 分鐘開始`;$("rdVidBox").hidden=false;
+  const go=()=>{try{v.currentTime=t}catch(e){}v.play().catch(()=>{})};
+  if(v.dataset.src!==RD_MP4[c.id](c.n)){v.dataset.src=RD_MP4[c.id](c.n);v.src=v.dataset.src;v.preload="auto";v.addEventListener("loadedmetadata",go,{once:true})}else go();
+}
+function rdVidClose(){const v=$("rdVidEl");v.pause();$("rdVidBox").hidden=true}
+(function(){const go=()=>{const b=$("rdVid");if(!b)return;b.onclick=rdVidAsk;$("rdVidPlay").onclick=rdVidPlay;$("rdVidCancel").onclick=()=>{$("rdVidAsk").hidden=true};$("rdVidClose").onclick=rdVidClose};if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",go);else go()})();

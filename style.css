@@ -880,3 +880,8 @@ input,select,textarea{max-width:100%;box-sizing:border-box}
 .rdfocus{position:fixed;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:30;background:var(--card,#2a2624);color:var(--ink);border:2px solid var(--accent);border-radius:16px;padding:14px;box-shadow:0 8px 30px rgba(0,0,0,.35);font-size:16px}
 .rdfocus .bt{margin-top:10px}
 .fld{display:flex;flex-direction:column;gap:4px;margin:12px 0;font-size:14px;color:var(--muted)}.fld select,.fld input{color:var(--ink)}
+.rdvid{align-self:center;padding:8px 14px;border-radius:999px;font-size:14px}
+.rdvidbox{position:fixed;left:0;right:0;top:0;z-index:31;background:#000;padding-top:env(safe-area-inset-top)}
+.rdvidbox video{display:block;width:100%;max-height:45vh;background:#000}
+.rdvidtop{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#fff;font-size:13px;padding:6px 10px}
+#rdVidAsk p{margin:8px 0;line-height:1.6;font-size:15px}

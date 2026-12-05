@@ -23,6 +23,7 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   const mock = fs.readFileSync(path.join(__dirname, "mock-firebase.js"), "utf8");
   await ctx.route("https://www.gstatic.com/**", r => r.fulfill({ contentType: "text/javascript", body: r.request().url().includes("app-compat") ? mock : "" }));
   await ctx.route("https://fonts.googleapis.com/**", r => r.fulfill({ contentType: "text/css", body: "" }));
+  await ctx.route("https://vod.amtb.de/**", r => r.fulfill({ status: 204, body: "" }));   // 測試沒有網路：讀影片長度的請求回空的
   const pg = await ctx.newPage(); pg.on("pageerror", e => errs.push(e.message)); pg.on("console", m => { if (m.type() === "error") errs.push("console: " + m.text()) });
   const shot = n => pg.screenshot({ path: path.join(process.env.SHOTS || "/tmp", n + ".png") });
   const wait = ms => pg.waitForTimeout(ms);
@@ -475,6 +476,19 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   ok(await pg.evaluate(() => { rdFocusOn = true; return rdFocusExit() === true && rdFocusOn === false; }), "exiting runs the 關閉 shortcut once when the app turned 專注模式 on");
   ok(await pg.evaluate(() => { rdSet({ focusOff: false }); rdFocusOn = true; const r = rdFocusExit(); rdSet({ focusOff: true }); return r === false; }), "auto 關閉 can be switched off");
   await pg.evaluate(() => rdSet({ focusMin: 0 }));
+  // 到影片聽這一段（無量壽經）：影片長度用假的 100 分鐘測
+  ok(await pg.isHidden("#rdVid"), "video button stays hidden until the video length is known");
+  await pg.evaluate(() => { rdVidDur[rdCur.id + "/" + rdCur.n] = 6000; const o = document.getElementById("rdOver"); o.scrollTop = (o.scrollHeight - o.clientHeight) / 2; rdVidUpdate(); }); await wait(300);
+  const vm = await pg.evaluate(() => [document.getElementById("rdVid").textContent, Math.floor(rdTextFrac() * 6000 / 60)]);
+  ok(await pg.isVisible("#rdVid") && vm[0] === `▶ 到影片第 ${vm[1]} 分鐘聽` && vm[1] > 25 && vm[1] < 75, "middle of the text → 到影片第 N 分鐘聽 (N from the reading position): " + vm[0]);
+  await pg.evaluate(() => document.getElementById("rdVid").click()); await wait(150);
+  const ask = await pg.innerText("#rdVidAsk");
+  ok(await pg.isVisible("#rdVidAsk") && ask.includes("不一定準確") && ask.includes(`第 ${vm[1]} 分鐘之後的 0～3 分鐘內`), "tapping ▶ first explains it may be off and to look 0–3 minutes after");
+  await pg.click("#rdVidCancel"); await wait(100); ok(await pg.isHidden("#rdVidAsk"), "取消 closes the explanation");
+  await pg.evaluate(() => { document.getElementById("rdVid").click(); document.getElementById("rdVidPlay").click(); }); await wait(200);
+  ok(await pg.isVisible("#rdVidBox") && (await pg.$eval("#rdVidEl", v => v.src)).includes("02-039-0025.mp4"), "開始播放 opens that episode's video");
+  await pg.click("#rdVidClose"); await wait(100); ok(await pg.isHidden("#rdVidBox"), "✕ closes the video");
+  await pg.evaluate(() => { const o = document.getElementById("rdOver"); o.scrollTop = 0; }); await wait(400); await pg.evaluate(() => { const o = document.getElementById("rdOver"); o.classList.add("rdui"); rdBar = true; }); await wait(300);
   await pg.click("#rdSetBtn"); await pg.click("#rdThemes button[data-t='night']"); await pg.click("#rdBigger"); await wait(200);
   ok(await pg.evaluate(() => document.getElementById("rdOver").dataset.theme === "night" && rdPref().size === 20), "reader theme and font size can change");
   await pg.click("#rdSetBtn"); await pg.evaluate(() => document.getElementById("rdNext").click()); await wait(800);

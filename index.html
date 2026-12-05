@@ -518,6 +518,8 @@
 <div id="toast" role="status" aria-live="polite" hidden></div>
 <div id="rdOver" class="rdover" hidden data-theme="paper">
   <div class="rdtop"><button type="button" id="rdClose" class="rdib" aria-label="回到目錄">‹</button><b id="rdTitle"></b><button type="button" id="rdSetBtn" class="rdib" aria-label="閱讀設定">Aa</button></div>
+  <div id="rdVidAsk" class="rdfocus" hidden role="dialog" aria-label="到影片聽這一段"><b>▶ 到影片聽這一段</b><p id="rdVidAskT"></p><div class="bt"><button type="button" id="rdVidPlay">開始播放</button><button type="button" id="rdVidCancel" class="ghost">取消</button></div></div>
+  <div id="rdVidBox" class="rdvidbox" hidden><div class="rdvidtop"><span id="rdVidT"></span><button type="button" id="rdVidClose" class="rdib" aria-label="關閉影片">✕</button></div><video id="rdVidEl" controls playsinline preload="none"></video></div>
   <div id="rdFocus" class="rdfocus" hidden role="alert"><span id="rdFocusT"></span><div class="bt"><button type="button" id="rdFocusGo">開專注模式</button><button type="button" id="rdFocusNo" class="ghost">不用</button></div></div>
   <div class="rdset" id="rdSet" hidden>
     <div class="rdrow"><span>亮度</span><input type="range" id="rdBright" min="35" max="100" step="5" aria-label="亮度"><b id="rdBrightV">100%</b></div>
@@ -539,6 +541,7 @@
     <blockquote id="rdNoteQ"></blockquote><textarea id="rdNoteT" rows="4" maxlength="2000" placeholder="寫下你的心得（可空白，只標重點）"></textarea>
     <div class="rdnb"><button type="button" class="ghost" id="rdNoteDel">刪除這個重點</button><button type="button" id="rdNoteSave">儲存</button></div></div>
   <div class="rdfoot"><div class="rdprog"><div class="rdbar"><i id="rdBarFill"></i></div><span id="rdPct">0%</span></div>
+    <button type="button" id="rdVid" class="rdvid" hidden>▶ 到影片第 0 分鐘聽</button>
     <div class="rdctl">
       <button type="button" id="rdChPrev"><b>‹‹</b><small>上一集</small></button>
       <button type="button" id="rdPgPrev"><b>‹</b><small>上一頁</small></button>
