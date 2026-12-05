@@ -877,3 +877,6 @@ input,select,textarea{max-width:100%;box-sizing:border-box}
 /* 「載入中…」放在畫面正中間（不擋住按鈕） */
 #status:not([hidden]){position:fixed;inset:0;display:flex;align-items:center;justify-content:center;margin:0;font-size:17px;pointer-events:none;z-index:5;text-align:center;padding:0 24px}
 .nqi input[type=date],.nqi input[type=time]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-height:44px}
+.rdfocus{position:fixed;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:30;background:var(--card,#2a2624);color:var(--ink);border:2px solid var(--accent);border-radius:16px;padding:14px;box-shadow:0 8px 30px rgba(0,0,0,.35);font-size:16px}
+.rdfocus .bt{margin-top:10px}
+.fld{display:flex;flex-direction:column;gap:4px;margin:12px 0;font-size:14px;color:var(--muted)}.fld select,.fld input{color:var(--ink)}

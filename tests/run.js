@@ -398,6 +398,12 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
     ok(tx.includes("星巴克") && tx.includes("剩 5 天") && (await pg.$("#cpCard .cpexp.warn")) !== null, "coupon shows its expiry and warns when ≤7 days: " + tx.replace(/\n/g, " | ").slice(0, 120)); }
   await pg.fill("#vtext", "新增 發發券 188 12/31到期 葉承燁送的\nLINE禮物券 287"); await pg.click("#parse"); await wait(150); await pg.click("#confirm"); await wait(500);
   { const tx = await pg.innerText("#cpCard"); ok(tx.includes("發發") && tx.includes("12/31 到期") && tx.includes("LINE禮物") && tx.includes("287"), "記一筆 adds several coupons at once with expiry: " + tx.replace(/\n/g, " | ").slice(0, 200)); }
+  await tab("#tabSet"); ok((await pg.innerText("#setMenu .mi:has-text('讀經專注模式')")).includes("關"), "設定 lists 讀經專注模式, off by default");
+  await pg.click("#setMenu .mi:has-text('讀經專注模式')"); await wait(200);
+  ok(!(await pg.isChecked("#rfOn")) && await pg.isHidden("#rfBox"), "讀經專注模式 page starts switched off");
+  await pg.check("#rfOn"); await wait(300);
+  ok(await pg.isVisible("#rfBox") && (await pg.evaluate(() => rdPref().focusMin)) === 15 && (await pg.innerText("#rfBox")).includes("捷徑"), "turning it on shows minutes and the iPhone 捷徑 setup steps");
+  await pg.uncheck("#rfOn"); await wait(300); ok((await pg.evaluate(() => rdPref().focusMin)) === 0, "turning it off saves 0");
   await tab("#tabSet"); await wait(300); await pg.click("#setMenu .mi:has-text('使用說明與示範')"); await wait(300);
   ok(await pg.isVisible("#guideVid") && (await pg.$$("[data-sub='guide'] details")).length >= 14, "設定 has 使用說明與示範 with the video and a guide");
   ok(await pg.isVisible("#gdSkit") && await pg.isVisible("#gdPromo"), "guide page also has the AI skit and the promo video");
@@ -456,6 +462,14 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   ok((await pg.innerText("#rdMain .rdep >> nth=4")).startsWith("25"), "choosing 21–40 lists episodes 21–40");
   await pg.click("#rdMain .rdep >> nth=4"); await wait(800);
   ok(await pg.isVisible("#rdOver") && (await pg.innerText("#rdTitle")).includes("第 25 集") && (await pg.$$("#rdText p")).length > 5, "tapping an episode opens the reader");
+  await pg.evaluate(() => { rdSet({ focusMin: 0 }); rdFocusAdd(60 * 60000); }); await wait(100);
+  ok(await pg.isHidden("#rdFocus"), "讀經專注模式 is off by default: no prompt even after an hour");
+  await pg.evaluate(() => { rdSet({ focusMin: 5 }); rdFocusAcc = 0; rdFocusShown = false; rdFocusAdd(4 * 60000); }); await wait(100);
+  ok(await pg.isHidden("#rdFocus"), "no prompt before the set time");
+  await pg.evaluate(() => rdFocusAdd(60001)); await wait(100);
+  ok(await pg.isVisible("#rdFocus") && (await pg.innerText("#rdFocus")).includes("已經讀經 5 分鐘了"), "after reading longer than the set minutes, asks whether to turn on 專注模式");
+  await pg.click("#rdFocusNo"); await wait(100);
+  ok(await pg.isHidden("#rdFocus"), "不用 closes the prompt"); await pg.evaluate(() => rdSet({ focusMin: 0 }));
   await pg.click("#rdSetBtn"); await pg.click("#rdThemes button[data-t='night']"); await pg.click("#rdBigger"); await wait(200);
   ok(await pg.evaluate(() => document.getElementById("rdOver").dataset.theme === "night" && rdPref().size === 20), "reader theme and font size can change");
   await pg.click("#rdSetBtn"); await pg.evaluate(() => document.getElementById("rdNext").click()); await wait(800);

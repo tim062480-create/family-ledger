@@ -822,8 +822,8 @@ $("rcAdd").onclick=async()=>{
 };
 
 // ---- settings menu ----
-const SETS=[["ledger","這本帳本（改名、刪除）"],["newled","新增帳本（例如旅行帳）"],["guide","使用說明與示範"],["cat","額度與類別"],["recur","固定支出"],["family","家庭成員與邀請"],["share","分享給家人"],["goal","家庭存錢目標"],["remind","每日記帳提醒"],["look","背景與每日一句"],["export","匯出與備份"],["feedback","意見回饋"],["account","帳號"]];
-const setsFor=()=>SETS.filter(([k])=>isX()?!["share","family","goal","recur"].includes(k):k!=="ledger"&&!(curKey==="fam"&&k==="share"));
+const SETS=[["ledger","這本帳本（改名、刪除）"],["newled","新增帳本（例如旅行帳）"],["guide","使用說明與示範"],["cat","額度與類別"],["recur","固定支出"],["family","家庭成員與邀請"],["share","分享給家人"],["goal","家庭存錢目標"],["remind","每日記帳提醒"],["readfocus","讀經專注模式"],["look","背景與每日一句"],["export","匯出與備份"],["feedback","意見回饋"],["account","帳號"]];
+const setsFor=()=>SETS.filter(([k])=>k!=="readfocus"||feat("read")).filter(([k])=>isX()?!["share","family","goal","recur"].includes(k):k!=="ledger"&&!(curKey==="fam"&&k==="share"));
 function setTitle(k){if(curKey==="fam"&&k==="cat")return"共同帳的預算與類別";if(isX()&&k==="cat")return"預算與類別";return(SETS.find(x=>x[0]===k)||["",""])[1]}
 function setValue(k){
   if(k==="ledger")return xName();
@@ -832,12 +832,23 @@ function setValue(k){
   if(k==="account")return(me&&me.email)||"";
   if(k==="look")return(bgOf(curPrefs)?"有背景":"無背景")+"・"+(quoteOn()?"每日一句開":"每日一句關")+(quoteSetKey()?`・${quoteSetName(quoteSetKey())}`:"");
   if(k==="remind"){const t=curPrefs&&curPrefs.remindTime;return t?"每天 "+t:"未設定"}
+  if(k==="readfocus"){const m=+(rdPref().focusMin||0);return m?`讀超過 ${m} 分鐘提醒`:"關"}
   if(k==="goal")return goal?goal.name:(hid?"未設定":"需先加入家庭");
   if(!settings)return"";
   if(k==="cat"){const a=allowanceOf(today().slice(0,7));return(a?fmt(a)+"・":"")+cats().length+" 類"}
   if(k==="recur"){const n=(settings.recurring||[]).length;return n?n+" 項":"無"}
   if(k==="share")return hid?({none:"不公開",total:"總支出",cats:"類別合計",full:"完整明細"})[settings.share||"none"]:"需先加入家庭";
   return"";
+}
+// 讀經專注模式（預設關）：讀超過設定的分鐘數，跳出提醒，按一下才用 iPhone「捷徑」打開專注模式
+function renderReadFocus(){
+  const p=rdPref(),m=+(p.focusMin||0);
+  $("rfOn").checked=!!m;$("rfBox").hidden=!m;$("rfMin").value=String(m||15);$("rfName").value=p.focusName||"讀經專注";
+}
+function initReadFocus(){
+  const save=async()=>{const on=$("rfOn").checked;await rdSet({focusMin:on?+$("rfMin").value:0,focusName:($("rfName").value||"讀經專注").trim().slice(0,30)});$("rfBox").hidden=!on;$("rfMsg").textContent=on?`好了，讀經超過 ${$("rfMin").value} 分鐘會問你要不要開專注模式`:"已關掉"};
+  $("rfOn").onchange=save;$("rfMin").onchange=save;$("rfName").onchange=save;
+  $("rfTry").onclick=()=>rdRunFocus($("rfName").value||"讀經專注",$("rfMsg"));
 }
 function renderSet(){
   const menu=$("setMenu");menu.hidden=!!setSub;
@@ -857,6 +868,7 @@ function renderSet(){
   if(setSub!=="guide")["guideVid","gdSkit","gdPromo"].forEach(i=>{const gv=$(i);if(gv&&!gv.paused)gv.pause()});
   if(setSub==="look")renderLook();
   if(setSub==="remind")renderReminder();
+  if(setSub==="readfocus")renderReadFocus();
   if(setSub==="share"){$("privacy").hidden=false;$("shareNoHH").hidden=!!hid;$("shareLevel").disabled=!hid;$("shareLevel").value=(settings&&settings.share)||"none"}
   if(setSub==="export"){$("bkScope").textContent=isX()?`目前在「${xName()}」，匯出和備份的是這本帳本。`:curKey==="fam"?`目前在「全家的帳」，匯出和備份的是「${hhName()}」的共同帳。`:"目前在「我的帳」，匯出和備份的是你自己的帳（含生日名單）。"}
   if(setSub==="goal"){$("goalNoHH").hidden=!!hid;$("goalForm").hidden=!hid;
@@ -2133,7 +2145,7 @@ $("copyUrl").onclick=async()=>{toast(await copyText(location.href)?"已複製網
 $("acctBtn").onclick=()=>{whoEdit=false;whoAsk=true;setPicked(false);render();window.scrollTo(0,0)};
 $("hAllowBox").onclick=editAllowance;$("hAllowBox").onkeydown=e=>{if(e.key==="Enter")editAllowance()};
 $("tabCal").onclick=()=>{view="cal";const t=today();calY=+t.slice(0,4);calM=+t.slice(5,7);calSel=t;render();window.scrollTo(0,0)};
-initNotes();initDiary();initRead();
+initNotes();initDiary();initRead();initReadFocus();
 $("tabSet").onclick=()=>{view="set";setSub=null;sstate=null;setupOpen=false;render();window.scrollTo(0,0)};
 $("tabRec").onclick=()=>{view="home";cur=today().slice(0,7);$("vdate").value=today();sstate=null;setupOpen=false;render();window.scrollTo(0,0)};
 $("add").date.value=today();$("vdate").value=today();

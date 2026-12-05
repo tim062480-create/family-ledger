@@ -393,6 +393,25 @@
     </div>
   </section>
   </div>
+  <div class="subpg" data-sub="readfocus" hidden>
+  <section class="card">
+    <h2>讀經專注模式</h2>
+    <p class="sub">讀經超過設定的時間，會跳出提醒問你要不要開手機的專注模式（勿擾），按一下才會開。網頁沒辦法直接打開專注模式，iPhone 要先用「捷徑」App 設定一次。</p>
+    <label class="nsw"><input type="checkbox" id="rfOn"> <span>開啟這個功能<small>預設是關的</small></span></label>
+    <div id="rfBox" hidden>
+      <label class="fld">讀經超過幾分鐘就提醒<select id="rfMin"><option value="5">5 分鐘</option><option value="10">10 分鐘</option><option value="15">15 分鐘</option><option value="20">20 分鐘</option><option value="30">30 分鐘</option><option value="45">45 分鐘</option><option value="60">60 分鐘</option></select></label>
+      <label class="fld">捷徑名稱<input id="rfName" maxlength="30" value="讀經專注"></label>
+      <details open><summary>iPhone 第一次怎麼設定</summary><ol>
+        <li>打開「捷徑」App，按右上角「＋」新增捷徑。</li>
+        <li>搜尋並加入「設定專注模式」，設成「開啟」「勿擾模式」（或你要的專注模式），時間選「直到關閉」。</li>
+        <li>按最上面的名稱，改成「讀經專注」（要跟上面的捷徑名稱一樣）。</li>
+        <li>回到這裡按「試試看」；第一次 iPhone 會問要不要允許，按允許就好。</li></ol></details>
+      <p class="sub">Android：時間到一樣會提醒你，請從通知欄打開「勿擾」或「專注模式」。</p>
+      <div class="bt"><button type="button" id="rfTry" class="ghost">試試看</button></div>
+      <p class="sub" id="rfMsg"></p>
+    </div>
+  </section>
+  </div>
   <div class="subpg" data-sub="look" hidden>
   <section class="card" id="bgCard">
     <h2>背景</h2>
@@ -493,6 +512,7 @@
 <div id="toast" role="status" aria-live="polite" hidden></div>
 <div id="rdOver" class="rdover" hidden data-theme="paper">
   <div class="rdtop"><button type="button" id="rdClose" class="rdib" aria-label="回到目錄">‹</button><b id="rdTitle"></b><button type="button" id="rdSetBtn" class="rdib" aria-label="閱讀設定">Aa</button></div>
+  <div id="rdFocus" class="rdfocus" hidden role="alert"><span id="rdFocusT"></span><div class="bt"><button type="button" id="rdFocusGo">開專注模式</button><button type="button" id="rdFocusNo" class="ghost">不用</button></div></div>
   <div class="rdset" id="rdSet" hidden>
     <div class="rdrow"><span>亮度</span><input type="range" id="rdBright" min="35" max="100" step="5" aria-label="亮度"><b id="rdBrightV">100%</b></div>
     <div class="rdrow"><span>字級</span><button type="button" id="rdSmaller">A−</button><b id="rdSizeV">19</b><button type="button" id="rdBigger">A＋</button></div>
