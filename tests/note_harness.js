@@ -6,7 +6,7 @@
 //   3. 標題裡不能留下已經被當成日期或時間的字（例如「明天」「下午三點」）
 require("../noteparse.js");
 const cases = require("./note_cases.js");
-const PAGES = [{ id: "py", title: "Python", tag: "Py" }, { id: "bio", title: "生物資訊", tag: "生資" }, { id: "bad", title: "羽球", tag: "羽球" }, { id: "fam", title: "家裡", tag: "家" }, { id: "todo", title: "待辦", kind: "todo" }];
+const PAGES = [{ id: "py", title: "Python", tag: "Py" }, { id: "bio", title: "生物資訊學", tag: "生資" }, { id: "pp", title: "植物病理學", tag: "植病" }, { id: "pe", title: "植物病蟲害實驗", tag: "植實" }, { id: "cp", title: "作物生理學", tag: "作物" }, { id: "bad", title: "羽球", tag: "羽球" }, { id: "fam", title: "家裡", tag: "家" }, { id: "todo", title: "待辦", kind: "todo" }];
 const ctx = { today: "2026-11-15", pages: PAGES, autoStar: t => /考|作業|報告/.test(t) };
 let bad = 0;
 // 4. 亂打的字要提醒（odd），正常的句子一個都不能被誤判成亂打

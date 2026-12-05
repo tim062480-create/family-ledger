@@ -41,6 +41,8 @@
       let end = ""; if (m[4]) { end = m[3] ? md(cn(m[3]), cn(m[4])) : md(mo, cn(m[4])); if (end && end < date) end = ""; }
       return { date, end };
     });
+    // 12-10 報告（橫線寫的日期；「3-5章」「2-4點」不算）
+    tryRe(/(?<![\d\/\-.:])(1[0-2]|0?[1-9])-(3[01]|[12]\d|0?[1-9])(?![\d:點点時时章頁页節节人個个題题號号樓楼分班組组歲岁])/g, m => { if (m[0] === "7-11") return null; const d = md(+m[1], +m[2]); return d && { date: d }; });   // 7-11 是便利商店
     // 下個月 5 號、下個月底、月底、月初
     tryRe(new RegExp(`(下個?月|這個?月|本月)\\s*(${NUM})\\s*[日號号]`, "g"), m => { let y = ty, mo = tm; if (m[1][0] === "下") { mo++; if (mo > 12) { mo = 1; y++; } } const d = mk(y, mo, cn(m[2])); return d && { date: d }; });
     tryRe(/(下個?|這個?|本)?\s*月[底尾]/g, m => { let y = ty, mo = tm; if (m[1] && m[1][0] === "下") { mo++; if (mo > 12) { mo = 1; y++; } } return { date: mk(y, mo, lastDay(y, mo)) }; });
@@ -57,24 +59,28 @@
     // 週五、下週三、這禮拜六、下下週一、星期天
     tryRe(/(下下|下個?|這個?|本|上個?)?\s*(?:週|周|星期|禮拜|拜)\s*([一二三四五六日天])/g, m => {
       const w = WD[m[2]], p = m[1] || ""; let base;
-      if (!p) { let k = T; for (let i = 0; i < 7; i++) { if (dow(k) === w) return { date: k }; k = add(k, 1); } }
+      if (!p) { let k = T; for (let i = 0; i < 7; i++) { if (dow(k) === w) return { date: k, wd: true }; k = add(k, 1); } }
       const mon = monday(T); base = p.startsWith("下下") ? add(mon, 14) : p.startsWith("下") ? add(mon, 7) : p.startsWith("上") ? add(mon, -7) : mon;
       let k = add(base, (w + 6) % 7);
       if (!p.startsWith("上") && !p.startsWith("下") && k < T) k = add(k, 7);   // 星期天說「這週五」＝接下來的週五
-      return { date: k };
+      return { date: k, wd: !p };
     });
     // 週末、下週末
     tryRe(/(下下|下個?|這個?|本)?\s*(?:週|周)末/g, m => { const p = m[1] || "", mon = monday(T); const base = p.startsWith("下下") ? add(mon, 14) : p.startsWith("下") ? add(mon, 7) : mon; let k = add(base, 5); if (!p.startsWith("下") && k < T) k = add(k, 7); return { date: k }; });
     // 下週、下禮拜（沒寫星期幾）＝下週一
     tryRe(/(下下|下)個?\s*(?:週|周|星期|禮拜)(?![一二三四五六日天末])/g, m => ({ date: add(monday(T), m[1] === "下下" ? 14 : 7) }));
     // 英文星期：fri、next mon
-    tryRe(/\b(next\s+)?(sun|mon|tue|wed|thu|fri|sat)[a-z]*\b/gi, m => { const w = EWD[m[2].toLowerCase()]; if (m[1]) return { date: add(monday(T), 7 + (w + 6) % 7) }; let k = T; for (let i = 0; i < 7; i++) { if (dow(k) === w) return { date: k }; k = add(k, 1); } });
+    tryRe(/\b(next\s+)?(sun|mon|tue|wed|thu|fri|sat)[a-z]*\b/gi, m => { const w = EWD[m[2].toLowerCase()]; if (m[1]) return { date: add(monday(T), 7 + (w + 6) % 7) }; let k = T; for (let i = 0; i < 7; i++) { if (dow(k) === w) return { date: k, wd: true }; k = add(k, 1); } });
     // 節日
     const HOL = { "元旦": [1, 1], "情人節": [2, 14], "父親節": [8, 8], "教師節": [9, 28], "國慶": [10, 10], "雙十": [10, 10], "萬聖節": [10, 31], "聖誕節": [12, 25], "聖誕": [12, 25], "耶誕": [12, 25], "跨年": [12, 31] };
     tryRe(/元旦|情人節|父親節|教師節|國慶|雙十|萬聖節|聖誕節|聖誕|耶誕|跨年/g, m => { const [mo, d] = HOL[m[0]]; return { date: md(mo, d), keep: true }; });
     tryRe(/母親節/g, () => { let y = ty; const f = yy => { let k = mk(yy, 5, 1); while (dow(k) !== 0) k = add(k, 1); return add(k, 7); }; let k = f(y); if (k < add(T, -60)) k = f(y + 1); return { date: k, keep: true }; });
+    // 「每週三」「每天」：重複的事目前不支援，這個日期不算
+    for (let i = R.length - 1; i >= 0; i--) if (/每\s*$/.test(t.slice(Math.max(0, R[i].s - 2), R[i].s))) R.splice(i, 1);
     // 最前面的那個；同一個位置被兩條規則找到時取比較長的
     R.sort((a, b) => a.s - b.s || (b.e - b.s) - (a.e - a.s));
+    // 「12/10 週三」「12/10(三)」：日期後面緊接的星期幾只是說明，不是另一個日期
+    for (let i = 1; i < R.length; i++) if (R[i].wd) { const pr = R.slice(0, i).reverse().find(x => !x.wd && x.e <= R[i].s); if (pr && /^[\s(（]*$/.test(t.slice(pr.e, R[i].s))) { R[i].date = pr.date; R[i].qual = true; } }
     return R;
   }
 
@@ -137,6 +143,22 @@
     for (const r of ROWS) for (const row of [r, [...r].reverse().join("")]) for (let i = 0; i + 4 <= row.length; i++) if (l.includes(row.slice(i, i + 4))) return true;
     return /([a-z])\1{3,}/.test(l);
   }
+  function findPage(t, pages) {
+    let best = null; const tl = t.toLowerCase();
+    for (const p of pages || []) { if (p.kind === "todo") continue;
+      for (const w of [p.tag, p.title].filter(x => x && String(x).trim().length >= 2)) {
+        const lw = String(w).toLowerCase(); let k = tl.indexOf(lw);
+        while (k >= 0 && /^[a-z0-9]/i.test(lw) && (/[a-z]/i.test(tl[k - 1] || "") || /[a-z]/i.test(tl[k + lw.length] || ""))) k = tl.indexOf(lw, k + 1);
+        if (k >= 0 && (!best || lw.length > best.e - best.s)) best = { p, s: k, e: k + lw.length };
+      }
+      // 頁面名稱比較長（生物資訊學、植物病理學）：句子裡有其中連續 3 個字以上（中文）就算
+      const ti = String(p.title || "");
+      for (let L = Math.min(ti.length - 1, 12); L >= 3; L--) { let hit = null;
+        for (let i = 0; i + L <= ti.length; i++) { const sub = ti.slice(i, i + L); if (/^[\x00-\x7f]+$/.test(sub) || /^[\x00-\x7f]/.test(sub)) continue; const k = tl.indexOf(sub.toLowerCase()); if (k >= 0) { hit = { p, s: k, e: k + L }; break; } }
+        if (hit) { if (!best || L > best.e - best.s) best = { ...hit, partial: true }; break; } }
+    }
+    return best;
+  }
   const STRIP_HEAD = /^(?:我們|我|記得|要記得|別忘了|不要忘記|要|得|需要|必須|準備|的|在|於|@)+\s*/;
   const STRIP_TAIL = /\s*(?:喔|哦|啊|呀|唷|囉|了|啦|的時候|左右|前後)+$/;
   const PUNCT = /^[\s,，、。．.…;；:：!！?？~～\-—_]+|[\s,，、。．.…;；:：!！?？~～\-—_]+$/g;
@@ -148,20 +170,22 @@
     const cut = []; // 要從標題拿掉的位置
     let note = "";
     // 備註：「備註 xxx」「（xxx）」
-    t = t.replace(/[（(]([^（）()]{1,60})[）)]/g, (m, x) => { note = note ? note + "・" + x : x; return " "; });
+    t = t.replace(/[（(]([^（）()]{1,60})[）)]/g, (m, x) => { if (/^\s*(?:(?:週|周|星期|禮拜)?[一二三四五六日天]|(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?)\s*$/i.test(x)) return " "; note = note ? note + "・" + x : x; return " "; });  // 「(三)」只是星期幾，不放備註
     { const k = t.search(/備註|備注|备注|note[:：]/i); if (k >= 0) { const x = t.slice(k).replace(/^(備註|備注|备注|note)\s*[:：]?\s*/i, "").trim(); if (x) note = note ? x + "・" + note : x; t = t.slice(0, k); } }
     const ds = findDate(t, T); let date = "", end = "", part = "";
-    if (ds.length) { const d = ds[0]; date = d.date; end = d.end || ""; part = d.part || ""; ds.forEach(x => { if (x.date === d.date && !x.keep && !cut.some(([s, e]) => x.s < e && x.e > s)) cut.push([x.s, x.e]); }); }
+    if (ds.length) { const d = ds.find(x => !x.qual) || ds[0]; date = d.date; end = d.end || ""; part = d.part || ""; ds.forEach(x => { if (x.date === d.date && !x.keep && !cut.some(([s, e]) => x.s < e && x.e > s)) cut.push([x.s, x.e]); }); }
     const ts = findTime(t, part).filter(x => !cut.some(([s, e]) => x.s < e && x.e > s)); let time = "", tend = "";
     if (ts.length) { time = ts[0].time; tend = ts[0].end; cut.push([ts[0].s, ts[0].e]); }
     const rm = findRemind(t); if (rm) cut.push([rm.s, rm.e]);
     // 頁面：句子裡有頁面名稱或標籤
     let pageId = "", pageHit = false, title;
-    { let best = null; for (const p of ctx.pages || []) { if (p.kind === "todo") continue;
-        for (const w of [p.tag, p.title].filter(x => x && String(x).trim().length >= (/^[\x00-\x7f]+$/.test(x) ? 2 : 2))) { const lw = String(w).toLowerCase(), tl = t.toLowerCase(); let k = tl.indexOf(lw); while (k >= 0 && /^[a-z0-9]/i.test(lw) && (/[a-z]/i.test(tl[k - 1] || "") || /[a-z]/i.test(tl[k + lw.length] || ""))) k = tl.indexOf(lw, k + 1); if (k >= 0 && (!best || w.length > best.w.length)) best = { p, w: String(w), k }; } }
-      if (best) { pageId = best.p.id; pageHit = true; best.cut = [best.k, best.k + best.w.length]; }
-      title = t.split("").map((c, i) => cut.some(([s, e]) => i >= s && i < e) ? " " : c).join("");
-      if (best) { const tt = title.slice(0, best.cut[0]) + " " + title.slice(best.cut[1]); if (tt.replace(PUNCT, "").replace(STRIP_HEAD, "").trim()) title = tt; }
+    { const best = findPage(t, ctx.pages);
+      if (best) { pageId = best.p.id; pageHit = true; }
+      // 拿掉的地方先換成記號，方便處理旁邊的連接字（要在 12/10 前交 → 交）
+      const mark = cs => t.split("").map((c, i) => cs.some(([s, e]) => i >= s && i < e) ? "\u0000" : c).join("").replace(/\u0000+/g, "\u0000")
+        .replace(/(?:要在|要於|在|於|是|為|訂在|改到|到)\s*\u0000/g, "\u0000").replace(/\u0000\s*(?:之前|以前|前(?![往進进面後后天])|截止|為止)/g, "\u0000").replace(/\u0000\s*的/g, "\u0000").replace(/\u0000/g, " ");
+      title = mark(cut);
+      if (best && !best.partial) { const tt = mark(cut.concat([[best.s, best.e]])); if (tt.replace(PUNCT, "").replace(STRIP_HEAD, "").trim()) title = tt; }
     }
     // 其他還沒用到的日期字眼（例如第二個日期）留在標題裡
     title = title.replace(/\s+/g, " ").replace(PUNCT, "").trim();
@@ -183,10 +207,17 @@
     ctx = ctx || {}; const T = ctx.today;
     const glue = (m, pre, ds) => { for (const L of [2, 1]) { const d = +ds.slice(0, L), r = ds.slice(L); if (r && d >= 1 && d <= 31 && +r.slice(0, 2) <= 24) return pre + ds.slice(0, L) + " " + r; } return m; };
     const raw = String(text || "").replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 65248)).replace(/：/g, ":").slice(0, 2000)
+      .replace(/[（(]\s*(?:(?:週|周|星期|禮拜)?[一二三四五六日天]|(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?)\s*[)）]/gi, " ")   // 日期後面括號寫的星期幾
       .replace(/((?:\d{4}\/)?\d{1,2}\/)(\d{2,4})(?=\s*(?:點|点|時|:|am|pm))/gi, glue);
-    const segs = raw.split(/[\n\r]+|[；;。]|(?:然後|還有|另外|and then)/).map(s => s.trim()).filter(Boolean);
+    const segs = raw.split(/[\n\r]+|[；;。]|(?:然後|還有|另外|and then)/)
+      .map(s => s.replace(/^\s*(?:[-–•*·・▪●○◆◇►▶➤✔✓☐☑□]+|\d{1,2}[.)、](?!\d)|[（(]\d{1,2}[)）])\s*/, "").trim())      // 條列符號：- • 1. 1、 (1)
+      .map(s => s.replace(/^[【\[][^】\]]{1,20}[】\]]\s*/, m => /^[【\[][^】\]]*[】\]]\s*$/.test(s) ? "" : ""))        // 【通知】這種標題
+      .map(s => s.trim()).filter(Boolean);
     const out = [];
     for (const seg of segs) {
+      const before = out.length;
+      // 開頭寫頁面名稱再接冒號或空白（「生資：12/10 報告、12/17 考試」）→ 這一段的每件都放那頁
+      const hp = findPage(seg, ctx.pages), headPage = hp && hp.s === 0 && /^\s*[:：\s]/.test(seg.slice(hp.e)) ? hp.p.id : "";
       const pcs = [];
       for (const p0 of seg.split(/[，,、]/).map(s => s.trim()).filter(Boolean)) {
         const ds = findDate(p0, T).filter(d => !d.keep); let last = 0, prev = null;
@@ -199,13 +230,23 @@
       const groups = []; let cur = null;
       for (const p of pcs) {
         const a = findDate(p, T).length > 0, x = one(p, ctx), txt = !!(x && x.title);
+        // 前一段是「主題」（提到頁面、沒有日期），這段有日期 → 同一件（生物資訊討論，12月10號報告）
+        if (cur && cur.txt && !cur.d && cur.page && a && txt) { cur.parts.push(p); cur.d = true; continue; }
         // 前一件已經有要做的事，這段也有自己的事 → 另一件；這段只有時間或「提醒我」→ 併進前一件
         if (cur && cur.txt && txt) { groups.push(cur); cur = null; }
-        if (!cur) cur = { parts: [], d: false, txt: false };
-        cur.parts.push(p); cur.d = cur.d || a; if (txt) cur.txt = true;
+        // 前一件已經有日期和事情，這段只有另一個日期（羽球 12/2、12/9）→ 另一件同樣的事
+        if (cur && cur.d && cur.txt && a && !txt && !cur.parts.some(q => findDate(q, T).some(d => findDate(p, T).some(e => e.date === d.date)))) { groups.push(cur); cur = { parts: [p], d: true, txt: false, page: false, prevCopy: true }; continue; }
+        // 前一段只有日期，這段是另一個日期加事情（12/10、12/17 練球）→ 兩件都是這件事
+        if (cur && cur.d && !cur.txt && a && txt) { cur.copy = true; groups.push(cur); cur = null; }
+        if (!cur) cur = { parts: [], d: false, txt: false, page: false };
+        cur.parts.push(p); cur.d = cur.d || a; if (txt) cur.txt = true; if (x && x.pageHit) cur.page = true;
       }
       if (cur) groups.push(cur);
-      for (const g of groups) { const x = one(g.parts.join(" "), ctx); if (x) out.push(x); }
+      const items = groups.map(g => one(g.parts.join(" "), ctx));
+      items.forEach((x, i) => { if (x && groups[i].copy && !x.title) { const nx = items.slice(i + 1).find(y => y && y.title); if (nx) Object.assign(x, { title: nx.title, pageId: nx.pageId, pageHit: nx.pageHit, time: x.time || nx.time, star: nx.star, odd: false }); } });
+      items.forEach((x, i) => { if (x && groups[i].prevCopy && !x.title) { const pv = items.slice(0, i).reverse().find(y => y && y.title); if (pv) Object.assign(x, { title: pv.title, pageId: pv.pageId, pageHit: pv.pageHit, star: pv.star, odd: false }); } });
+      items.forEach(x => { if (x) out.push(x); });
+      if (headPage) out.slice(before).forEach(x => { if (!x.pageHit) { x.pageId = headPage; x.pageHit = true; x.odd = false; } });
     }
     return out.slice(0, 30);
   }
