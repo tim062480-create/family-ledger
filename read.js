@@ -305,8 +305,11 @@ function rdVidUpdate(){
   if(!c||!RD_MP4[c.id]||!d){b.hidden=true;return}
   rdVidT=Math.floor(rdTextFrac()*d);b.hidden=false;b.textContent=`▶ 到影片第 ${Math.floor(rdVidT/60)} 分鐘聽`;
 }
-function rdVidLoad(id,n){
+// 影片長度先查表（books/<書>/video.json）：iPhone 不會在背景先讀影片資料，所以不能靠讀影片才知道長度
+const rdVidTab={};
+async function rdVidLoad(id,n){
   if(!RD_MP4[id]||rdVidDur[id+"/"+n])return rdVidUpdate();
+  try{if(!rdVidTab[id])rdVidTab[id]=await (await fetch(`books/${id}/video.json?v=1`)).json();const d=(rdVidTab[id].dur||[])[n-1];if(d>60){rdVidDur[id+"/"+n]=d;return rdVidUpdate()}}catch(e){}
   const v=document.createElement("video");v.preload="metadata";v.muted=true;
   v.onloadedmetadata=()=>{if(isFinite(v.duration)&&v.duration>60){rdVidDur[id+"/"+n]=v.duration;rdVidUpdate()}v.removeAttribute("src");v.load()};
   v.src=RD_MP4[id](n);

@@ -477,7 +477,7 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   ok(await pg.evaluate(() => { rdSet({ focusOff: false }); rdFocusOn = true; const r = rdFocusExit(); rdSet({ focusOff: true }); return r === false; }), "auto 關閉 can be switched off");
   await pg.evaluate(() => rdSet({ focusMin: 0 }));
   // 到影片聽這一段（無量壽經）：影片長度用假的 100 分鐘測
-  ok(await pg.isHidden("#rdVid"), "video button stays hidden until the video length is known");
+  ok(await pg.evaluate(() => rdVidDur[rdCur.id + "/" + rdCur.n] === 7003), "video length comes from books/wls/video.json (no need to read the video; works on iPhone)");
   await pg.evaluate(() => { rdVidDur[rdCur.id + "/" + rdCur.n] = 6000; const o = document.getElementById("rdOver"); o.scrollTop = (o.scrollHeight - o.clientHeight) / 2; rdVidUpdate(); }); await wait(300);
   const vm = await pg.evaluate(() => [document.getElementById("rdVid").textContent, Math.floor(rdTextFrac() * 6000 / 60)]);
   ok(await pg.isVisible("#rdVid") && vm[0] === `▶ 到影片第 ${vm[1]} 分鐘聽` && vm[1] > 25 && vm[1] < 75, "middle of the text → 到影片第 N 分鐘聽 (N from the reading position): " + vm[0]);
