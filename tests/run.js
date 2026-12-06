@@ -216,13 +216,38 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   await pg.click("#bdQuickAdd"); await wait(200);
   ok(await pg.isVisible("#fsheet") && (await pg.innerText("#fsheet")).includes("新增生日"), "＋ 新增生日 on the 生日 page opens the form directly"); await pg.click("#fsCancel"); await wait(150);
   ok((await pg.innerText("#vCal .vhd h2")) === "朋友和家人生日", "birthday page has its heading");
-  ok(JSON.stringify(await pg.$$eval("#tabbar .tab span", s => s.map(x => x.textContent))) === JSON.stringify(["記帳", "記事本", "日記", "讀經", "生日", "設定"]), "tab order 記帳・記事本・日記・讀經・生日・AI 輸入・設定");
+  ok(JSON.stringify(await pg.$$eval("#tabbar .tab:not([hidden]) span", s => s.map(x => x.textContent))) === JSON.stringify(["記帳", "記事本", "日記", "讀經", "生日", "設定"]) && await pg.isHidden("#tabAi"), "tab order 記帳・記事本・日記・讀經・生日・設定; AI 輸入 is off by default");
   await tab("#tabRec"); await wait(300);
   ok(await pg.isHidden("#homeRemind"), "home page no longer shows the 3-day reminder");
   ok(await pg.isVisible("#appTitle"), "app title shows on the home page");
   ok((await pg.innerText("#tabCal")).trim() === "生日", "second tab is named 生日");
   await shot("03b-notes");
 
+  // 3d. AI 幫你輸入（預設關閉）：到 設定→帳號 打開，貼上 AI 回的 JSON，一鍵加入
+  await tab("#tabSet"); await wait(200); await pg.click("#setMenu .mi:has-text('帳號')"); await wait(300);
+  ok(!(await pg.isChecked("#feat_ai").catch(() => false)) && (await pg.getAttribute("#feat_ai", "aria-pressed")) === "false", "帳號 page shows AI 幫你輸入 switched off");
+  await pg.click("#feat_ai"); await wait(300);
+  ok(await pg.isVisible("#tabAi") && JSON.stringify(await pg.$$eval("#tabbar .tab:not([hidden]) span", s => s.map(x => x.textContent))).includes("AI 輸入"), "turning AI on in 帳號 shows the AI 輸入 tab");
+  await pg.click("#setBack").catch(() => {}); await wait(150);
+  await tab("#tabAi"); await wait(300);
+  ok(await pg.isVisible("#aiCopy") && await pg.isHidden("#aiApps"), "AI tab starts with the copy button only");
+  await pg.click("#aiCopy"); await wait(200);
+  ok(await pg.isVisible("#aiApps") && (await pg.$$eval("#aiApps a[target=_blank]", b => b.map(x => x.textContent))).join() === "ChatGPT,Claude,Gemini", "after copying, the three AIs appear");
+  ok(await pg.evaluate(() => { const it = aiItem({ date: "2026-12-07", title: "完成 E", todo: true, cat: "功課" }); return it.todo === true && !!it.pri; }), "AI items can go straight into 待辦");
+  ok(await pg.evaluate(() => { const p = notes.find(x => x.kind === "todo"); if (!p) return true; const t0 = (p.items || []).find(i => !i.done); if (!t0) return true; const pl = aiPlanOf([{ do: "addTodo", title: " " + t0.title + " ", cat: "雜事" }, { do: "addTodo", title: "全新的事情XYZ", cat: "雜事" }]); return pl[0].on === false && pl[1].on !== false; }), "AI import leaves out to-dos that are already there");
+  ok((await pg.evaluate(() => aiPrompt())).includes("family-ledger-ai") && (await pg.evaluate(() => aiPrompt())).includes("期中考"), "prompt includes the format and my pages");
+  const aiJson = '好的，整理如下：\n```json\n' + JSON.stringify({ app: "family-ledger-ai", v: 1, actions: [
+    { do: "addExpense", date: "2026-11-02", category: "餐飲", amount: 88, note: "AI午餐", remark: "" },
+    { do: "addIncome", date: "2026-11-02", amount: 300, note: "AI打工" },
+    { do: "addPage", title: "AI課表", short: "AI", text: "週一上課", items: [{ date: "2026-11-16", time: "10:20", title: "期中考", note: "第 11 週", star: true }, { date: "2026-11-09", time: "", title: "上課", note: "", star: false }] },
+    { do: "addTodo", title: "AI買文具", date: "", cat: "雜事", note: "" },
+    { do: "addBirthday", name: "AI同學", group: "同學", solar: [12, 1], lunar: null, year: 0 },
+    { do: "deleteAll" }] }) + '\n```';
+  await pg.fill("#aiIn", aiJson); await pg.click("#aiRead"); await wait(300);
+  ok((await pg.innerText("#aiPlan")).includes("要加入 5 筆") && (await pg.innerText("#aiPlan")).includes("看不懂"), "AI reply is previewed; unknown actions are skipped");
+  await pg.click("#aiPlan button:has-text('全部加入')"); await wait(1200);
+  ok((await pg.innerText("#aiMsg2")).includes("加入完成") && await pg.evaluate(() => Object.values(__store).some(v => v && v.note === "AI午餐" && v.amount === 88) && Object.values(__store).some(v => v && v.title === "AI課表" && v.items && v.items.length === 2) && notes.some(p => p.kind === "todo" && p.items.some(i => i.title === "AI買文具")) && bdays.some(b => b.name === "AI同學")), "AI data is added to the ledger, notebook, to-dos and birthdays");
+  await shot("06-ai");
 
   // 3c0. 每日一句預設「道家智慧」
   await tab("#tabRec"); await wait(300);
@@ -407,14 +432,14 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   ok(await pg.isChecked("#rfOff") && (await pg.inputValue("#rfOffName")) === "讀經專注結束", "退出讀經時自動關掉 is on with a 關閉 shortcut name");
   await pg.uncheck("#rfOn"); await wait(300); ok((await pg.evaluate(() => rdPref().focusMin)) === 0, "turning it off saves 0");
   await tab("#tabSet"); await wait(300); await pg.click("#setMenu .mi:has-text('使用說明與示範')"); await wait(300);
-  ok(await pg.isVisible("#guideVid") && (await pg.$$("[data-sub='guide'] details")).length >= 14, "設定 has 使用說明與示範 with the video and a guide");
+  ok(await pg.isVisible("#guideVid") && (await pg.$$("[data-sub='guide'] details")).length >= 15, "設定 has 使用說明與示範 with the video and a guide");
   ok(await pg.isVisible("#gdSkit") && await pg.isVisible("#gdPromo"), "guide page also has the AI skit and the promo video");
   ok(await pg.isVisible("#share_demo") && await pg.isVisible("#share_skit") && await pg.isVisible("#share_promo"), "each guide video has a 分享影片 button");
   { const got = await pg.evaluate(async () => { let sh = null; const o = navigator.share; navigator.share = d => { sh = d; return Promise.resolve(); }; await shareVid("skit"); navigator.share = o; return sh; });
     ok(got && /media\/skit\.mp4$/.test(got.url) && got.title.includes("零用錢"), "分享影片 shares the video link: " + JSON.stringify(got)); }
   await pg.click("#setBack"); await wait(200); await pg.click("#setMenu .mi:has-text('帳號')"); await wait(300);
   ok(JSON.stringify(await pg.$$eval(".acch", h => h.map(x => x.textContent))) === JSON.stringify(["功能開關", "密碼鎖", "選人畫面", "刪除帳號"]), "帳號 page sections use heading-size titles, starting with 功能開關");
-  ok((await pg.$$eval(".featSet .opt.feat small", s => s.map(x => x.textContent))).length === 5 && (await pg.innerText("#feat_rec small")).includes("記一筆"), "each feature switch has a short how-to in small text");
+  ok((await pg.$$eval(".featSet .opt.feat small", s => s.map(x => x.textContent))).length === 6 && (await pg.innerText("#feat_rec small")).includes("記一筆"), "each feature switch has a short how-to in small text");
   await pg.click("#feat_rec"); await wait(200); await pg.click("#feat_bd"); await wait(300);
   ok(await pg.isHidden("#tabRec") && await pg.isHidden("#tabCal") && await pg.isVisible("#tabNote"), "turning off 記帳 and 生日 in 設定 hides their tabs");
   await pg.evaluate(() => { view = "home"; render(); }); await wait(300);
@@ -422,6 +447,15 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   await tab("#tabSet"); await wait(200); await pg.click("#setMenu .mi:has-text('帳號')"); await wait(300);
   await pg.click("#feat_rec"); await wait(200); await pg.click("#feat_bd"); await wait(300);
   ok(await pg.isVisible("#tabRec") && await pg.isVisible("#tabCal"), "turning them back on shows the tabs again");
+  await pg.click("#feat_ai"); await wait(300);
+  ok(await pg.isHidden("#tabAi") && await pg.isVisible("#tabRec"), "AI 幫你輸入 can be turned off on its own");
+  await pg.evaluate(() => { view = "ai"; render(); }); await wait(300);
+  ok(await pg.evaluate(() => view !== "ai"), "with AI off, the AI page is not shown");
+  await tab("#tabSet"); await wait(200); await pg.click("#setMenu .mi:has-text('帳號')"); await wait(300);
+  await pg.click("#feat_rec"); await wait(200); await pg.click("#feat_rec"); await wait(300);
+  ok(await pg.isHidden("#tabAi"), "toggling another feature keeps AI off");
+  await pg.click("#feat_ai"); await wait(300);
+  ok(await pg.isVisible("#tabAi"), "turning AI back on shows its tab again");
   // 已移除的類別一鍵搬家
   await pg.evaluate(async () => { await col.add({ ...byFields(), date: cur + "-03", month: cur, category: "舊類別甲", amount: 77, note: "測試搬家" }); }); await wait(400);
   await pg.evaluate(() => openCat(ownCat("", true))); await wait(300);

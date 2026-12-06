@@ -48,7 +48,7 @@ function render(){
   $("tabbar").hidden=true;
   $("appTitle").hidden=!!(curKey&&loaded&&settings&&view!=="home");
   renderMonths();
-  $("vHome").hidden=view!=="home";$("vMonth").hidden=view!=="month";$("vSet").hidden=view!=="set";$("vCal").hidden=view!=="cal";$("vBd").hidden=view!=="bd";$("vNote").hidden=view!=="note";$("vDiary").hidden=view!=="diary";$("vRead").hidden=view!=="read";
+  $("vHome").hidden=view!=="home";$("vMonth").hidden=view!=="month";$("vSet").hidden=view!=="set";$("vCal").hidden=view!=="cal";$("vBd").hidden=view!=="bd";$("vNote").hidden=view!=="note";$("vAi").hidden=view!=="ai";$("vDiary").hidden=view!=="diary";$("vRead").hidden=view!=="read";
   $("backBtn").hidden=view!=="month"||!settings;
   {const [yy,mm]=cur.split("-").map(Number);$("monthTitle").textContent=`${yy} 年 ${mm} 月`}
   $("status").hidden=true;
@@ -61,16 +61,16 @@ function render(){
   $("who").hidden=true;
   if(!settings){showWizard();$("app").hidden=true;$("quote").hidden=true;$("backBtn").hidden=true;return}  // 設定精靈時先不顯示每日一句，精靈放最上面
   $("wizard").hidden=true;
-  {const inSet=view==="set"||view==="cal"||view==="bd"||view==="note"||view==="diary"||view==="read";$("quote").hidden=inSet||!quoteOn();$("subline").hidden=inSet;$("datebar").hidden=inSet}
+  {const inSet=view==="set"||view==="cal"||view==="bd"||view==="note"||view==="ai"||view==="diary"||view==="read";$("quote").hidden=inSet||!quoteOn();$("subline").hidden=inSet;$("datebar").hidden=inSet}
   if(view==="set")renderSet();
   {const v=$("voice");if(view==="month"){if(v.parentElement!==$("vMonth"))$("vMonth").insertBefore(v,$("monthTitle").nextSibling)}else if(v.parentElement!==$("vHome"))$("vHome").insertBefore(v,$("vHome").firstChild)}
   // 還沒選每日一句時，選擇卡放在「記一筆」下面，不要把記一筆擠到畫面外
   {const q=$("quote"),v=$("voice");if(q.classList.contains("qpick")&&view==="home"&&v.parentElement===$("vHome")){if(v.nextElementSibling!==q)v.after(q)}else if(q.nextElementSibling!==$("status"))$("status").before(q)}
   {const hr=$("homeRemind"),vh=$("vHome");if(vh.firstChild!==hr)vh.insertBefore(hr,vh.firstChild)}
-  {const homeish=!["set","cal","bd","note","diary","read"].includes(view);
-   if(curKey==="me"&&((homeish&&!feat("rec"))||(view==="note"&&!feat("note"))||((view==="cal"||view==="bd")&&!feat("bd"))||(view==="diary"&&!feat("diary"))||(view==="read"&&!feat("read")))){const fv=firstView();if(fv!==view&&!(homeish&&fv==="home")){view=fv;if(fv==="note"&&typeof goNotes==="function"){goNotes();return}return render()}}
-   const me1=curKey==="me";$("tabRec").hidden=me1&&!feat("rec");$("tabNote").hidden=me1&&!feat("note");$("tabCal").hidden=me1&&!feat("bd");$("tabDiary").hidden=!me1||!feat("diary");$("tabRead").hidden=!feat("read")}
-  $("tabbar").hidden=false;requestAnimationFrame(fitQuote);$("tabRec").classList.toggle("on",view!=="set"&&view!=="cal"&&view!=="bd"&&view!=="note"&&view!=="diary"&&view!=="read");$("tabDiary").classList.toggle("on",view==="diary");if(view==="diary")renderDiary();$("tabRead").classList.toggle("on",view==="read");if(view==="read")renderRead();$("tabNote").classList.toggle("on",view==="note");if(view==="note")renderNotes();$("homeRemind").hidden=true;$("tabSet").classList.toggle("on",view==="set");$("tabCal").classList.toggle("on",view==="cal"||view==="bd");if(view==="cal")renderCal();if(view==="bd")renderBdList();
+  {const homeish=!["set","cal","bd","note","ai","diary","read"].includes(view);
+   if(curKey==="me"&&((homeish&&!feat("rec"))||(view==="note"&&!feat("note"))||((view==="cal"||view==="bd")&&!feat("bd"))||(view==="diary"&&!feat("diary"))||(view==="read"&&!feat("read"))||(view==="ai"&&!feat("ai")))){const fv=firstView();if(fv!==view&&!(homeish&&fv==="home")){view=fv;if(fv==="note"&&typeof goNotes==="function"){goNotes();return}return render()}}
+   const me1=curKey==="me";$("tabRec").hidden=me1&&!feat("rec");$("tabNote").hidden=me1&&!feat("note");$("tabCal").hidden=me1&&!feat("bd");$("tabDiary").hidden=!me1||!feat("diary");$("tabRead").hidden=!feat("read");$("tabAi").hidden=!feat("ai")||(me1&&!feat("rec")&&!feat("note"))}
+  $("tabbar").hidden=false;requestAnimationFrame(fitQuote);$("tabRec").classList.toggle("on",view!=="set"&&view!=="cal"&&view!=="bd"&&view!=="note"&&view!=="ai"&&view!=="diary"&&view!=="read");$("tabDiary").classList.toggle("on",view==="diary");if(view==="diary")renderDiary();$("tabRead").classList.toggle("on",view==="read");if(view==="read")renderRead();$("tabNote").classList.toggle("on",view==="note");$("tabAi").classList.toggle("on",view==="ai");if(view==="ai")renderAi();if(view==="note")renderNotes();$("homeRemind").hidden=true;$("tabSet").classList.toggle("on",view==="set");$("tabCal").classList.toggle("on",view==="cal"||view==="bd");if(view==="cal")renderCal();if(view==="bd")renderBdList();
   $("app").hidden=false;
   const ex=expenses.filter(e=>e.month===cur).sort((a,b)=>b.date.localeCompare(a.date));
   const spent=ex.reduce((s,e)=>s+(+e.amount||0),0),incM=incomeSum(cur),allow=allowanceOf(cur)+incM;
@@ -462,7 +462,8 @@ function renderAcct(){
 
 // ---- 功能開關：使用者可以只用記帳、記事本或生日 ----
 const FEATS=[["rec","✏️ 記帳","記下每一筆花費，看每月、各類預算"],["note","📒 記事本","行程、待辦、總日曆、課表"],["bd","🎂 生日","記家人、朋友的生日；農曆生日會自動對照出國曆日期"],["diary","📔 日記","每天寫幾句、記心情，可以設密碼，也能翻回過去的日子"],["read","📖 讀經","無量壽經、了凡四訓、弟子規等講記，像小說 App 一樣好讀"]];
-const feat=k=>{const f=curPrefs&&curPrefs.features;return !f||f[k]!==false};
+// AI 幫你輸入預設關閉，要在 設定→帳號 打開才會出現；其他功能預設打開
+const feat=k=>{const f=curPrefs&&curPrefs.features;if(k==="ai")return !!(f&&f.ai===true);return !f||f[k]!==false};
 const firstView=()=>feat("rec")?"home":feat("note")?"note":feat("bd")?"cal":feat("diary")?"diary":"read";
 async function saveFeats(f){if(!prefsRef)return;curPrefs={...(curPrefs||{}),features:f};await prefsRef.set({features:f},{merge:true})}
 // ---- wizard ----
@@ -2048,11 +2049,13 @@ function renderAccount(){
      note:"在總日曆點日期加行程，打 ★ 的會列進「未來一個月」。待辦頁可以列要做的事。",
      bd:"記家人、朋友的生日，國曆或農曆都可以記。農曆生日會自動對照出今年的國曆日期。在生日頁按「＋ 新增生日」，快到的生日會列在最上面。",
      diary:"每天寫幾句、選個心情，按儲存。可以設密碼，也能翻回過去的日子。",
-     read:"點書本、選集數就能讀，會記住讀到哪裡。閱讀時點一下畫面可以調字級和底色。",};
+     read:"點書本、選集數就能讀，會記住讀到哪裡。閱讀時點一下畫面可以調字級和底色。",
+     ai:"預設關閉。打開後下方會多一個「AI 輸入」分頁：複製說明給 ChatGPT 等 AI，可以傳整張課表、收據照片或一長串花費，整理好再貼回來，一次加入好幾筆。"};
    const box=mkEl("div","featSet");
    const mk=(k,lab,onClick)=>{const on=feat(k);const b=mkEl("button","opt feat"+(on?" on":""));b.type="button";b.id="feat_"+k;b.setAttribute("aria-pressed",String(on));
      b.append(mkEl("b",null,(on?"☑ ":"☐ ")+lab),mkEl("small",null,HOW[k]||""));b.onclick=()=>onClick(b,on);box.appendChild(b)};
-   FEATS.forEach(([k,lab])=>mk(k,lab,async(b)=>{const f={};FEATS.forEach(([x])=>{f[x]=feat(x)});f[k]=!f[k];if(!FEATS.some(([x])=>f[x])){toast("至少要留一個功能");return}b.disabled=true;try{await saveFeats(f);renderAccount();render()}catch(e){toast("沒有存到，請再試一次");b.disabled=false}}));
+   FEATS.forEach(([k,lab])=>mk(k,lab,async(b)=>{const f={};FEATS.forEach(([x])=>{f[x]=feat(x)});f.ai=feat("ai");f[k]=!f[k];if(!FEATS.some(([x])=>f[x])){toast("至少要留一個功能");return}b.disabled=true;try{await saveFeats(f);renderAccount();render()}catch(e){toast("沒有存到，請再試一次");b.disabled=false}}));
+   mk("ai","🤖 AI 幫你輸入",async(b,on)=>{const f={};FEATS.forEach(([x])=>{f[x]=feat(x)});f.ai=!on;b.disabled=true;try{await saveFeats(f);toast(on?"已關掉 AI 幫你輸入":"已打開 AI 幫你輸入");renderAccount();render()}catch(e){toast("沒有存到，請再試一次");b.disabled=false}});
    c.appendChild(box)}
   c.appendChild(mkEl("h3","acch","密碼鎖"));
   c.appendChild(mkEl("p","sub",profile&&profile.pinHash?"已設定 🔒：在「選擇使用者」點你的頭像要輸入密碼。":"可以設一組 4–6 位數字的密碼，別人拿到你的手機也不能點進你的帳。")).style.margin="0 0 8px";
@@ -2147,7 +2150,7 @@ $("copyUrl").onclick=async()=>{toast(await copyText(location.href)?"已複製網
 $("acctBtn").onclick=()=>{whoEdit=false;whoAsk=true;setPicked(false);render();window.scrollTo(0,0)};
 $("hAllowBox").onclick=editAllowance;$("hAllowBox").onkeydown=e=>{if(e.key==="Enter")editAllowance()};
 $("tabCal").onclick=()=>{view="cal";const t=today();calY=+t.slice(0,4);calM=+t.slice(5,7);calSel=t;render();window.scrollTo(0,0)};
-initNotes();initDiary();initRead();initReadFocus();
+initNotes();initAi();initDiary();initRead();initReadFocus();
 $("tabSet").onclick=()=>{view="set";setSub=null;sstate=null;setupOpen=false;render();window.scrollTo(0,0)};
 $("tabRec").onclick=()=>{view="home";cur=today().slice(0,7);$("vdate").value=today();sstate=null;setupOpen=false;render();window.scrollTo(0,0)};
 $("add").date.value=today();$("vdate").value=today();
