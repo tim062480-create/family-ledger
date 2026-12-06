@@ -521,6 +521,9 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   await pg.click("#rdVidCancel"); await wait(100); ok(await pg.isHidden("#rdVidAsk"), "取消 closes the explanation");
   await pg.evaluate(() => { document.getElementById("rdVid").click(); document.getElementById("rdVidPlay").click(); }); await wait(200);
   ok(await pg.isVisible("#rdVidBox") && (await pg.$eval("#rdVidEl", v => v.src)).includes("02-039-0025.mp4"), "開始播放 opens that episode's video");
+  ok((await pg.$eval("#rdVidEl", v => v.src)).includes("#t=") && (await pg.getAttribute("#rdVidOpen", "href")).includes("02-039-0025.mp4"), "video starts at the estimated time and has a direct-open backup link");
+  await pg.evaluate(() => document.getElementById("rdVidEl").dispatchEvent(new Event("error"))); await wait(100);
+  ok(await pg.isVisible("#rdVidErr") && (await pg.getAttribute("#rdVidYt", "href")).includes("youtube.com"), "if the video can't load, it shows backup ways to watch");
   await pg.click("#rdVidClose"); await wait(100); ok(await pg.isHidden("#rdVidBox"), "✕ closes the video");
   await pg.evaluate(() => { const o = document.getElementById("rdOver"); o.scrollTop = 0; }); await wait(400); await pg.evaluate(() => { const o = document.getElementById("rdOver"); o.classList.add("rdui"); rdBar = true; }); await wait(300);
   await pg.click("#rdSetBtn"); await pg.click("#rdThemes button[data-t='night']"); await pg.click("#rdBigger"); await wait(200);

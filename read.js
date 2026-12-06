@@ -319,11 +319,15 @@ function rdVidAsk(){
   $("rdVidAskT").textContent=`這是用你讀到的位置（約 ${pct}%）推算的時間，不一定準確。實際講到這一段的地方，通常在第 ${m} 分鐘之後的 0～3 分鐘內（推算多半會早一點），從第 ${m} 分鐘開始往後聽就能找到。`;
   $("rdVidAsk").hidden=false;
 }
+// iPhone：要在按下按鈕的當下就 play()，等影片資料回來再播會被擋；開始時間用網址的 #t= 帶給播放器
 function rdVidPlay(){
   const c=rdCur;if(!c||!RD_MP4[c.id])return;$("rdVidAsk").hidden=true;
-  const v=$("rdVidEl"),t=rdVidT;$("rdVidT").textContent=`${c.b.name}・第 ${c.n} 集・從第 ${Math.floor(t/60)} 分鐘開始`;$("rdVidBox").hidden=false;
-  const go=()=>{try{v.currentTime=t}catch(e){}v.play().catch(()=>{})};
-  if(v.dataset.src!==RD_MP4[c.id](c.n)){v.dataset.src=RD_MP4[c.id](c.n);v.src=v.dataset.src;v.preload="auto";v.addEventListener("loadedmetadata",go,{once:true})}else go();
+  const v=$("rdVidEl"),t=rdVidT,url=RD_MP4[c.id](c.n);$("rdVidT").textContent=`${c.b.name}・第 ${c.n} 集・從第 ${Math.floor(t/60)} 分鐘開始`;$("rdVidBox").hidden=false;
+  $("rdVidErr").hidden=true;v.hidden=false;
+  $("rdVidOpen").href=url+"#t="+t;$("rdVidYt").href=RD_VIDEO[c.id]||"https://www.youtube.com/";
+  v.onerror=()=>{v.hidden=true;$("rdVidErr").hidden=false};
+  v.onloadedmetadata=()=>{if(Math.abs(v.currentTime-t)>5){try{v.currentTime=t}catch(e){}}};
+  v.dataset.src=url;v.preload="auto";v.src=url+"#t="+t;v.load();v.play().catch(()=>{});
 }
 function rdVidClose(){const v=$("rdVidEl");v.pause();$("rdVidBox").hidden=true}
 (function(){const go=()=>{const b=$("rdVid");if(!b)return;b.onclick=rdVidAsk;$("rdVidPlay").onclick=rdVidPlay;$("rdVidCancel").onclick=()=>{$("rdVidAsk").hidden=true};$("rdVidClose").onclick=rdVidClose};if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",go);else go()})();
