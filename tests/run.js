@@ -472,10 +472,16 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   // 沒設背景就沒有背景（不放預設照片）
   ok((await pg.$eval("#bgLayer", e => e.style.backgroundImage)) === "" && !(await pg.$eval("body", b => b.classList.contains("hasbg"))), "no background photo by default");
   await tab("#tabRead"); await wait(800);
-  ok((await pg.$$("#rdMain .rdbook")).length === 6 && await pg.isVisible("#rdHelp") && !(await pg.innerText("#rdHelp")).includes("簡琮諺"), "讀經 shelf shows six books with a short note");
+  ok(await pg.isHidden("#ledgerSw"), "讀經 page hides the 我的帳/全家的帳 switch");
+  ok(JSON.stringify(await pg.$$eval("#rdKind button", b => b.map(x => x.textContent))) === JSON.stringify(["講經版本（5）", "經文原本（1）"]) && (await pg.getAttribute("#rdKind button[data-k='talk']", "aria-pressed")) === "true", "讀經 has 講經版本／經文原本 categories, 講經版本 first");
+  ok((await pg.$$("#rdMain .rdbook")).length === 5 && !(await pg.$("#rdMain .rdbook[data-id='hb']")) && await pg.isVisible("#rdHelp") && !(await pg.innerText("#rdHelp")).includes("簡琮諺"), "講經版本 shows the five lecture books with a short note");
+  await pg.click("#rdKind button[data-k='orig']"); await wait(200);
+  ok(JSON.stringify(await pg.$$eval("#rdMain .rdbook", b => b.map(x => x.dataset.id))) === JSON.stringify(["hb"]), "經文原本 shows only 太上感應篇彙編");
+  await pg.click("#rdKind button[data-k='talk']"); await wait(200);
   ok((await pg.getAttribute("#rdMain .rdbook", "data-id")) === "wls", "無量壽經 is first on the 讀經 shelf");
-  ok((await pg.innerText("#rdHas")) === "目前收錄：" + (await pg.$$eval("#rdMain .rdbook h3", h => h.map(x => x.textContent))).join("、") + "。" && (await pg.innerText("#rdHas")).includes("太上感應篇彙編"), "目前收錄 lists every shelf book in shelf order");
+  ok((await pg.innerText("#rdHas")) === "目前收錄：" + (await pg.evaluate(() => rdIdx.books.map(b => b.name))).join("、") + "。" && (await pg.innerText("#rdHas")).includes("太上感應篇彙編"), "目前收錄 lists every shelf book in shelf order");
   // 太上感應篇彙編（不含筆記）：依經文分段、目錄顯示標題、缺字用原書字形圖片
+  await pg.click("#rdKind button[data-k='orig']"); await wait(200);
   ok((await pg.innerText("#rdMain .rdbook[data-id='hb']")).includes("共 134 段"), "彙編 is on the shelf with 134 段");
   await pg.click("#rdMain .rdbook[data-id='hb']"); await wait(300);
   ok((await pg.innerText("#rdMain")).includes("目錄") && (await pg.innerText("#rdMain .rdep >> nth=7")).includes("禍福無門") && (await pg.$$("#rdMain .rdr")).length === 7, "彙編 book page lists sections by their 經文 titles");
@@ -490,6 +496,8 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   ok((await pg.innerText("#rdText .rdhd h1")).includes("禍福無門") && (await pg.innerText("#rdNext")).includes("下一段"), "下一段 goes to the first 經文 section");
   await pg.evaluate(() => document.getElementById("rdClose").click()); await wait(300);
   await pg.click("#rdBack"); await wait(300);
+  ok((await pg.getAttribute("#rdKind button[data-k='orig']", "aria-pressed")) === "true", "going back to the shelf keeps the chosen category");
+  await pg.click("#rdKind button[data-k='talk']"); await wait(200);
   await pg.click("#rdMain .rdbook[data-id='wls']"); await wait(300);
   ok((await pg.$$("#rdMain .rdr")).length === 30 && (await pg.$$("#rdMain .rdep")).length === 20, "book page has 1–20, 21–40 … and 20 episodes");
   ok(await pg.getAttribute("#rdVideo", "href") === "https://www.youtube.com/playlist?list=PLj3-6Dw0D3Q4LAmJ7x70Vf9u28UNIlgQ8" && await pg.getAttribute("#rdVideo", "target") === "_blank", "book page links to its YouTube playlist");

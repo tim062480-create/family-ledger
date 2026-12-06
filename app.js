@@ -448,7 +448,8 @@ function enterLedger(kind){
   render();window.scrollTo(0,0);
 }
 function renderLedgerSw(){
-  const sw=$("ledgerSw");sw.hidden=!(curKey&&(hid||xLedgers.length));if(sw.hidden)return;
+  const sw=$("ledgerSw");sw.hidden=!(curKey&&(hid||xLedgers.length))||view==="read";  // 讀經頁用不到切換帳本
+  if(sw.hidden)return;
   const opts=[["me","我的帳"],...(hid?[["fam","全家的帳"]]:[]),...xLedgers.map(l=>["t:"+l.id,"✈️ "+l.name])],sig=JSON.stringify(opts);
   if(sw.dataset.sig!==sig){sw.dataset.sig=sig;sw.innerHTML="";
     opts.forEach(([k,t])=>{const b=mkEl("button","",t);b.type="button";b.dataset.k=k;b.onclick=()=>{if(k!==curKey)enterLedger(k)};sw.appendChild(b)});}

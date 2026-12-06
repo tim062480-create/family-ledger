@@ -32,7 +32,15 @@ async function renderRead(){
 function renderShelf(){
   const box=$("rdMain");box.innerHTML="";const pr=rdPref().prog||{};
   {const h=$("rdHas");if(h)h.textContent="目前收錄："+rdIdx.books.map(b=>b.name).join("、")+"。"}
-  rdIdx.books.forEach(b=>{
+  // 分類：講經版本（法師、老師的講解）／經文原本（原文，例如彙編）
+  const kind=rdPref().shelf==="orig"?"orig":"talk",kOf=b=>b.kind==="orig"?"orig":"talk";
+  {const sg=mkEl("div","seg rdkind");sg.id="rdKind";sg.setAttribute("role","group");sg.setAttribute("aria-label","經文分類");
+   [["talk","講經版本"],["orig","經文原本"]].forEach(([k,lab])=>{const n=rdIdx.books.filter(b=>kOf(b)===k).length;const x=mkEl("button",k===kind?"on":"",`${lab}（${n}）`);x.type="button";x.dataset.k=k;x.setAttribute("aria-pressed",String(k===kind));
+     x.onclick=()=>{if(k===kind)return;rdSet({shelf:k});renderShelf()};sg.appendChild(x)});
+   box.appendChild(sg);box.appendChild(mkEl("p","sub rdkindsub",kind==="orig"?"經書本身的原文，沒有加上講解。":"法師、老師逐段講解經文的講記。"))}
+  const list=rdIdx.books.filter(b=>kOf(b)===kind);
+  if(!list.length)box.appendChild(mkEl("p","sub","這一類還沒有收錄的書。"));
+  list.forEach(b=>{
     const words=b.eps.reduce((t,e)=>t+(e[2]||0),0),have=b.eps.length,done=!!b.total&&have>=b.total,p=pr[b.id];
     const r=mkEl("button","rdbook");r.type="button";r.dataset.id=b.id;
     const info=mkEl("div","rdinfo");
