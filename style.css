@@ -892,3 +892,6 @@ input,select,textarea{max-width:100%;box-sizing:border-box}
 .rdvidalt{display:block;margin:8px 0;padding:10px 12px;border-radius:12px;background:#333;color:#fff;text-decoration:none;text-align:center}
 .rdvidtop{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#fff;font-size:13px;padding:6px 10px}
 #rdVidAsk p{margin:8px 0;line-height:1.6;font-size:15px}
+/* 經文原本整本連續：每一段的標題之間多留一點空間 */
+.rdtext .rdhd.rdsech:not(:first-child){margin-top:3em}
+.rdtext .rdend{text-align:center;text-indent:0;color:var(--rdmut);font-size:.8em;margin:2.5em 0 1em}

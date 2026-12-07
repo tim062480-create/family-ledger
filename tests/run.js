@@ -483,11 +483,12 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   await pg.click("#rdMain .rdbook[data-id='wlsg']"); await wait(300);
   ok((await pg.innerText("#rdMain")).includes("目錄") && (await pg.innerText("#rdMain .rdep >> nth=3")).includes("法會聖眾第一") && (await pg.innerText("#rdIntro")).includes("五種譯本"), "無量壽經（原文） book page lists 序 then the 48 品");
   await pg.click("#rdMain .rdep >> nth=6"); await wait(800);
-  ok((await pg.innerText("#rdText .rdhd")).includes("法藏因地第四") && (await pg.innerText("#rdText .rdhd")).includes("經文") && (await pg.$$("#rdText p.rdverse")).length === 20, "法藏因地第四 opens with its 20 verse lines shown as 偈頌");
+  ok((await pg.innerText("#rdS7")).includes("法藏因地第四") && (await pg.innerText("#rdS7")).includes("經文") && (await pg.$$("#rdText p.rdverse[data-n='7']")).length === 20, "法藏因地第四 opens with its 20 verse lines shown as 偈頌");
+  ok((await pg.$$("#rdText .rdsech")).length === 53 && await pg.evaluate(() => { const h = document.getElementById("rdS7").getBoundingClientRect().top; return h > 0 && h < 200; }), "經文原本 is one continuous text, opened at the chosen 段");
   await pg.evaluate(() => openEp("wlsg", 9)); await pg.waitForFunction(() => document.querySelectorAll("#rdText p.rdnote").length > 0, null, { timeout: 8000 }); await wait(200);
-  { const h = await pg.innerText("#rdText .rdhd h1"); ok(h.includes("發大誓願第六"), "第 9 段 is 發大誓願第六: " + JSON.stringify(h)); }
-  ok((await pg.$$("#rdText p.rdnote")).length === 24, "發大誓願第六 has 24 small-text 願名 lines");
-  ok((await pg.innerText("#rdText p.rdnote >> nth=0")).trim() === "一、國無惡道願。二、不墮惡趣願。", "願名 text is unchanged");
+  { const h = await pg.innerText("#rdS9 h1"); ok(h.includes("發大誓願第六") && (await pg.innerText("#rdTitle")).includes("第 9 段"), "第 9 段 is 發大誓願第六: " + JSON.stringify(h)); }
+  ok((await pg.$$("#rdText p.rdnote[data-n='9']")).length === 24, "發大誓願第六 has 24 small-text 願名 lines");
+  ok((await pg.innerText("#rdText p.rdnote[data-n='9'] >> nth=0")).trim() === "一、國無惡道願。二、不墮惡趣願。", "願名 text is unchanged");
   await pg.evaluate(() => document.getElementById("rdClose").click()); await wait(300);
   await pg.click("#rdBack"); await wait(300);
   await pg.click("#rdKind button[data-k='talk']"); await wait(200);
@@ -496,21 +497,28 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   // 太上感應篇彙編（不含筆記）：依經文分段、目錄顯示標題、缺字用原書字形圖片
   await pg.click("#rdKind button[data-k='orig']"); await wait(200);
   ok((await pg.innerText("#rdMain .rdbook[data-id='hb']")).includes("共 134 段"), "彙編 is on the shelf with 134 段");
+  // 以前一段一份的重點，改成整本連續後要搬過來
+  await pg.evaluate(() => localStorage.setItem(`fl_rdm_${myId}_hb_7`, JSON.stringify([{ id: "oldmk", p: 1, s: 0, pe: 1, e: 4, t: "舊的重點", note: "舊筆記", ts: 1 }])));
   await pg.click("#rdMain .rdbook[data-id='hb']"); await wait(300);
   ok((await pg.innerText("#rdMain")).includes("目錄") && (await pg.innerText("#rdMain .rdep >> nth=7")).includes("禍福無門") && (await pg.$$("#rdMain .rdr")).length === 7, "彙編 book page lists sections by their 經文 titles");
   ok(!(await pg.$("#rdVideo")) && (await pg.innerText("#rdIntro")).includes("不含個人筆記"), "彙編 intro, no video link");
   await pg.click("#rdMain .rdep >> nth=6"); await wait(800);
-  ok((await pg.innerText("#rdTitle")).includes("第 7 段") && (await pg.innerText("#rdText .rdhd")).includes("卷一・前言") && (await pg.innerText("#rdText .rdhd")).includes("原書第 37 頁"), "彙編 section opens with its title and page");
+  ok((await pg.innerText("#rdTitle")).includes("第 7 段") && (await pg.innerText("#rdS7")).includes("卷一・前言") && (await pg.innerText("#rdS7")).includes("原書第 37 頁"), "彙編 section opens with its title and page");
+  ok((await pg.$$("#rdText .rdsech")).length === 134 && (await pg.$$("#rdText .rdnav")).length === 0, "彙編 is one continuous text with all 134 段");
+  ok(await pg.evaluate(() => { const m = rdMk.items.find(x => x.id === "oldmk"); return !!m && m.p === rdCur.offs[7] + 1 && m.note === "舊筆記"; }), "old per-section highlight moved onto the same sentence in the continuous text");
   const gl = await pg.evaluate(() => { const g = document.querySelector("#rdText .rdgl"); if (!g) return null; const r = new Image(); return { bg: g.style.backgroundImage, txt: g.closest("p").textContent.includes("病□久廢") }; });
   ok(gl && gl.bg.includes("books/hb/glyph/g1.png") && gl.txt, "missing character shows the original glyph image, text unchanged");
   ok(!(await pg.$("#rdText .fn")) && !(await pg.innerText("#rdText")).includes("ㄒㄧㄢ"), "no personal notes in the 彙編 text");
   await shot("08-hb-reader");
-  await pg.click("#rdNext"); await wait(800);
-  ok((await pg.innerText("#rdText .rdhd h1")).includes("禍福無門") && (await pg.innerText("#rdNext")).includes("下一段"), "下一段 goes to the first 經文 section");
+  await pg.evaluate(() => document.getElementById("rdChNext").click()); await wait(800);
+  ok((await pg.innerText("#rdS8 h1")).includes("禍福無門") && (await pg.innerText("#rdTitle")).includes("第 8 段") && (await pg.innerText("#rdChNext")).includes("下一段") && await pg.evaluate(() => { const h = document.getElementById("rdS8").getBoundingClientRect().top; return h > 0 && h < 200; }), "下一段 jumps down to the first 經文 section");
+  await pg.evaluate(() => { const o = document.getElementById("rdOver"); o.scrollTop += 300; }); await wait(400);
+  ok(await pg.evaluate(() => { const p = rdPref().prog.hb; return p.n === 8 && p.pos > 0; }), "reading spot is saved as 段 + position inside it");
+  ok((await pg.innerText("#rdText")).includes("禍福無門") && (await pg.innerText("#rdText")).includes("太上感應篇註講證案彙編序"), "scrolling up reaches the earlier 段 without pressing anything");
   await pg.evaluate(() => openEp("tsg", 1)); await wait(800);
-  ok((await pg.innerText("#rdText .rdhd h1")).includes("太上曰") && (await pg.innerText("#rdText")).includes("禍福無門，惟人自召") && (await pg.innerText("#rdText .rdsrc")).includes("book.bfnn.org"), "太上感應篇（原文） opens with its source shown as bfnn");
+  ok((await pg.innerText("#rdS1 h1")).includes("太上曰") && (await pg.innerText("#rdText")).includes("禍福無門，惟人自召") && (await pg.innerText("#rdText .rdsrc")).includes("book.bfnn.org"), "太上感應篇（原文） opens with its source shown as bfnn");
   await pg.evaluate(() => openEp("sxg", 2)); await wait(800);
-  ok((await pg.innerText("#rdText .rdhd h1")).includes("佛說十善業道經") && (await pg.innerText("#rdText p.rdnote")).includes("實叉難陀") && (await pg.innerText("#rdText .rdsrc")).includes("amtb"), "十善業道經（原文） 經文 shows the translator");
+  ok((await pg.innerText("#rdS2 h1")).includes("佛說十善業道經") && (await pg.innerText("#rdText p.rdnote[data-n='2']")).includes("實叉難陀") && (await pg.innerText("#rdText .rdsrc")).includes("amtb"), "十善業道經（原文） 經文 shows the translator");
   await pg.evaluate(() => document.getElementById("rdClose").click()); await wait(300);
   await pg.click("#rdBack"); await wait(300);
   ok((await pg.getAttribute("#rdKind button[data-k='orig']", "aria-pressed")) === "true", "going back to the shelf keeps the chosen category");
