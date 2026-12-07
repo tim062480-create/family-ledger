@@ -1,7 +1,7 @@
 // ---- 讀經：像小說 App 的書架、選集數、沉浸式閱讀 ----
 // 經文文字在 books/（由下載的 PDF 轉出，只調整換行，不改任何字）；閱讀進度與版面設定存在 prefs/ui.read
 let rdIdx=null,rdBook=null,rdRange=0,rdCur=null,rdBar=true,rdSaveT=null,rdRestoring=false;
-const RD_COVER={gy:["#7a1f1f","#c0392b","太上感應篇"],hb:["#5c2a1a","#a8653a","感應篇彙編"],wlsg:["#1f2f55","#c9a95a","無量壽經"],dzg:["#1f5c55","#2f8f83","弟子規"],wls:["#2b3a67","#b08d3c","無量壽經"],sx:["#4a3a6b","#8a6fb5","十善業道經"],lf:["#6b4a2b","#b07d48","了凡四訓"]};
+const RD_COVER={gy:["#7a1f1f","#c0392b","太上感應篇"],hb:["#5c2a1a","#a8653a","感應篇彙編"],wlsg:["#3a1416","#7a2a2c","無量壽經","books/wlsg/cover.jpg"],tsg:["#5a1414","#9c2f2f","太上感應篇"],sxg:["#352a52","#6d58a0","十善業道經"],dzg:["#1f5c55","#2f8f83","弟子規"],wls:["#2b3a67","#b08d3c","無量壽經"],sx:["#4a3a6b","#8a6fb5","十善業道經"],lf:["#6b4a2b","#b07d48","了凡四訓"]};
 // 每本書的講經影片（YouTube 播放清單）
 const RD_VIDEO={wls:"https://www.youtube.com/playlist?list=PLj3-6Dw0D3Q4LAmJ7x70Vf9u28UNIlgQ8",sx:"https://www.youtube.com/playlist?list=PLj3-6Dw0D3Q70HliQ7hzTAoVdYCd9FdkT",gy:"https://www.youtube.com/playlist?list=PLj3-6Dw0D3Q4KrFdPBEjx9HkikG1OePDX",dzg:"https://www.youtube.com/playlist?list=PLj3-6Dw0D3Q6gtkQ7K6chU3M3cidBKF8N"};
 // 以「段」為單位、每段有標題的書（例如彙編）；□ 是電子版缺字，用原書字形圖片顯示（不改文字）
@@ -21,7 +21,9 @@ function rdFlush(){clearTimeout(rdSaveT);rdSaveT=null;const r=rdPref();try{local
 async function rdSet(patch){const r={...rdPref(),...patch};curPrefs={...(curPrefs||{}),read:r};try{localStorage.setItem("fl_read_"+myId,JSON.stringify(r))}catch(e){}clearTimeout(rdSaveT);rdSaveT=setTimeout(rdFlush,600)}
 async function rdLoadIdx(){if(rdIdx)return rdIdx;const r=await fetch("books/index.json?v=4");rdIdx=await r.json();return rdIdx}
 const rdWan=n=>n>=10000?(n/10000).toFixed(1)+" 萬字":n+" 字";
-function rdCover(id,small){const c=RD_COVER[id]||["#555","#888",""];const d=mkEl("div","rdcover"+(small?" sm":""));d.style.background=`linear-gradient(160deg,${c[1]},${c[0]})`;d.appendChild(mkEl("span",null,c[2]));return d}
+function rdCover(id,small){const c=RD_COVER[id]||["#555","#888",""];const d=mkEl("div","rdcover"+(small?" sm":""));d.style.background=`linear-gradient(160deg,${c[1]},${c[0]})`;
+  if(c[3]){d.classList.add("img");d.style.backgroundImage=`url("${c[3]}")`;d.setAttribute("role","img");d.setAttribute("aria-label",c[2]+" 封面");return d}   // 有封面照片就用照片
+  d.appendChild(mkEl("span",null,c[2]));return d}
 function goRead(){view="read";rdBook=null;render();window.scrollTo(0,0)}
 async function renderRead(){
   const box=$("rdMain");
@@ -58,6 +60,10 @@ const RD_INTRO={
       "佛門也講這本書，是因為印光大師一生極力提倡它和《了凡四訓》、《安士全書》，三本書印了超過三百萬冊。書中每一句都在講五戒十善，而五戒十善是佛法的根本，所以是斷惡修善、化解災難最好的教材。1999 年在新加坡淨宗學會，利用每天早上半小時講述。"],
   wlsg:["全名《佛說大乘無量壽莊嚴清淨平等覺經》，是夏蓮居老居士把《無量壽經》現存的漢、吳、魏、唐、宋五種譯本會集成的一本，「無一義不在原譯之中」；講經版本的《淨土大經解演義》用的就是這個經本。",
         "這裡只放經文原文，沒有講解：書前是梅光羲、黃超子的序和三偈，接著經文 48 品每品一段（四十八願的願名照原書用小字），最後是黃念祖的跋和《大經合讚》。"],
+  tsg:["《太上感應篇》的本文，不含註解。開頭「禍福無門，惟人自召；善惡之報，如影隨形」是全篇綱領，接著列出該行的善事、不該做的惡事，最後勸人「諸惡莫作，眾善奉行」。",
+       "文字依佛教書籍網站 book.bfnn.org 的版本，網頁上一個段落在這裡就是一段。想看逐句的註解和故事，可以讀《太上感應篇彙編》；想聽講解，可以看講經版本的《太上感應篇》。"],
+  sxg:["《佛說十善業道經》，唐朝實叉難陀譯。佛在龍宮為龍王說：一切都由心造，修十善業（不殺生、不偷盜、不邪行、不妄語、不兩舌、不惡口、不綺語、不貪、不瞋、不邪見）就能斷一切惡道之苦，是人天乃至成佛的根本。",
+       "依 amtb 電子版分成三段：書前的雍正皇帝上諭、經文，以及書後附的蕅益大師《十善業道經節要》（附說十惡果報）。"],
   hb:["全名《太上感應篇註講證案彙編》。把古今各家對《太上感應篇》的註解、講述和靈驗故事（證案）彙集起來，逐句編排成書；編者沒有留下名字。印光大師稱讚它是「雅俗同觀之最上善本」。",
       "這裡依《感應篇》經文分成 134 段：書前的序文和本文 6 段、卷一前言，接著每一句經文一段（經文＋註解＋故事），最後是書末的跋、書後和頌。只放原文，不含個人筆記。"],
   dzg:["《弟子規》是清朝李毓秀依《論語》「弟子入則孝，出則弟」編成的三字一句生活規範，講孝順父母、友愛兄弟、待人接物和讀書做事的基本道理。",
@@ -105,7 +111,7 @@ async function openEp(id,n){
   pv.onclick=()=>openEp(id,n-1);nx.onclick=()=>openEp(id,n+1);
   $("rdChPrev").disabled=!has(n-1);$("rdChNext").disabled=!has(n+1);nav.append(pv,nx);tx.appendChild(nav);
   {const v=rdVidLink(id,"rdvid2","▶ 看這部經的講經影片");if(v)tx.appendChild(v)}
-  tx.appendChild(mkEl("p","rdsrc",`文字來源：淨空老法師專集網 amtb.tw（${j.code||b.code}）`));
+  tx.appendChild(mkEl("p","rdsrc",`文字來源：${b.srcName||"淨空老法師專集網 amtb.tw"}（${j.code||b.code}）`));
   const pr=rdPref().prog||{},last=pr[id];const pos=last&&last.n===n?last.pos||0:0;
   rdRestoring=true;o.scrollTop=0;
   const go=()=>{o.scrollTop=pos*(o.scrollHeight-o.clientHeight);rdProg()};

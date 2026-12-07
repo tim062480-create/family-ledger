@@ -90,7 +90,7 @@ IDX = os.path.join(OUT, "..", "index.json")
 idx = json.load(open(IDX, encoding="utf-8"))
 b = next((x for x in idx["books"] if x["id"] == "wlsg"), None)
 if b is None:
-    b = {"id": "wlsg", "kind": "orig", "name": "無量壽經（原文）", "author": "夏蓮居老居士（會集五種原譯）", "role": "會集",
+    b = {"id": "wlsg", "kind": "orig", "name": "無量壽經（原文）", "author": "夏蓮居老居士（五種原譯）", "role": "會集",
          "unit": "段", "titled": True, "vols": ["書前", "經文", "書後"], "code": "02wlsg"}
     k = next(i for i, x in enumerate(idx["books"]) if x["id"] == "hb")
     idx["books"].insert(k + 1, b)

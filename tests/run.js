@@ -473,10 +473,13 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   ok((await pg.$eval("#bgLayer", e => e.style.backgroundImage)) === "" && !(await pg.$eval("body", b => b.classList.contains("hasbg"))), "no background photo by default");
   await tab("#tabRead"); await wait(800);
   ok(await pg.isHidden("#ledgerSw"), "讀經 page hides the 我的帳/全家的帳 switch");
-  ok(JSON.stringify(await pg.$$eval("#rdKind button", b => b.map(x => x.textContent))) === JSON.stringify(["講經版本（5）", "經文原本（2）"]) && (await pg.getAttribute("#rdKind button[data-k='talk']", "aria-pressed")) === "true", "讀經 has 講經版本／經文原本 categories, 講經版本 first");
+  ok(JSON.stringify(await pg.$$eval("#rdKind button", b => b.map(x => x.textContent))) === JSON.stringify(["講經版本（5）", "經文原本（4）"]) && (await pg.getAttribute("#rdKind button[data-k='talk']", "aria-pressed")) === "true", "讀經 has 講經版本／經文原本 categories, 講經版本 first");
   ok((await pg.$$("#rdMain .rdbook")).length === 5 && !(await pg.$("#rdMain .rdbook[data-id='hb']")) && await pg.isVisible("#rdHelp") && !(await pg.innerText("#rdHelp")).includes("簡琮諺"), "講經版本 shows the five lecture books with a short note");
   await pg.click("#rdKind button[data-k='orig']"); await wait(200);
-  ok(JSON.stringify(await pg.$$eval("#rdMain .rdbook", b => b.map(x => x.dataset.id))) === JSON.stringify(["hb", "wlsg"]), "經文原本 shows 太上感應篇彙編 and 無量壽經（原文）");
+  ok(JSON.stringify(await pg.$$eval("#rdMain .rdbook", b => b.map(x => x.dataset.id))) === JSON.stringify(["wlsg", "tsg", "hb", "sxg"]), "經文原本 shows 無量壽經、太上感應篇、彙編、十善業道經 原文");
+  ok((await pg.$eval("#rdMain .rdbook[data-id='wlsg'] .rdcover", e => getComputedStyle(e).backgroundImage)).includes("books/wlsg/cover.jpg"), "無量壽經（原文） uses the book-cover photo");
+  await shot("08a-orig-shelf");
+  ok((await pg.evaluate(async () => (await fetch("books/wlsg/cover.jpg")).ok)), "cover photo file is there");
   await pg.click("#rdMain .rdbook[data-id='wlsg']"); await wait(300);
   ok((await pg.innerText("#rdMain")).includes("目錄") && (await pg.innerText("#rdMain .rdep >> nth=3")).includes("法會聖眾第一") && (await pg.innerText("#rdIntro")).includes("五種譯本"), "無量壽經（原文） book page lists 序 then the 48 品");
   await pg.click("#rdMain .rdep >> nth=6"); await wait(800);
@@ -504,6 +507,10 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   await shot("08-hb-reader");
   await pg.click("#rdNext"); await wait(800);
   ok((await pg.innerText("#rdText .rdhd h1")).includes("禍福無門") && (await pg.innerText("#rdNext")).includes("下一段"), "下一段 goes to the first 經文 section");
+  await pg.evaluate(() => openEp("tsg", 1)); await wait(800);
+  ok((await pg.innerText("#rdText .rdhd h1")).includes("太上曰") && (await pg.innerText("#rdText")).includes("禍福無門，惟人自召") && (await pg.innerText("#rdText .rdsrc")).includes("book.bfnn.org"), "太上感應篇（原文） opens with its source shown as bfnn");
+  await pg.evaluate(() => openEp("sxg", 2)); await wait(800);
+  ok((await pg.innerText("#rdText .rdhd h1")).includes("佛說十善業道經") && (await pg.innerText("#rdText p.rdnote")).includes("實叉難陀") && (await pg.innerText("#rdText .rdsrc")).includes("amtb"), "十善業道經（原文） 經文 shows the translator");
   await pg.evaluate(() => document.getElementById("rdClose").click()); await wait(300);
   await pg.click("#rdBack"); await wait(300);
   ok((await pg.getAttribute("#rdKind button[data-k='orig']", "aria-pressed")) === "true", "going back to the shelf keeps the chosen category");
