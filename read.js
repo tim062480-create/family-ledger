@@ -1,7 +1,7 @@
 // ---- 讀經：像小說 App 的書架、選集數、沉浸式閱讀 ----
 // 經文文字在 books/（由下載的 PDF 轉出，只調整換行，不改任何字）；閱讀進度與版面設定存在 prefs/ui.read
 let rdIdx=null,rdBook=null,rdRange=0,rdCur=null,rdBar=true,rdSaveT=null,rdRestoring=false;
-const RD_COVER={gy:["#7a1f1f","#c0392b","太上感應篇"],hb:["#5c2a1a","#a8653a","感應篇彙編"],dzg:["#1f5c55","#2f8f83","弟子規"],wls:["#2b3a67","#b08d3c","無量壽經"],sx:["#4a3a6b","#8a6fb5","十善業道經"],lf:["#6b4a2b","#b07d48","了凡四訓"]};
+const RD_COVER={gy:["#7a1f1f","#c0392b","太上感應篇"],hb:["#5c2a1a","#a8653a","感應篇彙編"],wlsg:["#1f2f55","#c9a95a","無量壽經"],dzg:["#1f5c55","#2f8f83","弟子規"],wls:["#2b3a67","#b08d3c","無量壽經"],sx:["#4a3a6b","#8a6fb5","十善業道經"],lf:["#6b4a2b","#b07d48","了凡四訓"]};
 // 每本書的講經影片（YouTube 播放清單）
 const RD_VIDEO={wls:"https://www.youtube.com/playlist?list=PLj3-6Dw0D3Q4LAmJ7x70Vf9u28UNIlgQ8",sx:"https://www.youtube.com/playlist?list=PLj3-6Dw0D3Q70HliQ7hzTAoVdYCd9FdkT",gy:"https://www.youtube.com/playlist?list=PLj3-6Dw0D3Q4KrFdPBEjx9HkikG1OePDX",dzg:"https://www.youtube.com/playlist?list=PLj3-6Dw0D3Q6gtkQ7K6chU3M3cidBKF8N"};
 // 以「段」為單位、每段有標題的書（例如彙編）；□ 是電子版缺字，用原書字形圖片顯示（不改文字）
@@ -56,6 +56,8 @@ const RD_INTRO={
        "這部經在中國前後翻譯了十二次，是譯本最多的經，可見佛陀當年講了不只一次，地位非常重要。唐朝善導大師說「如來所以興出世，唯說彌陀本願海」，諸佛出現在世間，就是為了講阿彌陀佛的本願，教人用念佛的方法回歸自性。法師也談到自己年輕時以為佛教是迷信，後來經方東美先生、章嘉大師的引導，才從經典裡重新認識佛法。2010 年清明節在香港開講。"],
   gy:["《太上感應篇》原是道教的勸善書，講的是「種善因得善果、造惡因得惡報」的感應道理，書中列出許多該做的善事和不該做的惡事。",
       "佛門也講這本書，是因為印光大師一生極力提倡它和《了凡四訓》、《安士全書》，三本書印了超過三百萬冊。書中每一句都在講五戒十善，而五戒十善是佛法的根本，所以是斷惡修善、化解災難最好的教材。1999 年在新加坡淨宗學會，利用每天早上半小時講述。"],
+  wlsg:["全名《佛說大乘無量壽莊嚴清淨平等覺經》，是夏蓮居老居士把《無量壽經》現存的漢、吳、魏、唐、宋五種譯本會集成的一本，「無一義不在原譯之中」；講經版本的《淨土大經解演義》用的就是這個經本。",
+        "這裡只放經文原文，沒有講解：書前是梅光羲、黃超子的序和三偈，接著經文 48 品每品一段（四十八願的願名照原書用小字），最後是黃念祖的跋和《大經合讚》。"],
   hb:["全名《太上感應篇註講證案彙編》。把古今各家對《太上感應篇》的註解、講述和靈驗故事（證案）彙集起來，逐句編排成書；編者沒有留下名字。印光大師稱讚它是「雅俗同觀之最上善本」。",
       "這裡依《感應篇》經文分成 134 段：書前的序文和本文 6 段、卷一前言，接著每一句經文一段（經文＋註解＋故事），最後是書末的跋、書後和頌。只放原文，不含個人筆記。"],
   dzg:["《弟子規》是清朝李毓秀依《論語》「弟子入則孝，出則弟」編成的三字一句生活規範，講孝順父母、友愛兄弟、待人接物和讀書做事的基本道理。",
@@ -94,8 +96,9 @@ async function openEp(id,n){
   rdCur=null;$("rdTitle").textContent=`${b.name}・第 ${n} ${rdU(b)}`;tx.innerHTML="";tx.appendChild(mkEl("p","rdload","載入中…"));
   let j;try{const r=await fetch(`books/${id}/${n}.json?v=1`);j=await r.json()}catch(e){tx.innerHTML="";tx.appendChild(mkEl("p","rdload","讀不到這一集，請檢查網路後再試一次。"));return}
   rdCur={id,n,b};tx.innerHTML="";setTimeout(()=>rdVidLoad(id,n),0);
-  const h=mkEl("header","rdhd");if(b.titled){h.classList.add("tl");h.append(mkEl("h1",null,j.t||`第 ${n} ${rdU(b)}`),mkEl("p",null,[b.name,`第 ${n} ${rdU(b)}`,RD_VOL[j.vol]||"",j.pg?`原書第 ${j.pg} 頁`:""].filter(Boolean).join("・")))}else h.append(mkEl("h1",null,`第 ${n} 集`),mkEl("p",null,[b.name,j.date,j.place].filter(Boolean).join("・")));tx.appendChild(h);
-  j.p.forEach((s,i)=>{const p=mkEl("p",null,s);p.dataset.i=i;tx.appendChild(p)});
+  const h=mkEl("header","rdhd");if(b.titled){h.classList.add("tl");h.append(mkEl("h1",null,j.t||`第 ${n} ${rdU(b)}`),mkEl("p",null,[b.name,`第 ${n} ${rdU(b)}`,((b.vols||RD_VOL)[j.vol])||"",j.pg?`原書第 ${j.pg} 頁`:""].filter(Boolean).join("・")))}else h.append(mkEl("h1",null,`第 ${n} 集`),mkEl("p",null,[b.name,j.date,j.place].filter(Boolean).join("・")));tx.appendChild(h);
+  j.p.forEach((s,i)=>{const p=mkEl("p",(j.cls&&j.cls[i])||null,s);   // cls：偈頌 rdverse、小字 rdnote（只改樣式，不改字）
+   p.dataset.i=i;tx.appendChild(p)});
   rdMk={key:`${id}_${n}`,j,items:rdMkLocal(`${id}_${n}`)};rdPaint();rdMkLoad(rdMk.key);
   const nav=mkEl("div","rdnav"),pv=mkEl("button","ghost",n>1?`‹ 上一${rdU(b)}`:`已是第一${rdU(b)}`),nx=mkEl("button",null,n<b.total?`下一${rdU(b)} ›`:"已經讀完了");pv.type=nx.type="button";
   const has=k=>b.eps.some(e=>e[0]===k);pv.disabled=!has(n-1);nx.disabled=!has(n+1);pv.id="rdPrev";nx.id="rdNext";

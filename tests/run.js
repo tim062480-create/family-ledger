@@ -473,10 +473,20 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   ok((await pg.$eval("#bgLayer", e => e.style.backgroundImage)) === "" && !(await pg.$eval("body", b => b.classList.contains("hasbg"))), "no background photo by default");
   await tab("#tabRead"); await wait(800);
   ok(await pg.isHidden("#ledgerSw"), "讀經 page hides the 我的帳/全家的帳 switch");
-  ok(JSON.stringify(await pg.$$eval("#rdKind button", b => b.map(x => x.textContent))) === JSON.stringify(["講經版本（5）", "經文原本（1）"]) && (await pg.getAttribute("#rdKind button[data-k='talk']", "aria-pressed")) === "true", "讀經 has 講經版本／經文原本 categories, 講經版本 first");
+  ok(JSON.stringify(await pg.$$eval("#rdKind button", b => b.map(x => x.textContent))) === JSON.stringify(["講經版本（5）", "經文原本（2）"]) && (await pg.getAttribute("#rdKind button[data-k='talk']", "aria-pressed")) === "true", "讀經 has 講經版本／經文原本 categories, 講經版本 first");
   ok((await pg.$$("#rdMain .rdbook")).length === 5 && !(await pg.$("#rdMain .rdbook[data-id='hb']")) && await pg.isVisible("#rdHelp") && !(await pg.innerText("#rdHelp")).includes("簡琮諺"), "講經版本 shows the five lecture books with a short note");
   await pg.click("#rdKind button[data-k='orig']"); await wait(200);
-  ok(JSON.stringify(await pg.$$eval("#rdMain .rdbook", b => b.map(x => x.dataset.id))) === JSON.stringify(["hb"]), "經文原本 shows only 太上感應篇彙編");
+  ok(JSON.stringify(await pg.$$eval("#rdMain .rdbook", b => b.map(x => x.dataset.id))) === JSON.stringify(["hb", "wlsg"]), "經文原本 shows 太上感應篇彙編 and 無量壽經（原文）");
+  await pg.click("#rdMain .rdbook[data-id='wlsg']"); await wait(300);
+  ok((await pg.innerText("#rdMain")).includes("目錄") && (await pg.innerText("#rdMain .rdep >> nth=3")).includes("法會聖眾第一") && (await pg.innerText("#rdIntro")).includes("五種譯本"), "無量壽經（原文） book page lists 序 then the 48 品");
+  await pg.click("#rdMain .rdep >> nth=6"); await wait(800);
+  ok((await pg.innerText("#rdText .rdhd")).includes("法藏因地第四") && (await pg.innerText("#rdText .rdhd")).includes("經文") && (await pg.$$("#rdText p.rdverse")).length === 20, "法藏因地第四 opens with its 20 verse lines shown as 偈頌");
+  await pg.evaluate(() => openEp("wlsg", 9)); await pg.waitForFunction(() => document.querySelectorAll("#rdText p.rdnote").length > 0, null, { timeout: 8000 }); await wait(200);
+  { const h = await pg.innerText("#rdText .rdhd h1"); ok(h.includes("發大誓願第六"), "第 9 段 is 發大誓願第六: " + JSON.stringify(h)); }
+  ok((await pg.$$("#rdText p.rdnote")).length === 24, "發大誓願第六 has 24 small-text 願名 lines");
+  ok((await pg.innerText("#rdText p.rdnote >> nth=0")).trim() === "一、國無惡道願。二、不墮惡趣願。", "願名 text is unchanged");
+  await pg.evaluate(() => document.getElementById("rdClose").click()); await wait(300);
+  await pg.click("#rdBack"); await wait(300);
   await pg.click("#rdKind button[data-k='talk']"); await wait(200);
   ok((await pg.getAttribute("#rdMain .rdbook", "data-id")) === "wls", "無量壽經 is first on the 讀經 shelf");
   ok((await pg.innerText("#rdHas")) === "目前收錄：" + (await pg.evaluate(() => rdIdx.books.map(b => b.name))).join("、") + "。" && (await pg.innerText("#rdHas")).includes("太上感應篇彙編"), "目前收錄 lists every shelf book in shelf order");
