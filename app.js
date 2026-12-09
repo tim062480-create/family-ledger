@@ -42,7 +42,16 @@ const quoteOn=()=>!(curPrefs&&curPrefs.quote===false);
 const cats=()=>settings&&settings.categories?settings.categories:[];
 const EXTRA={"住宿":"🏨","門票":"🎫","伴手禮":"🎁","食物":"🍜","杂项":"📦","雜項":"📦","攀岩":"🧗","捐款":"💝"};
 const emojiOf=n=>{const p=PRESETS.find(x=>x[0]===n);return p?p[1]:(EXTRA[n]||"🔖")};
-const allowanceOf=m=>{const a=settings&&settings.allowance&&settings.allowance[m];return a!=null?a:(settings&&settings.defaultAllowance)||0};
+// 某個月的額度：那個月有自己設的就用它；沒有的話，用「從哪個月開始」的預設額度（defHist），
+// 這樣改了這個月的額度，不會連過去幾個月一起被改掉。舊資料沒有 defHist 才用 defaultAllowance。
+const allowanceOf=m=>{const a=settings&&settings.allowance&&settings.allowance[m];if(a!=null)return a;
+  const h=settings&&settings.defHist;if(Array.isArray(h)&&h.length){let v=null;for(const x of h)if(x.from<=m)v=x.v;if(v!=null)return v;return h[0].v}
+  return (settings&&settings.defaultAllowance)||0};
+// 存額度：只有改「這個月（或之後）」才改預設；過去的月份先把原本的額度記下來，不受影響
+function allowPatch(m,allow){const nowM=today().slice(0,7),al={...((settings&&settings.allowance)||{}),[m]:allow};
+  if(m<nowM)return{allowance:al};
+  let h=Array.isArray(settings&&settings.defHist)?settings.defHist.slice():(settings&&settings.defaultAllowance!=null?[{from:"0000-00",v:settings.defaultAllowance}]:[]);
+  h=h.filter(x=>x.from<m);h.push({from:m,v:allow});return{allowance:al,defHist:h,defaultAllowance:allow}}
 
 function render(){
   $("tabbar").hidden=true;
@@ -172,7 +181,7 @@ function setupEvents(){
     const chosen=sstate.list.filter(c=>c.on);
     if(!chosen.length){$("setupMsg").textContent="請至少選一個類別";return}
     const allow=Math.max(0,+sstate.allow||0);
-    const data={...(settings||{}),categories:chosen.map(c=>({name:c.name,budget:Math.max(0,+c.budget||0)})),allowance:{...((settings&&settings.allowance)||{}),[cur]:allow},defaultAllowance:allow,share:(settings&&settings.share)||"none",role:roleName()};
+    const data={...(settings||{}),categories:chosen.map(c=>({name:c.name,budget:Math.max(0,+c.budget||0)})),...allowPatch(cur,allow),share:(settings&&settings.share)||"none",role:roleName()};
     $("saveSetup").disabled=true;
     try{await base.set(data);sstate=null;$("setupMsg").textContent="已儲存 ✅"}
     catch(e){$("setupMsg").textContent="儲存失敗，請稍後再試"}
@@ -983,7 +992,7 @@ $("fsDel").onclick=async()=>{
 function editAllowance(){
   if(!canWrite||!base)return;const [y,m]=cur.split("-").map(Number);
   openForm({title:`${y} 年 ${m} 月的額度`,sub:"這個月的零用錢或預算，會用來算結餘和累計結餘。",fields:[{key:"a",label:"金額",type:"number",value:allowanceOf(cur),full:true}],
-    validate:()=>fv("a")===""?"請輸入金額":"",onSave:()=>base.update({allowance:{[cur]:Math.max(0,Math.round(+fv("a")||0))}})});
+    validate:()=>fv("a")===""?"請輸入金額":"",onSave:()=>base.update({allowance:{...((settings&&settings.allowance)||{}),[cur]:Math.max(0,Math.round(+fv("a")||0))}})});
 }
 
 // ---- coupons (separate from monthly money) ----

@@ -217,6 +217,22 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   ok(await pg.isVisible("#fsheet") && (await pg.innerText("#fsheet")).includes("新增生日"), "＋ 新增生日 on the 生日 page opens the form directly"); await pg.click("#fsCancel"); await wait(150);
   ok((await pg.innerText("#vCal .vhd h2")) === "朋友和家人生日", "birthday page has its heading");
   ok(JSON.stringify(await pg.$$eval("#tabbar .tab:not([hidden]) span", s => s.map(x => x.textContent))) === JSON.stringify(["記帳", "記事本", "日記", "讀經", "生日", "設定"]) && await pg.isHidden("#tabAi"), "tab order 記帳・記事本・日記・讀經・生日・設定; AI 輸入 is off by default");
+  // 額度：改這個月的額度，過去沒有自己設額度的月份不能跟著變
+  {
+    const r = await pg.evaluate(() => {
+      const s0 = settings, nowM = today().slice(0, 7);
+      const mAdd = (m, k) => { const d = new Date(+m.slice(0, 4), +m.slice(5, 7) - 1 + k, 1); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); };
+      const p2 = mAdd(nowM, -2), p1 = mAdd(nowM, -1), n1 = mAdd(nowM, 1);
+      settings = { allowance: { [p1]: 9000 }, defaultAllowance: 12000 };
+      settings = { ...settings, ...allowPatch(nowM, 14000) };
+      const a = [allowanceOf(p2), allowanceOf(p1), allowanceOf(nowM), allowanceOf(n1)];
+      settings = { ...settings, ...allowPatch(p2, 5000) };          // 改過去的月份：只改那個月
+      const b = [allowanceOf(p2), allowanceOf(p1), allowanceOf(nowM), allowanceOf(n1), settings.defaultAllowance];
+      settings = s0; return { a, b };
+    });
+    ok(JSON.stringify(r.a) === "[12000,9000,14000,14000]", "changing this month's 額度 keeps past months unchanged: " + JSON.stringify(r.a));
+    ok(JSON.stringify(r.b) === "[5000,9000,14000,14000,14000]", "changing a past month's 額度 only changes that month: " + JSON.stringify(r.b));
+  }
   await tab("#tabRec"); await wait(300);
   ok(await pg.isHidden("#homeRemind"), "home page no longer shows the 3-day reminder");
   ok(await pg.isVisible("#appTitle"), "app title shows on the home page");
