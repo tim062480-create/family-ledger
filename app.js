@@ -2128,10 +2128,19 @@ async function onUser(u){
   if(!u){myId=null;profile=null;authState="out";render();return}
   myId=u.uid;authState="loading";render();
   try{
-    const ref=DB.doc(`users/${myId}`),sn=await ref.get();
+    const ref=DB.doc(`users/${myId}`);
+    // 加快打開速度：手機裡已經有帳號資料就先用，不等網路；網路上的新資料在背景抓，有變才重新載入帳本
+    let cs=null;try{cs=await ref.get({source:"cache"})}catch(e){}
+    if(cs&&cs.exists){profile=cs.data();const uid=myId;
+      ref.get({source:"server"}).then(sn=>{if(myId!==uid||!sn.exists)return;const np=sn.data(),old=profile;profile={...old,...np};
+        if(u.photoURL&&np.photo!==u.photoURL)ref.update({photo:u.photoURL}).catch(()=>{});
+        if(authState==="in"&&!JOIN&&(JSON.stringify(np.hids||[])!==JSON.stringify(old.hids||[])||(np.cur||"")!==(old.cur||"")))startLedgers()}).catch(()=>{})}
+    else{
+    const sn=await ref.get();
     profile=sn.exists?sn.data():null;
     if(!profile){profile={name:u.displayName||"我",photo:u.photoURL||"",hids:[],cur:"",createdAt:Date.now()};await ref.set(profile)}
     else if(u.photoURL&&profile.photo!==u.photoURL)ref.update({photo:u.photoURL}).catch(()=>{});
+    }
   }catch(e){$("status").hidden=false;$("status").textContent="讀取帳號資料失敗，請重新整理。";return}
   authState="in";rememberMe();whoForceLanding=false;
   if(JOIN&&!joinDone){await prepareJoin();return}
@@ -2152,6 +2161,8 @@ function bootFirebase(){
     fbAuth.onAuthStateChanged(onUser);
   }catch(e){authState="nocfg";render()}
 }
+// 把網頁檔案存在手機裡（sw.js），下次打開比較快；只在正式網址（https）啟用
+if("serviceWorker" in navigator&&location.protocol==="https:"){addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})})}
 
 // ---- wiring ----
 $("backBtn").onclick=()=>{view="home";cur=today().slice(0,7);$("vdate").value=today();sstate=null;setupOpen=false;render()};
