@@ -65,7 +65,8 @@ const RD_INTRO={
   sxg:["《佛說十善業道經》，唐朝實叉難陀譯。佛在龍宮為龍王說：一切都由心造，修十善業（不殺生、不偷盜、不邪行、不妄語、不兩舌、不惡口、不綺語、不貪、不瞋、不邪見）就能斷一切惡道之苦，是人天乃至成佛的根本。",
        "依 amtb 電子版分成三段：書前的雍正皇帝上諭、經文，以及書後附的蕅益大師《十善業道經節要》（附說十惡果報）。"],
   hb:["全名《太上感應篇註講證案彙編》。把古今各家對《太上感應篇》的註解、講述和靈驗故事（證案）彙集起來，逐句編排成書；編者沒有留下名字。印光大師稱讚它是「雅俗同觀之最上善本」。",
-      "這裡依《感應篇》經文分成 134 段：書前的序文和本文 6 段、卷一前言，接著每一句經文一段（經文＋註解＋故事），最後是書末的跋、書後和頌。只放原文，不含個人筆記。"],
+      "這裡依《感應篇》經文分成 134 段：書前的序文和本文 6 段、卷一前言，接著每一句經文一段（經文＋註解＋故事），最後是書末的跋、書後和頌。只放原文，不含個人筆記。",
+      "🎤 試做：每一段標題下面有「背誦這一段」，把字遮起來，背出聲音，字就會跟著出現。"],
   dzg:["《弟子規》是清朝李毓秀依《論語》「弟子入則孝，出則弟」編成的三字一句生活規範，講孝順父母、友愛兄弟、待人接物和讀書做事的基本道理。",
        "這套是蔡禮旭老師 2005 年在台南「幸福人生講座」的課程。從「人生最難的不是奮鬥，而是抉擇」談起，提醒家長教孩子不能只看分數，做人做事的態度、孝心與責任心，才是一生幸福的根本；也舉企業找不到人才的例子，說明誠實、謙虛、有責任感的人才真正受用。講課輕鬆、常和台下互動，很適合入門。"],
   sx:["《十善業道經》講的是「十善」：身不殺生、不偷盜、不邪淫；口不妄語、不兩舌、不惡口、不綺語；意不貪、不瞋、不痴，是學佛做人的根本。",
@@ -108,7 +109,7 @@ async function openWhole(b,id,n){
   tx.innerHTML="";const flat={p:[],cls:[]},offs={},secs=[];
   js.forEach((j,k)=>{const sn=j.n||b.eps[k][0];offs[sn]=flat.p.length;secs.push(sn);
     const h=mkEl("header","rdhd tl rdsech");h.id="rdS"+sn;h.dataset.n=sn;
-    h.append(mkEl("h1",null,j.t||`第 ${sn} ${rdU(b)}`),mkEl("p",null,[`第 ${sn} ${rdU(b)}`,((b.vols||RD_VOL)[j.vol])||"",j.pg?`原書第 ${j.pg} 頁`:""].filter(Boolean).join("・")));tx.appendChild(h);
+    h.append(mkEl("h1",null,j.t||`第 ${sn} ${rdU(b)}`),mkEl("p",null,[`第 ${sn} ${rdU(b)}`,((b.vols||RD_VOL)[j.vol])||"",j.pg?`原書第 ${j.pg} 頁`:""].filter(Boolean).join("・")));if(typeof rcHas==="function"&&rcHas(id)){h.classList.add("rcon");h.appendChild(rcBtn(sn))}tx.appendChild(h);
     j.p.forEach((s,i)=>{const g=flat.p.length;flat.p.push(s);flat.cls.push((j.cls&&j.cls[i])||null);
       const p=mkEl("p",(j.cls&&j.cls[i])||null,s);p.dataset.i=g;p.dataset.n=sn;tx.appendChild(p)})});
   const end=mkEl("p","rdend","— 全書完 —");tx.appendChild(end);

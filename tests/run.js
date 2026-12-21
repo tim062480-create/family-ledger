@@ -2,6 +2,7 @@
 { const r = require("child_process").spawnSync(process.execPath, [__dirname + "/note_harness.js"], { encoding: "utf8" }); console.log((r.status === 0 ? "PASS " : "FAIL ") + "記事本一句話解析：" + r.stdout.trim().split("\n").pop()); if (r.status) { console.log(r.stdout); process.exitCode = 1; } }
 { const r = require("child_process").spawnSync(process.execPath, [__dirname + "/parse_harness.js"], { encoding: "utf8" }); console.log((r.status === 0 ? "PASS " : "FAIL ") + "記帳句子解析：" + r.stdout.trim().split("\n").pop()); if (r.status) console.log(r.stdout); }
 // Needs Playwright (and a Chromium it can launch). Optional: BACKUP=path/to/backup.json to test importing it.
+{ const r = require("child_process").spawnSync(process.execPath, [__dirname + "/recite_harness.js"], { encoding: "utf8" }); console.log((r.status === 0 ? "PASS " : "FAIL ") + "背誦讀音比對：" + r.stdout.trim().split("\n").pop()); if (r.status) { console.log(r.stdout, r.stderr); process.exitCode = 1; } }
 const { chromium } = require("playwright");
 const http = require("http"), fs = require("fs"), path = require("path");
 const ROOT = path.resolve(__dirname, ".."), PORT = 8765, BASE = `http://localhost:${PORT}/family-ledger/`;
@@ -531,6 +532,34 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   await pg.evaluate(() => { const o = document.getElementById("rdOver"); o.scrollTop += 300; }); await wait(400);
   ok(await pg.evaluate(() => { const p = rdPref().prog.hb; return p.n === 8 && p.pos > 0; }), "reading spot is saved as 段 + position inside it");
   ok((await pg.innerText("#rdText")).includes("禍福無門") && (await pg.innerText("#rdText")).includes("太上感應篇註講證案彙編序"), "scrolling up reaches the earlier 段 without pressing anything");
+  // 語音背誦（假的語音辨識：__say 送出聽到的字）
+  await pg.evaluate(() => { window.__recs = []; const F = class { start() { window.__recs.push(this) } stop() { this.abort() } abort() { if (this.x) return; this.x = 1; setTimeout(() => this.onend && this.onend(), 0) } };
+    window.SpeechRecognition = window.webkitSpeechRecognition = F; window.__say = (...a) => { const r = window.__recs[window.__recs.length - 1], alt = a.map(t => ({ transcript: t })); r.onresult({ results: [alt] }) }; });
+  await pg.evaluate(() => rdJump(22, 0, true)); await wait(300); await shot("08b-recite-btn");
+  await pg.click("#rdS22 .rcgo"); await pg.waitForFunction(() => rcPy); await wait(200);
+  ok(await pg.isVisible("#rcOver") && (await pg.innerText("#rcText .rcscr")) === "是道則進，非道則退。" && (await pg.innerText("#rcText")).includes("田夫"), "背誦 opens with the 經文 sentence and the whole 段 below");
+  await shot("08c-recite-pick");
+  await pg.click("#rcRange [data-r='all']"); await pg.click("#rcStart"); await wait(200);
+  ok((await pg.$$eval("#rcText i.c", x => x.every(e => getComputedStyle(e).color === "rgba(0, 0, 0, 0)"))), "開始背誦 hides every character");
+  await pg.evaluate(() => __say("是道")); ok(await pg.evaluate(() => rc.pos) === 2 && (await pg.$$("#rcText i.ok")).length === 2, "spoken characters appear as you go");
+  await pg.evaluate(() => __say("世道澤近飛道")); ok(await pg.evaluate(() => rc.pos) === 6, "same-sound characters count");
+  await pg.click("#rcLive [data-h='1']"); ok((await pg.$$("#rcText i.hint")).length === 1 && await pg.evaluate(() => rc.pos) === 6, "提示下一個字 shows one character without moving on");
+  await pg.click("#rcLive [data-h='s']"); ok((await pg.$$("#rcText i.hint")).length === 2, "提示下一句 shows up to the next punctuation");
+  await pg.evaluate(() => __say("別的東西", "世道澤近飛道澤退")); ok(await pg.evaluate(() => rc.pos) === 8, "a second guess from the recogniser is used when it fits");
+  { const n0 = await pg.evaluate(() => __recs.length); await pg.evaluate(() => __recs[__recs.length - 1].abort()); await wait(1000); ok(await pg.evaluate(n => __recs.length > n && rcMicOn(), n0), "the microphone restarts by itself when the phone stops it"); }
+  await pg.evaluate(() => __say("自此至三百善實言作善之事")); ok(await pg.evaluate(() => rc.pos) === 20, "carries on into the 註解");
+  await wait(500); await shot("08d-recite-live");
+  await pg.click("#rcPass"); await wait(200); ok(await pg.evaluate(() => rc.pos) === 26 && (await pg.$$("#rcText i.pass")).length === 6, "這句算過 moves past one clause");
+  await pg.click("#rcKbBtn"); await wait(200); await pg.fill("#rcKb", "立有福報者也"); ok(await pg.evaluate(() => rc.pos) === 32 && await pg.isHidden("#rcMic") && !(await pg.evaluate(() => rcMicOn())), "keyboard mode uses the same matching, microphone off");
+  await pg.click("#rcEnd"); await wait(200); ok(await pg.isVisible("#rcStart") && (await pg.$$("#rcText i.h")).length === 0 && await pg.evaluate(() => rdPref().recite.hb_22.pos === 32), "結束 shows the text again and remembers the spot");
+  await pg.click("#rcText [data-s='0']"); await pg.click("#rcRange [data-r='sent']"); await pg.click("#rcStart"); await wait(200);
+  await pg.evaluate(() => __say("是道則進非道則退")); ok((await pg.innerText("#rcTip")).includes("自己背出 8／8 字（100%）") && !(await pg.evaluate(() => rcMicOn())), "只背這一句 finishes with a score and turns the microphone off: " + await pg.innerText("#rcTip"));
+  await shot("08e-recite-done");
+  await pg.click("#rcAgain"); await wait(200); await pg.evaluate(() => __recs[__recs.length - 1].onerror({ error: "not-allowed" })); ok((await pg.innerText("#rcTip")).includes("麥克風沒有開放") && !(await pg.evaluate(() => rcMicOn())), "blocked microphone explains what to do");
+  await pg.click("#rcEnd"); await pg.click("#rcHelpBtn"); await wait(200); await shot("08f-recite-help");
+  await pg.click("#rcClose"); await wait(200); ok(await pg.isHidden("#rcOver") && await pg.isVisible("#rdOver"), "‹ goes back to the reader");
+  await pg.evaluate(() => rcOpen("hb", 7)); await wait(300); ok(await pg.evaluate(() => !!document.querySelector("#rcText .rdgl") && !rc.T.includes("□")), "missing character keeps its glyph image and is not asked for");
+  await pg.evaluate(() => rcClose()); { const ms = await pg.evaluate(() => { const t = performance.now(); rcOpen("hb", 26); const d = performance.now() - t; rcClose(); return d }); ok(ms < 3000, "longest 段 (2 萬字) opens in " + Math.round(ms) + " ms"); }
   await pg.evaluate(() => openEp("tsg", 1)); await wait(800);
   ok((await pg.innerText("#rdS1 h1")).includes("太上曰") && (await pg.innerText("#rdText")).includes("禍福無門，惟人自召") && (await pg.innerText("#rdText .rdsrc")).includes("book.bfnn.org"), "太上感應篇（原文） opens with its source shown as bfnn");
   await pg.evaluate(() => openEp("sxg", 2)); await wait(800);

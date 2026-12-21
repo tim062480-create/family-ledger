@@ -895,3 +895,46 @@ input,select,textarea{max-width:100%;box-sizing:border-box}
 /* 經文原本整本連續：每一段的標題之間多留一點空間 */
 .rdtext .rdhd.rdsech:not(:first-child){margin-top:3em}
 .rdtext .rdend{text-align:center;text-indent:0;color:var(--rdmut);font-size:.8em;margin:2.5em 0 1em}
+
+/* 讀經：語音背誦 */
+.rcover{position:fixed;inset:0;z-index:210;display:flex;flex-direction:column;--rdbg:#f6efdf;--rdfg:#3b3428;--rdmut:#7a6e5a;--rdbar:#efe5cf;--rchint:#1f5fae;--rcmiss:#b8500f;background:var(--rdbg);color:var(--rdfg)}
+.rcover[hidden],.rcover [hidden]{display:none!important}
+.rcover[data-theme=white]{--rdbg:#fff;--rdfg:#222;--rdmut:#707070;--rdbar:#f2f2f2}
+.rcover[data-theme=green]{--rdbg:#d9ead3;--rdfg:#2c3a2b;--rdmut:#566a53;--rdbar:#cbe0c3}
+.rcover[data-theme=night]{--rdbg:#16181b;--rdfg:#c9c3b8;--rdmut:#98928a;--rdbar:#22252a;--rchint:#82b4f2;--rcmiss:#f0975a}
+.rcover button{color:inherit}
+.rctop{display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;background:var(--rdbar)}
+.rctop b{flex:1;text-align:center;font-size:15px}
+.rcscroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:18px 20px 40vh}
+.rctext,.rcsrc,.rchelp,.rcfoot>*{max-width:680px;margin-left:auto;margin-right:auto}
+.rctext{font-size:var(--rdsize);line-height:var(--rdlh);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.rcover[data-font=serif] .rctext{font-family:"Noto Serif TC","Songti TC","PMingLiU",serif}
+.rctext p{margin:0 0 1em}.rctext i{font-style:normal}
+.rctext .rcscr{font-size:1.25em;font-weight:700}
+.rctext .rcs{cursor:pointer;border-radius:4px;opacity:.5}
+.rctext .rcs.in,.rctext.live .rcs{opacity:1}
+.rctext .rcs.sel{background:color-mix(in srgb,var(--accent) 26%,transparent)}
+.rctext.live .rcs{cursor:default}
+.rctext .h{color:transparent;background:linear-gradient(currentColor,currentColor) no-repeat;background:linear-gradient(var(--rdmut),var(--rdmut)) 50% 92%/62% 1px no-repeat}
+.rctext .now{background:color-mix(in srgb,var(--accent) 38%,transparent);border-radius:4px}
+.rctext .near,.rcnear{text-decoration:underline dotted;text-underline-offset:.25em}
+.rctext .hint,.rchint{color:var(--rchint)}
+.rctext .miss,.rcmiss{color:var(--rcmiss)}
+.rctext .pass{color:var(--rdmut)}
+.rcsrc{font-size:12px;color:var(--rdmut);text-align:center}
+.rchelp{background:var(--rdbar);border-radius:14px;padding:12px 14px;margin-bottom:16px;font-size:15px;line-height:1.7}.rchelp p{margin:0 0 6px}
+.rcfoot{background:var(--rdbar);padding:8px 12px calc(10px + env(safe-area-inset-bottom))}
+.rcmsg{font-size:14px;line-height:1.5;min-height:21px;text-align:center}
+.rcheard{font-size:13px;color:var(--rdmut);min-height:20px;text-align:center;white-space:nowrap;overflow:hidden}
+.rcrange{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
+.rcrange button,.rchints button,.rcctl button{background:transparent;border:1px solid color-mix(in srgb,var(--rdfg) 22%,transparent);border-radius:12px;min-height:44px;padding:4px 6px;font-size:14px;white-space:nowrap}
+.rcrange button.on{background:var(--rdfg);color:var(--rdbg);border-color:var(--rdfg)}
+.rcover .rcmain{width:100%;min-height:50px;border-radius:14px;font-size:17px;font-weight:700;background:var(--accent);color:var(--onaccent)}
+.rchints{display:grid;grid-template-columns:auto repeat(4,1fr);gap:6px;align-items:center;margin:6px 0}.rchints span{font-size:13px;color:var(--rdmut)}
+.rcctl{display:flex;gap:6px}.rcctl button{flex:1 1 auto}
+.rcctl .rec{background:var(--accent);color:var(--onaccent);border-color:transparent}
+.fin .rchints,.fin #rcMic,.fin #rcKbBtn,.fin textarea{display:none!important}
+.rdtext .rdhd.rcon{display:block}
+.rcfoot textarea{display:block;width:100%;box-sizing:border-box;font-size:16px;border-radius:12px;padding:8px 10px;background:var(--rdbg);color:var(--rdfg);border:1px solid color-mix(in srgb,var(--rdfg) 22%,transparent)}
+.rdtext .rcgo{display:inline-flex;align-items:center;min-height:44px;margin:.7em auto 0;padding:6px 18px;border-radius:999px;background:transparent;color:var(--rdfg);border:1px solid color-mix(in srgb,var(--rdfg) 30%,transparent);font-size:15px}
+@media (max-width:360px){.rchints button,.rcctl button,.rcrange button{font-size:13px;padding:4px 2px}}
