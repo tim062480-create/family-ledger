@@ -2,7 +2,6 @@
 { const r = require("child_process").spawnSync(process.execPath, [__dirname + "/note_harness.js"], { encoding: "utf8" }); console.log((r.status === 0 ? "PASS " : "FAIL ") + "記事本一句話解析：" + r.stdout.trim().split("\n").pop()); if (r.status) { console.log(r.stdout); process.exitCode = 1; } }
 { const r = require("child_process").spawnSync(process.execPath, [__dirname + "/parse_harness.js"], { encoding: "utf8" }); console.log((r.status === 0 ? "PASS " : "FAIL ") + "記帳句子解析：" + r.stdout.trim().split("\n").pop()); if (r.status) console.log(r.stdout); }
 // Needs Playwright (and a Chromium it can launch). Optional: BACKUP=path/to/backup.json to test importing it.
-{ const r = require("child_process").spawnSync(process.execPath, [__dirname + "/recite_harness.js"], { encoding: "utf8" }); console.log((r.status === 0 ? "PASS " : "FAIL ") + "背誦讀音比對：" + r.stdout.trim().split("\n").pop()); if (r.status) { console.log(r.stdout, r.stderr); process.exitCode = 1; } }
 const { chromium } = require("playwright");
 const http = require("http"), fs = require("fs"), path = require("path");
 const ROOT = path.resolve(__dirname, ".."), PORT = 8765, BASE = `http://localhost:${PORT}/family-ledger/`;
@@ -24,7 +23,6 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   const mock = fs.readFileSync(path.join(__dirname, "mock-firebase.js"), "utf8");
   await ctx.route("https://www.gstatic.com/**", r => r.fulfill({ contentType: "text/javascript", body: r.request().url().includes("app-compat") ? mock : "" }));
   await ctx.route("https://fonts.googleapis.com/**", r => r.fulfill({ contentType: "text/css", body: "" }));
-  await ctx.route("https://vod.amtb.de/**", r => r.fulfill({ status: 204, body: "" }));   // 測試沒有網路：讀影片長度的請求回空的
   const pg = await ctx.newPage(); pg.on("pageerror", e => errs.push(e.message)); pg.on("console", m => { if (m.type() === "error") errs.push("console: " + m.text()) });
   const shot = n => pg.screenshot({ path: path.join(process.env.SHOTS || "/tmp", n + ".png") });
   const wait = ms => pg.waitForTimeout(ms);
@@ -57,7 +55,7 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   ok(await pg.isVisible("#wizard"), "picking yourself goes back to setup");
   ok((await pg.isVisible("#fsheet")) && (await pg.innerText("#fsheet")).includes("要幫你的帳設密碼嗎"), "new account is asked once whether to set a password");
   await pg.click("#fsCancel"); await wait(200);
-  ok((await pg.innerText("#wzBody")).includes("你想用哪些功能") && (await pg.$$("#wzBody .opt.feat.on")).length === 5, "first question asks which features to use (all on by default)");
+  ok((await pg.innerText("#wzBody")).includes("你想用哪些功能") && (await pg.$$("#wzBody .opt.feat.on")).length === 4, "first question asks which features to use (all on by default)");
   await pg.click("#wizard button:has-text('下一題')"); await wait(100);
   await pg.fill("#wzBody input", "14000"); await pg.click("#wizard button:has-text('下一題')");
   await wait(100); await pg.click("#wizard button:has-text('下一題')"); await wait(100);
@@ -217,7 +215,7 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   await pg.click("#bdQuickAdd"); await wait(200);
   ok(await pg.isVisible("#fsheet") && (await pg.innerText("#fsheet")).includes("新增生日"), "＋ 新增生日 on the 生日 page opens the form directly"); await pg.click("#fsCancel"); await wait(150);
   ok((await pg.innerText("#vCal .vhd h2")) === "朋友和家人生日", "birthday page has its heading");
-  ok(JSON.stringify(await pg.$$eval("#tabbar .tab:not([hidden]) span", s => s.map(x => x.textContent))) === JSON.stringify(["記帳", "記事本", "日記", "讀經", "生日", "設定"]) && await pg.isHidden("#tabAi"), "tab order 記帳・記事本・日記・讀經・生日・設定; AI 輸入 is off by default");
+  ok(JSON.stringify(await pg.$$eval("#tabbar .tab:not([hidden]) span", s => s.map(x => x.textContent))) === JSON.stringify(["記帳", "記事本", "日記", "生日", "設定"]) && await pg.isHidden("#tabAi"), "tab order 記帳・記事本・日記・讀經・生日・設定; AI 輸入 is off by default");
   // 額度：改這個月的額度，過去沒有自己設額度的月份不能跟著變
   {
     const r = await pg.evaluate(() => {
@@ -441,22 +439,16 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
     ok(tx.includes("星巴克") && tx.includes("剩 5 天") && (await pg.$("#cpCard .cpexp.warn")) !== null, "coupon shows its expiry and warns when ≤7 days: " + tx.replace(/\n/g, " | ").slice(0, 120)); }
   await pg.fill("#vtext", "新增 發發券 188 12/31到期 葉承燁送的\nLINE禮物券 287"); await pg.click("#parse"); await wait(150); await pg.click("#confirm"); await wait(500);
   { const tx = await pg.innerText("#cpCard"); ok(tx.includes("發發") && tx.includes("12/31 到期") && tx.includes("LINE禮物") && tx.includes("287"), "記一筆 adds several coupons at once with expiry: " + tx.replace(/\n/g, " | ").slice(0, 200)); }
-  await tab("#tabSet"); ok((await pg.innerText("#setMenu .mi:has-text('讀經專注模式')")).includes("關"), "設定 lists 讀經專注模式, off by default");
-  await pg.click("#setMenu .mi:has-text('讀經專注模式')"); await wait(200);
-  ok(!(await pg.isChecked("#rfOn")) && await pg.isHidden("#rfBox"), "讀經專注模式 page starts switched off");
-  await pg.check("#rfOn"); await wait(300);
-  ok(await pg.isVisible("#rfBox") && (await pg.evaluate(() => rdPref().focusMin)) === 15 && (await pg.innerText("#rfBox")).includes("捷徑"), "turning it on shows minutes and the iPhone 捷徑 setup steps");
-  ok(await pg.isChecked("#rfOff") && (await pg.inputValue("#rfOffName")) === "讀經專注結束", "退出讀經時自動關掉 is on with a 關閉 shortcut name");
-  await pg.uncheck("#rfOn"); await wait(300); ok((await pg.evaluate(() => rdPref().focusMin)) === 0, "turning it off saves 0");
   await tab("#tabSet"); await wait(300); await pg.click("#setMenu .mi:has-text('使用說明與示範')"); await wait(300);
   ok(await pg.isVisible("#guideVid") && (await pg.$$("[data-sub='guide'] details")).length >= 15, "設定 has 使用說明與示範 with the video and a guide");
+  ok(await pg.getAttribute("[data-sub='guide'] a[href='/dujing/']", "href") === "/dujing/" && !(await pg.$("#tabRead")) && !(await pg.$("#rdOver")), "讀經 moved out: no tab or reader, the guide links to the new site");
   ok(await pg.isVisible("#gdSkit") && await pg.isVisible("#gdPromo"), "guide page also has the AI skit and the promo video");
   ok(await pg.isVisible("#share_demo") && await pg.isVisible("#share_skit") && await pg.isVisible("#share_promo"), "each guide video has a 分享影片 button");
   { const got = await pg.evaluate(async () => { let sh = null; const o = navigator.share; navigator.share = d => { sh = d; return Promise.resolve(); }; await shareVid("skit"); navigator.share = o; return sh; });
     ok(got && /media\/skit\.mp4$/.test(got.url) && got.title.includes("零用錢"), "分享影片 shares the video link: " + JSON.stringify(got)); }
   await pg.click("#setBack"); await wait(200); await pg.click("#setMenu .mi:has-text('帳號')"); await wait(300);
   ok(JSON.stringify(await pg.$$eval(".acch", h => h.map(x => x.textContent))) === JSON.stringify(["功能開關", "密碼鎖", "選人畫面", "刪除帳號"]), "帳號 page sections use heading-size titles, starting with 功能開關");
-  ok((await pg.$$eval(".featSet .opt.feat small", s => s.map(x => x.textContent))).length === 6 && (await pg.innerText("#feat_rec small")).includes("記一筆"), "each feature switch has a short how-to in small text");
+  ok((await pg.$$eval(".featSet .opt.feat small", s => s.map(x => x.textContent))).length === 5 && (await pg.innerText("#feat_rec small")).includes("記一筆"), "each feature switch has a short how-to in small text");
   await pg.click("#feat_rec"); await wait(200); await pg.click("#feat_bd"); await wait(300);
   ok(await pg.isHidden("#tabRec") && await pg.isHidden("#tabCal") && await pg.isVisible("#tabNote"), "turning off 記帳 and 生日 in 設定 hides their tabs");
   await pg.evaluate(() => { view = "home"; render(); }); await wait(300);
@@ -485,200 +477,12 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) { proce
   await pg.evaluate(() => { whoEdit = false; whoAsk = true; setPicked(false); render(); }); await wait(300);
   ok(await pg.isVisible("#who"), "the avatar button still opens the picker");
   await pg.evaluate(() => { setAutoWho(false); setPicked(true); render(); }); await wait(300);
-  // 讀經
   // 沒設背景就沒有背景（不放預設照片）
   ok((await pg.$eval("#bgLayer", e => e.style.backgroundImage)) === "" && !(await pg.$eval("body", b => b.classList.contains("hasbg"))), "no background photo by default");
-  await tab("#tabRead"); await wait(800);
-  ok(await pg.isHidden("#ledgerSw"), "讀經 page hides the 我的帳/全家的帳 switch");
-  ok(JSON.stringify(await pg.$$eval("#rdKind button", b => b.map(x => x.textContent))) === JSON.stringify(["講經版本（5）", "經文原本（4）"]) && (await pg.getAttribute("#rdKind button[data-k='talk']", "aria-pressed")) === "true", "讀經 has 講經版本／經文原本 categories, 講經版本 first");
-  ok((await pg.$$("#rdMain .rdbook")).length === 5 && !(await pg.$("#rdMain .rdbook[data-id='hb']")) && await pg.isVisible("#rdHelp") && !(await pg.innerText("#rdHelp")).includes("簡琮諺"), "講經版本 shows the five lecture books with a short note");
-  await pg.click("#rdKind button[data-k='orig']"); await wait(200);
-  ok(JSON.stringify(await pg.$$eval("#rdMain .rdbook", b => b.map(x => x.dataset.id))) === JSON.stringify(["wlsg", "tsg", "hb", "sxg"]), "經文原本 shows 無量壽經、太上感應篇、彙編、十善業道經 原文");
-  ok((await pg.$eval("#rdMain .rdbook[data-id='wlsg'] .rdcover", e => getComputedStyle(e).backgroundImage)).includes("books/wlsg/cover.jpg"), "無量壽經（原文） uses the book-cover photo");
-  await shot("08a-orig-shelf");
-  ok((await pg.evaluate(async () => (await fetch("books/wlsg/cover.jpg")).ok)), "cover photo file is there");
-  await pg.click("#rdMain .rdbook[data-id='wlsg']"); await wait(300);
-  ok((await pg.innerText("#rdMain")).includes("目錄") && (await pg.innerText("#rdMain .rdep >> nth=3")).includes("法會聖眾第一") && (await pg.innerText("#rdIntro")).includes("五種譯本"), "無量壽經（原文） book page lists 序 then the 48 品");
-  await pg.click("#rdMain .rdep >> nth=6"); await wait(800);
-  ok((await pg.innerText("#rdS7")).includes("法藏因地第四") && (await pg.innerText("#rdS7")).includes("經文") && (await pg.$$("#rdText p.rdverse[data-n='7']")).length === 20, "法藏因地第四 opens with its 20 verse lines shown as 偈頌");
-  ok((await pg.$$("#rdText .rdsech")).length === 53 && await pg.evaluate(() => { const h = document.getElementById("rdS7").getBoundingClientRect().top; return h > 0 && h < 200; }), "經文原本 is one continuous text, opened at the chosen 段");
-  await pg.evaluate(() => openEp("wlsg", 9)); await pg.waitForFunction(() => document.querySelectorAll("#rdText p.rdnote").length > 0, null, { timeout: 8000 }); await wait(200);
-  { const h = await pg.innerText("#rdS9 h1"); ok(h.includes("發大誓願第六") && (await pg.innerText("#rdTitle")).includes("第 9 段"), "第 9 段 is 發大誓願第六: " + JSON.stringify(h)); }
-  ok((await pg.$$("#rdText p.rdnote[data-n='9']")).length === 24, "發大誓願第六 has 24 small-text 願名 lines");
-  ok((await pg.innerText("#rdText p.rdnote[data-n='9'] >> nth=0")).trim() === "一、國無惡道願。二、不墮惡趣願。", "願名 text is unchanged");
-  await pg.evaluate(() => document.getElementById("rdClose").click()); await wait(300);
-  await pg.click("#rdBack"); await wait(300);
-  await pg.click("#rdKind button[data-k='talk']"); await wait(200);
-  ok((await pg.getAttribute("#rdMain .rdbook", "data-id")) === "wls", "無量壽經 is first on the 讀經 shelf");
-  ok((await pg.innerText("#rdHas")) === "目前收錄：" + (await pg.evaluate(() => rdIdx.books.map(b => b.name))).join("、") + "。" && (await pg.innerText("#rdHas")).includes("太上感應篇彙編"), "目前收錄 lists every shelf book in shelf order");
-  // 太上感應篇彙編（不含筆記）：依經文分段、目錄顯示標題、缺字用原書字形圖片
-  await pg.click("#rdKind button[data-k='orig']"); await wait(200);
-  ok((await pg.innerText("#rdMain .rdbook[data-id='hb']")).includes("共 134 段"), "彙編 is on the shelf with 134 段");
-  // 以前一段一份的重點，改成整本連續後要搬過來
-  await pg.evaluate(() => localStorage.setItem(`fl_rdm_${myId}_hb_7`, JSON.stringify([{ id: "oldmk", p: 1, s: 0, pe: 1, e: 4, t: "舊的重點", note: "舊筆記", ts: 1 }])));
-  await pg.click("#rdMain .rdbook[data-id='hb']"); await wait(300);
-  ok((await pg.innerText("#rdMain")).includes("目錄") && (await pg.innerText("#rdMain .rdep >> nth=7")).includes("禍福無門") && (await pg.$$("#rdMain .rdr")).length === 7, "彙編 book page lists sections by their 經文 titles");
-  ok(!(await pg.$("#rdVideo")) && (await pg.innerText("#rdIntro")).includes("不含個人筆記"), "彙編 intro, no video link");
-  await pg.click("#rdMain .rdep >> nth=6"); await wait(800);
-  ok((await pg.innerText("#rdTitle")).includes("第 7 段") && (await pg.innerText("#rdS7")).includes("卷一・前言") && (await pg.innerText("#rdS7")).includes("原書第 37 頁"), "彙編 section opens with its title and page");
-  ok((await pg.$$("#rdText .rdsech")).length === 134 && (await pg.$$("#rdText .rdnav")).length === 0, "彙編 is one continuous text with all 134 段");
-  ok(await pg.evaluate(() => { const m = rdMk.items.find(x => x.id === "oldmk"); return !!m && m.p === rdCur.offs[7] + 1 && m.note === "舊筆記"; }), "old per-section highlight moved onto the same sentence in the continuous text");
-  const gl = await pg.evaluate(() => { const g = document.querySelector("#rdText .rdgl"); if (!g) return null; const r = new Image(); return { bg: g.style.backgroundImage, txt: g.closest("p").textContent.includes("病□久廢") }; });
-  ok(gl && gl.bg.includes("books/hb/glyph/g1.png") && gl.txt, "missing character shows the original glyph image, text unchanged");
-  ok(!(await pg.$("#rdText .fn")) && !(await pg.innerText("#rdText")).includes("ㄒㄧㄢ"), "no personal notes in the 彙編 text");
-  await shot("08-hb-reader");
-  await pg.evaluate(() => document.getElementById("rdChNext").click()); await wait(800);
-  ok((await pg.innerText("#rdS8 h1")).includes("禍福無門") && (await pg.innerText("#rdTitle")).includes("第 8 段") && (await pg.innerText("#rdChNext")).includes("下一段") && await pg.evaluate(() => { const h = document.getElementById("rdS8").getBoundingClientRect().top; return h > 0 && h < 200; }), "下一段 jumps down to the first 經文 section");
-  await pg.evaluate(() => { const o = document.getElementById("rdOver"); o.scrollTop += 300; }); await wait(400);
-  ok(await pg.evaluate(() => { const p = rdPref().prog.hb; return p.n === 8 && p.pos > 0; }), "reading spot is saved as 段 + position inside it");
-  ok((await pg.innerText("#rdText")).includes("禍福無門") && (await pg.innerText("#rdText")).includes("太上感應篇註講證案彙編序"), "scrolling up reaches the earlier 段 without pressing anything");
-  // 語音背誦（假的語音辨識：__say 送出聽到的字）
-  await pg.evaluate(() => { window.__recs = []; const F = class { start() { window.__recs.push(this) } stop() { this.abort() } abort() { if (this.x) return; this.x = 1; setTimeout(() => this.onend && this.onend(), 0) } };
-    window.SpeechRecognition = window.webkitSpeechRecognition = F; window.__say = (...a) => { const r = window.__recs[window.__recs.length - 1], alt = a.map(t => ({ transcript: t })); r.onresult({ results: [alt] }) }; });
-  await pg.evaluate(() => rdJump(22, 0, true)); await wait(300); await shot("08b-recite-btn");
-  await pg.click("#rdS22 .rcgo"); await pg.waitForFunction(() => rcPy); await wait(200);
-  ok(await pg.isVisible("#rcOver") && (await pg.innerText("#rcText .rcscr")) === "是道則進，非道則退。" && (await pg.innerText("#rcText")).includes("田夫"), "背誦 opens with the 經文 sentence and the whole 段 below");
-  await shot("08c-recite-pick");
-  await pg.click("#rcRange [data-r='all']"); await pg.click("#rcStart"); await wait(200);
-  ok((await pg.$$eval("#rcText i.c", x => x.every(e => getComputedStyle(e).color === "rgba(0, 0, 0, 0)"))), "開始背誦 hides every character");
-  await pg.evaluate(() => __say("是道")); ok(await pg.evaluate(() => rc.pos) === 2 && (await pg.$$("#rcText i.ok")).length === 2, "spoken characters appear as you go");
-  await pg.evaluate(() => __say("世道澤近飛道")); ok(await pg.evaluate(() => rc.pos) === 6, "same-sound characters count");
-  await pg.click("#rcLive [data-h='1']"); ok((await pg.$$("#rcText i.hint")).length === 1 && await pg.evaluate(() => rc.pos) === 6, "提示下一個字 shows one character without moving on");
-  await pg.click("#rcLive [data-h='s']"); ok((await pg.$$("#rcText i.hint")).length === 2, "提示下一句 shows up to the next punctuation");
-  await pg.evaluate(() => __say("別的東西", "世道澤近飛道澤退")); ok(await pg.evaluate(() => rc.pos) === 8, "a second guess from the recogniser is used when it fits");
-  { const n0 = await pg.evaluate(() => __recs.length); await pg.evaluate(() => __recs[__recs.length - 1].abort()); await wait(1000); ok(await pg.evaluate(n => __recs.length > n && rcMicOn(), n0), "the microphone restarts by itself when the phone stops it"); }
-  await pg.evaluate(() => __say("自此至三百善實言作善之事")); ok(await pg.evaluate(() => rc.pos) === 20, "carries on into the 註解");
-  await wait(500); await shot("08d-recite-live");
-  await pg.click("#rcPass"); await wait(200); ok(await pg.evaluate(() => rc.pos) === 26 && (await pg.$$("#rcText i.pass")).length === 6, "這句算過 moves past one clause");
-  await pg.click("#rcKbBtn"); await wait(200); await pg.fill("#rcKb", "立有福報者也"); ok(await pg.evaluate(() => rc.pos) === 32 && await pg.isHidden("#rcMic") && !(await pg.evaluate(() => rcMicOn())), "keyboard mode uses the same matching, microphone off");
-  await pg.click("#rcEnd"); await wait(200); ok(await pg.isVisible("#rcStart") && (await pg.$$("#rcText i.h")).length === 0 && await pg.evaluate(() => rdPref().recite.hb_22.pos === 32), "結束 shows the text again and remembers the spot");
-  await pg.click("#rcText [data-s='0']"); await pg.click("#rcRange [data-r='sent']"); await pg.click("#rcStart"); await wait(200);
-  await pg.evaluate(() => __say("是道則進非道則退")); ok((await pg.innerText("#rcTip")).includes("自己背出 8／8 字（100%）") && !(await pg.evaluate(() => rcMicOn())), "只背這一句 finishes with a score and turns the microphone off: " + await pg.innerText("#rcTip"));
-  await shot("08e-recite-done");
-  await pg.click("#rcAgain"); await wait(200); await pg.evaluate(() => __recs[__recs.length - 1].onerror({ error: "not-allowed" })); ok((await pg.innerText("#rcTip")).includes("麥克風沒有開放") && !(await pg.evaluate(() => rcMicOn())), "blocked microphone explains what to do");
-  await pg.click("#rcEnd"); await pg.click("#rcHelpBtn"); await wait(200); await shot("08f-recite-help");
-  await pg.click("#rcClose"); await wait(200); ok(await pg.isHidden("#rcOver") && await pg.isVisible("#rdOver"), "‹ goes back to the reader");
-  await pg.evaluate(() => rcOpen("hb", 7)); await wait(300); ok(await pg.evaluate(() => !!document.querySelector("#rcText .rdgl") && !rc.T.includes("□")), "missing character keeps its glyph image and is not asked for");
-  await pg.evaluate(() => rcClose()); { const ms = await pg.evaluate(() => { const t = performance.now(); rcOpen("hb", 26); const d = performance.now() - t; rcClose(); return d }); ok(ms < 3000, "longest 段 (2 萬字) opens in " + Math.round(ms) + " ms"); }
-  await pg.evaluate(() => openEp("tsg", 1)); await wait(800);
-  ok((await pg.innerText("#rdS1 h1")).includes("太上曰") && (await pg.innerText("#rdText")).includes("禍福無門，惟人自召") && (await pg.innerText("#rdText .rdsrc")).includes("book.bfnn.org"), "太上感應篇（原文） opens with its source shown as bfnn");
-  await pg.evaluate(() => openEp("sxg", 2)); await wait(800);
-  ok((await pg.innerText("#rdS2 h1")).includes("佛說十善業道經") && (await pg.innerText("#rdText p.rdnote[data-n='2']")).includes("實叉難陀") && (await pg.innerText("#rdText .rdsrc")).includes("amtb"), "十善業道經（原文） 經文 shows the translator");
-  await pg.evaluate(() => document.getElementById("rdClose").click()); await wait(300);
-  await pg.click("#rdBack"); await wait(300);
-  ok((await pg.getAttribute("#rdKind button[data-k='orig']", "aria-pressed")) === "true", "going back to the shelf keeps the chosen category");
-  await pg.click("#rdKind button[data-k='talk']"); await wait(200);
-  await pg.click("#rdMain .rdbook[data-id='wls']"); await wait(300);
-  ok((await pg.$$("#rdMain .rdr")).length === 30 && (await pg.$$("#rdMain .rdep")).length === 20, "book page has 1–20, 21–40 … and 20 episodes");
-  ok(await pg.getAttribute("#rdVideo", "href") === "https://www.youtube.com/playlist?list=PLj3-6Dw0D3Q4LAmJ7x70Vf9u28UNIlgQ8" && await pg.getAttribute("#rdVideo", "target") === "_blank", "book page links to its YouTube playlist");
-  ok(await pg.evaluate(() => { const i = document.getElementById("rdIntro"), v = document.getElementById("rdVideo"), g = document.querySelector(".rdeps"); return i && i.innerText.includes("夏蓮居") && (g.compareDocumentPosition(v) & Node.DOCUMENT_POSITION_FOLLOWING); }), "book page shows an intro, and the video link sits below the episodes");
-  await pg.click("#rdMain .rdr >> nth=1"); await wait(200);
-  ok((await pg.innerText("#rdMain .rdep >> nth=4")).startsWith("25"), "choosing 21–40 lists episodes 21–40");
-  await pg.click("#rdMain .rdep >> nth=4"); await wait(800);
-  ok(await pg.isVisible("#rdOver") && (await pg.innerText("#rdTitle")).includes("第 25 集") && (await pg.$$("#rdText p")).length > 5, "tapping an episode opens the reader");
-  await pg.evaluate(() => { rdSet({ focusMin: 0 }); rdFocusAdd(60 * 60000); }); await wait(100);
-  ok(await pg.isHidden("#rdFocus"), "讀經專注模式 is off by default: no prompt even after an hour");
-  await pg.evaluate(() => { rdSet({ focusMin: 5 }); rdFocusAcc = 0; rdFocusShown = false; rdFocusAdd(4 * 60000); }); await wait(100);
-  ok(await pg.isHidden("#rdFocus"), "no prompt before the set time");
-  await pg.evaluate(() => rdFocusAdd(60001)); await wait(100);
-  ok(await pg.isVisible("#rdFocus") && (await pg.innerText("#rdFocus")).includes("已經讀經 5 分鐘了"), "after reading longer than the set minutes, asks whether to turn on 專注模式");
-  await pg.click("#rdFocusNo"); await wait(100);
-  ok(await pg.isHidden("#rdFocus"), "不用 closes the prompt");
-  ok(await pg.evaluate(() => rdFocusExit() === false), "exiting does not run the 關閉 shortcut if 專注模式 was not turned on by the app");
-  ok(await pg.evaluate(() => { rdFocusOn = true; return rdFocusExit() === true && rdFocusOn === false; }), "exiting runs the 關閉 shortcut once when the app turned 專注模式 on");
-  ok(await pg.evaluate(() => { rdSet({ focusOff: false }); rdFocusOn = true; const r = rdFocusExit(); rdSet({ focusOff: true }); return r === false; }), "auto 關閉 can be switched off");
-  await pg.evaluate(() => rdSet({ focusMin: 0 }));
-  // 到影片聽這一段（無量壽經）：影片長度用假的 100 分鐘測
-  ok(await pg.evaluate(() => rdVidDur[rdCur.id + "/" + rdCur.n] === 7003), "video length comes from books/wls/video.json (no need to read the video; works on iPhone)");
-  await pg.evaluate(() => { rdVidDur[rdCur.id + "/" + rdCur.n] = 6000; const o = document.getElementById("rdOver"); o.scrollTop = (o.scrollHeight - o.clientHeight) / 2; rdVidUpdate(); }); await wait(300);
-  const vm = await pg.evaluate(() => [document.getElementById("rdVid").textContent, Math.floor(rdTextFrac() * 6000 / 60)]);
-  ok(await pg.isVisible("#rdVid") && vm[0] === `▶ 到影片第 ${vm[1]} 分鐘聽` && vm[1] > 25 && vm[1] < 75, "middle of the text → 到影片第 N 分鐘聽 (N from the reading position): " + vm[0]);
-  await pg.evaluate(() => document.getElementById("rdVid").click()); await wait(150);
-  const ask = await pg.innerText("#rdVidAsk");
-  ok(await pg.isVisible("#rdVidAsk") && ask.includes("不一定準確") && ask.includes(`第 ${vm[1]} 分鐘之後的 0～3 分鐘內`), "tapping ▶ first explains it may be off and to look 0–3 minutes after");
-  await pg.click("#rdVidCancel"); await wait(100); ok(await pg.isHidden("#rdVidAsk"), "取消 closes the explanation");
-  await pg.evaluate(() => { document.getElementById("rdVid").click(); document.getElementById("rdVidPlay").click(); }); await wait(200);
-  ok(await pg.isVisible("#rdVidBox") && (await pg.$eval("#rdVidEl", v => v.src)).includes("02-039-0025.mp4"), "開始播放 opens that episode's video");
-  ok((await pg.$eval("#rdVidEl", v => v.src)).includes("#t=") && (await pg.getAttribute("#rdVidOpen", "href")).includes("02-039-0025.mp4"), "video starts at the estimated time and has a direct-open backup link");
-  await pg.evaluate(() => document.getElementById("rdVidEl").dispatchEvent(new Event("error"))); await wait(100);
-  ok(await pg.isVisible("#rdVidErr") && (await pg.getAttribute("#rdVidYt", "href")).includes("youtube.com"), "if the video can't load, it shows backup ways to watch");
-  await pg.click("#rdVidClose"); await wait(100); ok(await pg.isHidden("#rdVidBox"), "✕ closes the video");
-  await pg.evaluate(() => { const o = document.getElementById("rdOver"); o.scrollTop = 0; }); await wait(400); await pg.evaluate(() => { const o = document.getElementById("rdOver"); o.classList.add("rdui"); rdBar = true; }); await wait(300);
-  await pg.click("#rdSetBtn"); await pg.click("#rdThemes button[data-t='night']"); await pg.click("#rdBigger"); await wait(200);
-  ok(await pg.evaluate(() => document.getElementById("rdOver").dataset.theme === "night" && rdPref().size === 20), "reader theme and font size can change");
-  await pg.click("#rdSetBtn"); await pg.evaluate(() => document.getElementById("rdNext").click()); await wait(800);
-  ok((await pg.innerText("#rdTitle")).includes("第 26 集"), "next episode button works");
-  // 標重點、寫筆記
-  await pg.evaluate(() => { const p = document.querySelector("#rdText p[data-i='1']"); const r = document.createRange(); r.setStart(p.firstChild, 2); r.setEnd(p.firstChild, 12); const s = getSelection(); s.removeAllRanges(); s.addRange(r); document.dispatchEvent(new Event("selectionchange")); }); await wait(200);
-  ok(await pg.isVisible("#rdSelBar"), "selecting text shows 標重點 / 寫筆記");
-  await pg.dispatchEvent("#rdHlNote", "pointerdown"); await wait(200);
-  ok((await pg.$$("#rdText mark.rdhl")).length === 1 && await pg.isVisible("#rdNoteBox"), "寫筆記 saves the passage and opens the note box");
-  await pg.fill("#rdNoteT", "這段要記住"); await pg.click("#rdNoteSave"); await wait(300);
-  ok(await pg.evaluate(() => { const m = document.querySelector("#rdText mark.rdhl"); const p = document.querySelector("#rdText p[data-i='1']"); return m.classList.contains("hasnote") && m.textContent.length === 10 && p.textContent === rdMk.j.p[1]; }), "highlight keeps the scripture text unchanged and shows the note mark");
-  ok(await pg.evaluate(() => getComputedStyle(document.querySelector("#rdText mark.rdhl")).backgroundColor === "rgba(0, 0, 0, 0)"), "highlights are not coloured while just reading");
-  // 重疊再標一次：合併成一則
-  await pg.evaluate(() => { const p = document.querySelector("#rdText p[data-i='1']"); const t = [...p.childNodes]; const r = document.createRange(); const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT); let n = 0, a = null, b = null, ao = 0, bo = 0; for (let x = w.nextNode(); x; x = w.nextNode()) { if (!a && n + x.length > 6) { a = x; ao = 6 - n } if (!b && n + x.length >= 18) { b = x; bo = 18 - n } n += x.length } r.setStart(a, ao); r.setEnd(b, bo); const s = getSelection(); s.removeAllRanges(); s.addRange(r); document.dispatchEvent(new Event("selectionchange")); }); await wait(200);
-  await pg.dispatchEvent("#rdHl", "pointerdown"); await wait(300);
-  ok((await pg.innerText("#rdHint")).length > 0, "marking shows a light hint at the top: " + await pg.innerText("#rdHint"));
-  ok(await pg.evaluate(() => rdMk.items.length === 1 && rdMk.items[0].s === 2 && rdMk.items[0].e === 18 && rdMk.items[0].note === "這段要記住"), "marking an overlapping passage merges into one highlight and keeps the note");
-  await pg.evaluate(() => { document.getElementById("rdOver").classList.add("rdui"); }); await pg.click("#rdMkBtn"); await wait(200);
-  ok(await pg.evaluate(() => getComputedStyle(document.querySelector("#rdText mark.rdhl")).backgroundColor !== "rgba(0, 0, 0, 0)"), "opening 重點筆記 colours the highlights in the text");
-  ok((await pg.innerText("#rdMkList")).includes("這段要記住") && (await pg.innerText("#rdMkN")) === "1", "bottom 重點筆記 lists this episode's highlights and notes");
-  await pg.click("#rdMkClose"); await wait(100);
-  await pg.evaluate(() => openEp(rdCur.id, rdCur.n)); await wait(1200);
-  ok((await pg.$$("#rdText mark.rdhl")).length === 1, "highlights are saved and come back when reopening the episode");
-  await pg.click("#rdMkBtn"); await wait(200);
-  await pg.click("#rdMkList .rdmkdel >> nth=0"); await pg.click("#rdMkList .rdmkdel >> nth=0"); await wait(300);
-  ok(await pg.evaluate(() => rdMk.items.length === 1 && !rdMk.items[0].note), "刪筆記 in the list removes just the note");
-  await pg.click("#rdMkList .rdmkdel >> nth=0"); await pg.click("#rdMkList .rdmkdel >> nth=0"); await wait(300); await pg.click("#rdMkClose"); await wait(100);
-  ok((await pg.$$("#rdText mark.rdhl")).length === 0, "a highlight can be deleted");
-  await pg.evaluate(() => { const o = document.getElementById("rdOver"); o.classList.add("rdui"); rdBar = true; o.scrollTop = 0; }); await wait(300);
-  await pg.click("#rdPgNext"); await wait(900);
-  ok(await pg.evaluate(() => document.getElementById("rdOver").scrollTop > 200 && document.getElementById("rdOver").classList.contains("rdui")), "下一頁 scrolls a page and keeps the toolbar open");
-  const findFrom = await pg.evaluate(() => document.getElementById("rdOver").scrollTop);
-  ok(await pg.evaluate(() => document.getElementById("rdFindBack").hidden), "↩ 回原處 stays hidden before searching");
-  await pg.click("#rdFindBtn"); await wait(150); await pg.fill("#rdFindQ", "的"); await wait(500);
-  { const n = await pg.innerText("#rdFindN"); const m = n.match(/^1\/(\d+)$/); ok(m && +m[1] > 1 && (await pg.$$("#rdText mark.rdf")).length === +m[1], "搜尋 finds and highlights the word in this episode: " + n);
-    await pg.click("#rdFindDn"); await wait(100); ok((await pg.innerText("#rdFindN")).startsWith("2/"), "▼ goes to the next match");
-    await pg.click("#rdFindDn"); await pg.click("#rdFindDn"); await pg.click("#rdFindDn"); await wait(150);
-    ok(await pg.isVisible("#rdFindBack"), "↩ 回原處 shows after search jumps away");
-    await pg.click("#rdFindBack"); await wait(300);
-    ok(await pg.evaluate(f => Math.abs(document.getElementById("rdOver").scrollTop - f) <= 3 && document.getElementById("rdFind").hidden && !document.querySelector("#rdText mark.rdf"), findFrom), "↩ 回原處 jumps back to where you were reading and closes search");
-    ok(await pg.evaluate(f => { const o = document.getElementById("rdOver"), p = rdPref().prog[rdCur.id]; return Math.abs(p.pos - f / (o.scrollHeight - o.clientHeight)) < 0.01; }, findFrom), "reading progress keeps the original spot, not the search result");
-    await pg.click("#rdFindBtn"); await wait(150); await pg.fill("#rdFindQ", "的"); await wait(500);
-    await pg.click("#rdFindDn"); await pg.click("#rdFindDn"); await pg.click("#rdFindDn"); await wait(150);
-    await pg.click("#rdFindX"); await wait(150);
-    ok(await pg.isVisible("#rdFindAsk") && await pg.isVisible("#rdFind"), "✕ after jumping away asks 要回到原本讀的地方嗎？ instead of closing");
-    await pg.click("#rdFindAskBack"); await wait(300);
-    ok(await pg.evaluate(f => Math.abs(document.getElementById("rdOver").scrollTop - f) <= 3 && document.getElementById("rdFind").hidden, findFrom), "回原位 in the question jumps back and closes search");
-    await pg.click("#rdFindBtn"); await wait(150); await pg.fill("#rdFindQ", "的"); await wait(500);
-    await pg.click("#rdFindDn"); await pg.click("#rdFindDn"); await wait(150);
-    const stayAt = await pg.evaluate(() => document.getElementById("rdOver").scrollTop);
-    await pg.click("#rdFindX"); await wait(150); await pg.click("#rdFindAskStay"); await wait(200);
-    ok(await pg.evaluate(f => Math.abs(document.getElementById("rdOver").scrollTop - f) <= 3 && document.getElementById("rdFind").hidden, stayAt), "留在這裡 closes search and stays at the match");
-    ok((await pg.$$("#rdText mark.rdf")).length === 0 && await pg.evaluate(() => document.querySelector("#rdText p[data-i='3']").textContent === rdMk.j.p[3]), "closing search removes the marks and leaves the text unchanged");
-    await pg.click("#rdFindBtn"); await wait(150);
-    await pg.click("#rdFindX"); await wait(100); ok(await pg.evaluate(() => document.getElementById("rdFind").hidden) && (await pg.$$("#rdText mark.rdf")).length === 0 && await pg.evaluate(() => document.querySelector("#rdText p[data-i='3']").textContent === rdMk.j.p[3]), "✕ without jumping away closes right away (no question)"); }
-  { const b = await pg.$(".rdprog .rdbar"); const bb = await b.boundingBox(); await pg.mouse.move(bb.x + 2, bb.y + bb.height / 2); await pg.mouse.down(); await pg.mouse.move(bb.x + bb.width * 0.5, bb.y + bb.height / 2, { steps: 4 }); await pg.mouse.up(); await wait(200);
-    const pct = await pg.innerText("#rdPct"); ok(Math.abs(parseInt(pct) - 50) <= 3 && await pg.evaluate(() => document.getElementById("rdOver").classList.contains("rdui")), "dragging the progress bar jumps to that % (" + pct + ")"); }
-  ok(await pg.evaluate(() => document.querySelector("meta[name=viewport]").content.includes("maximum-scale=1")), "reader resets and locks pinch zoom while open");
-  await pg.click("#rdSetBtn2"); await wait(200);
-  ok(await pg.isVisible("#rdBright"), "bottom 設定 opens the settings with brightness");
-  await pg.evaluate(() => { const r = document.getElementById("rdBright"); r.value = 60; r.dispatchEvent(new Event("input")); }); await wait(100);
-  ok(await pg.evaluate(() => Math.abs(+getComputedStyle(document.getElementById("rdDim")).opacity - 0.4) < 0.01 && rdPref().bright === 60), "brightness dims the reader");
-  await pg.click("#rdSetBtn2"); await pg.click("#rdChPrev"); await wait(900);
-  ok((await pg.innerText("#rdTitle")).includes("第 25 集"), "上一集 in the bottom toolbar works");
-  await pg.evaluate(() => document.getElementById("rdChNext").click()); await wait(900);
-  await pg.click("#rdClose"); await wait(300);
-  ok(await pg.evaluate(() => !document.querySelector("meta[name=viewport]").content.includes("maximum-scale")), "pinch zoom comes back after closing the reader");
-  await pg.click("#rdContinue"); await wait(900);
-  await pg.evaluate(() => { const o = document.getElementById("rdOver"); o.scrollTop = (o.scrollHeight - o.clientHeight) * 0.4; }); await wait(300);
-  await pg.evaluate(() => closeEp()); await wait(300);
-  ok(await pg.isHidden("#rdOver") && /第 26 集（4\d%）/.test(await pg.innerText("#rdContinue")), "closing remembers the episode and how far you read");
-  await pg.click("#rdContinue"); await wait(900);
-  ok(await pg.evaluate(() => { const o = document.getElementById("rdOver"); const f = o.scrollTop / (o.scrollHeight - o.clientHeight); return f > 0.35 && f < 0.45; }), "reopening jumps back to the same spot");
-  await pg.evaluate(() => closeEp()); await wait(300);
-  await pg.click("#rdBack"); await wait(200);
+  // 以前只留「讀經」的人：讀經搬走後，其他功能要全部出現，不能只剩空白
+  { const keep = await pg.evaluate(async () => { const f = curPrefs && curPrefs.features ? { ...curPrefs.features } : null; await saveFeats({ rec: false, note: false, bd: false, diary: false, read: true }); view = "home"; render(); return f; }); await wait(300);
+    ok(await pg.isVisible("#tabRec") && await pg.isVisible("#tabNote") && await pg.isVisible("#tabCal") && await pg.isVisible("#tabDiary") && await pg.isVisible("#vHome"), "someone who only kept 讀經 now sees every other feature");
+    await pg.evaluate(async f => { await saveFeats(f || { rec: true, note: true, bd: true, diary: true, ai: true }); render(); }, keep); await wait(300); }
   // 日記
   await tab("#tabDiary"); await wait(400);
   ok(await pg.isVisible("#vDiary") && (await pg.innerText("#dyTitle")).includes("今天") && await pg.isDisabled("#dySave"), "日記 opens on today with a 儲存 button");

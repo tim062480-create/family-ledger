@@ -37,7 +37,7 @@ const ROLES = [
   { r: "海外家人(時差)", age: "25-60", zoom: 1, tech: "高", say: [["groceries 85", [85]], ["gas 40", [40]]], diary: "Weekend hike.", feat: "all", tz: "America/Los_Angeles" },
   { r: "打字常打錯的人", age: "20-70", zoom: 1, tech: "中", say: [["午餐120元元", [120]], ["１２０ 午餐", [120]], ["早餐 25 + 豆漿 20", [25, 20]], ["晚餐  ,  200", [200]]], diary: "今天天氣號好。", feat: "all" },
   { r: "退貨/還錢的人", age: "20-50", zoom: 1, tech: "中", say: [["退貨 -350", [350], "inc"], ["同學還我 200", [200], "inc"]], diary: "把衣服退掉了。", feat: "all" },
-  { r: "讀經的長輩", age: "60-85", zoom: 1.4, tech: "低", say: [["香油錢 500", [500]]], diary: "今天讀了無量壽經。", feat: "read" },
+  { r: "讀經的長輩", age: "60-85", zoom: 1.4, tech: "低", say: [["香油錢 500", [500]]], diary: "今天讀了無量壽經。", feat: "less" },
 ];
 // 第二輪新增的 20 種身分（後 50 位）
 const ROLES2 = [
@@ -59,7 +59,7 @@ const ROLES2 = [
   { r: "環島旅人（橫拿手機）", age: "20-35", zoom: 1, tech: "高", say: [["民宿 2200 早餐 80", [2200, 80]], ["火車 783", [783]]], diary: "今天騎到台東。", feat: "all", land: true },
   { r: "宜蘭農家二代", age: "25-45", zoom: 1, tech: "中", say: [["肥料 1,800 農藥 650", [1800, 650]], ["賣菜收入 4200", [4200], "inc"]], diary: "颱風前搶收。", feat: "all" },
   { r: "孕婦", age: "25-40", zoom: 1, tech: "中", say: [["產檢 300 葉酸 450", [300, 450]], ["孕婦裝 1,290", [1290]]], diary: "寶寶踢了一下。", feat: "all" },
-  { r: "極度放大字體的長輩（200%）", age: "70-90", zoom: 2, tech: "低", say: [["藥 120", [120]], ["菜 一百五", [150]]], diary: "今天天氣好。", feat: "read" },
+  { r: "極度放大字體的長輩（200%）", age: "70-90", zoom: 2, tech: "低", say: [["藥 120", [120]], ["菜 一百五", [150]]], diary: "今天天氣好。", feat: "less" },
   { r: "宗教團體義工", age: "40-70", zoom: 1.15, tech: "中", say: [["香油錢 五百", [500]], ["光明燈 600", [600]]], diary: "法會很圓滿。", feat: "all" },
 ];
 const NAMES = ["阿嬤", "小明", "Mei", "王大明", "陳美玲", "林志豪🙂", "Siti Nurhaliza", "張", "歐陽娜娜娜娜娜娜娜娜", "Tom", "黃爸爸", "李媽媽", "阿公", "小芸", "Ana Santos", "吳家豪", "😀", "鄭"];
@@ -116,7 +116,7 @@ async function runOne(b, P, mock) {
       for (let k = 0; k < 12 && await pg.isVisible("#wizard"); k++) {
         if (await pg.isVisible("#fsheet")) { await pg.click("#fsCancel"); await wait(150); continue; }
         const txt = await pg.innerText("#wzBody");
-        if (k === 0 && P.feat !== "all" && txt.includes("哪些功能")) { const keep = P.feat === "read" ? ["讀經"] : ["記帳", "日記"]; for (const name of ["記帳", "記事本", "生日", "日記", "讀經"].filter(x => !keep.includes(x))) { const o = pg.locator("#wzBody .opt.feat.on", { hasText: name }).first(); if (await o.count()) { await o.click(); await wait(150); } } }
+        if (k === 0 && P.feat !== "all" && txt.includes("哪些功能")) { const keep = ["記帳", "日記"]; for (const name of ["記帳", "記事本", "生日", "日記"].filter(x => !keep.includes(x))) { const o = pg.locator("#wzBody .opt.feat.on", { hasText: name }).first(); if (await o.count()) { await o.click(); await wait(150); } } }
         const inp = await pg.$("#wzBody input[type=number],#wzBody input:not([type])"); if (inp && await inp.isVisible() && !(await inp.inputValue())) await inp.fill(P.tech === "低" ? "5000" : "12000");
         if (txt.includes("提醒你記帳") && await pg.isVisible("#wizard button:has-text('先不用')")) { await pg.click("#wizard button:has-text('先不用')"); await wait(200); }
         const btn = (await pg.$("#wizard button:has-text('下一題')")) || (await pg.$("#wizard button:has-text('完成')"));
@@ -126,7 +126,7 @@ async function runOne(b, P, mock) {
       await wait(400); if (await pg.isVisible("#fsheet")) { await pg.click("#fsCancel"); await wait(150); }
     });
     if (P.net === "途中斷網") await ctx.setOffline(true);
-    if (P.feat !== "read") for (const [s, amts, kind] of P.say) await step("記帳：" + s, async () => {
+    for (const [s, amts, kind] of P.say) await step("記帳：" + s, async () => {
       await tab("#tabRec"); await pg.fill("#vtext", s); await pg.click("#parse"); await wait(250);
       const got = await pg.$$eval("#preview .pv", rs => rs.map(r => { const v = [...r.querySelectorAll("input")].map(i => i.value); return v; }));
       const nums = got.map(v => v.map(Number).find(x => !isNaN(x) && x !== 0 && !/^\d{4}-/.test(String(x))));
@@ -154,18 +154,8 @@ async function runOne(b, P, mock) {
       await pg.fill("#fs_name", "媽媽"); await pg.fill("#fs_sm", "3"); await pg.fill("#fs_sd", "15"); await pg.click("#fsSave"); await wait(400);
       if (!(await pg.innerText("body")).includes("媽媽")) throw new Error("存完沒看到");
     });
-    if (P.feat === "all" || P.feat === "read") await step("讀經：打開無量壽經第 1 集", async () => {
-      await tab("#tabRead"); await pg.waitForSelector("#rdMain .rdbook", { timeout: 8000 });
-      const first = await pg.getAttribute("#rdMain .rdbook", "data-id"); if (first !== "wls") issues.push({ k: "書架第一本不是無量壽經", where: "讀經", v: first });
-      await pg.click("#rdMain .rdbook[data-id='wls']"); await wait(400);
-      const ep = await pg.$("#rdMain .rdep, #rdMain button:has-text('第 1'), #rdMain [data-n='1']"); if (!ep) throw new Error("找不到集數按鈕"); await ep.click();
-      await pg.waitForFunction(() => { const t = document.getElementById("rdText"); return t && t.innerText.length > 200; }, null, { timeout: 9000 });
-      await pg.evaluate(() => { const o = document.getElementById("rdOver"); if (o) o.scrollTop = o.scrollHeight / 2; }); await wait(300);
-      issues.push(...await audit(pg, "讀經閱讀畫面"));
-      await pg.evaluate(() => document.getElementById("rdClose").click()); await wait(300); await pg.evaluate(() => { const b = document.getElementById("rdBack"); if (b) b.click(); }); await wait(200);
-    });
     await step("看設定", async () => { await tab("#tabSet"); if (!(await pg.isVisible("#setMenu"))) throw new Error("設定選單沒出現"); });
-    if (P.net === "途中斷網") { await ctx.setOffline(false); await wait(800); await step("恢復網路後回首頁", async () => { await tab(P.feat === "read" ? "#tabRead" : "#tabRec"); }); }
+    if (P.net === "途中斷網") { await ctx.setOffline(false); await wait(800); await step("恢復網路後回首頁", async () => { await tab("#tabRec"); }); }
     await pg.screenshot({ path: path.join(OUT, `p${String(P.id).padStart(3, "0")}.png`) }).catch(() => {});
   } catch (e) { issues.push({ k: "模擬中斷", where: "-", v: String(e.message).slice(0, 120) }); }
   errs.forEach(e => issues.push({ k: "程式錯誤（頁面報錯）", where: "-", v: e.slice(0, 160) }));
