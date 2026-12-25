@@ -139,7 +139,7 @@ P4 = "glyph/xuesou.webp"
 os.makedirs(os.path.join(OUT, "glyph"), exist_ok=True)
 _p = doc[3].get_pixmap(dpi=200, clip=fitz.Rect(doc[3].get_image_info()[0]["bbox"]))
 _im = Image.frombytes("RGB", (_p.width, _p.height), _p.samples); _im.save(os.path.join(OUT, P4), quality=88)
-secs.insert(0, {"t": "書前題辭", "vol": 0, "pg": 0, "sub": "原書目次前的兩頁", "cls": {"1": "rdnote"}, "img": [P4, _im.width, _im.height, "雪叟題字（原書圖片）"], "p": [
+secs.insert(0, {"t": "書前", "vol": 0, "pg": 0, "sub": "原書目次前的兩頁", "cls": {"1": "rdnote"}, "img": [P4, _im.width, _im.height, "雪叟題字（原書圖片）"], "p": [
   "一切佛經，及闡揚佛法諸書，無不令人趨吉避凶，改過遷善。明三世之因果，識本具之佛性。出生死之苦海，生極樂之蓮邦。讀者必須生感恩心，作難遭想。淨手潔案，主敬存誠。如面佛天，如臨師保。則無邊利益，自可親得。若肆無忌憚，任意褻瀆。及固執管見，妄生毀謗，則罪過彌天，苦報無盡。奉勸世人，當遠罪求益，離苦得樂也。",
   "—恭錄自《印光大師文鈔三編卷四：靈巖山寺念誦儀規題辭》"]})
 os.makedirs(OUT, exist_ok=True)
