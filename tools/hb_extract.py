@@ -132,11 +132,21 @@ flush_para()
 
 # 卷二開頭「卷二・前言」若是空的（標題緊接在卷名後），就拿掉
 secs = front_secs + [s for s in secs if s["p"]]
+# ---- 書前題辭：PDF 第 3 頁（電子版亂碼，照原書抄；核對程式 src/經文驗證/check_hb_front.py）和第 4 頁（題字，用原書圖片）----
+# 2026-12-26 補上，以前漏收。編號用 0，原本 1～134 段的編號不變，背誦進度才不會跑掉
+from PIL import Image
+P4 = "glyph/xuesou.webp"
+os.makedirs(os.path.join(OUT, "glyph"), exist_ok=True)
+_p = doc[3].get_pixmap(dpi=200, clip=fitz.Rect(doc[3].get_image_info()[0]["bbox"]))
+_im = Image.frombytes("RGB", (_p.width, _p.height), _p.samples); _im.save(os.path.join(OUT, P4), quality=88)
+secs.insert(0, {"t": "書前題辭", "vol": 0, "pg": 0, "sub": "原書目次前的兩頁", "cls": {"1": "rdnote"}, "img": [P4, _im.width, _im.height, "雪叟題字（原書圖片）"], "p": [
+  "一切佛經，及闡揚佛法諸書，無不令人趨吉避凶，改過遷善。明三世之因果，識本具之佛性。出生死之苦海，生極樂之蓮邦。讀者必須生感恩心，作難遭想。淨手潔案，主敬存誠。如面佛天，如臨師保。則無邊利益，自可親得。若肆無忌憚，任意褻瀆。及固執管見，妄生毀謗，則罪過彌天，苦報無盡。奉勸世人，當遠罪求益，離苦得樂也。",
+  "—恭錄自《印光大師文鈔三編卷四：靈巖山寺念誦儀規題辭》"]})
 os.makedirs(OUT, exist_ok=True)
 toc = []
-for n, s in enumerate(secs, 1):
+for n, s in enumerate(secs):
     with open(os.path.join(OUT, f"{n}.json"), "w", encoding="utf-8") as fp:
-        json.dump({"n": n, "t": s["t"], "vol": s["vol"], "pg": s["pg"], "p": s["p"]}, fp, ensure_ascii=False)
+        json.dump({"n": n, "t": s["t"], "vol": s["vol"], "pg": s["pg"], "p": s["p"], **{k: s[k] for k in ("sub", "cls", "img") if k in s}}, fp, ensure_ascii=False)
     toc.append([n, s["t"], sum(len(x) for x in s["p"]), s["vol"], s["pg"]])
 with open(os.path.join(OUT, "toc.json"), "w", encoding="utf-8") as fp:
     json.dump({"name": "太上感應篇彙編", "full": "太上感應篇註講證案彙編",
@@ -149,6 +159,6 @@ if os.path.exists(IDX):
     idx = json.load(open(IDX, encoding="utf-8"))
     for b in idx["books"]:
         if b["id"] == "hb":
-            b["eps"] = [[t[0], t[1], t[2]] for t in toc]; b["total"] = len(toc)
+            b["eps"] = [[t[0], t[1], t[2]] for t in toc]; b["total"] = len(toc) - 1      # 書前題辭是第 0 段，不算在 134 段裡
     with open(IDX, "w", encoding="utf-8") as fp:
         json.dump(idx, fp, ensure_ascii=False, separators=(",", ":"))
