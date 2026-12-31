@@ -77,5 +77,27 @@ service cloud.firestore {
       allow create: if signedIn() && request.resource.data.uid == request.auth.uid
         && request.resource.data.text is string && request.resource.data.text.size() <= 2000;
     }
+
+    // 短影音的愛心（讀經網站）：大家看得到總數；登入的人一支影片只算一個，總數一定要和自己的記錄同時加一或減一
+    match /duanLikes/{vid} {
+      function total() { return /databases/$(database)/documents/duanLikes/$(vid); }
+      function mine(uid) { return /databases/$(database)/documents/duanLikes/$(vid)/by/$(uid); }
+      function before() { return exists(total()) ? get(total()).data.n : 0; }
+      function okN() { return vid.matches('[a-z0-9-]{1,40}') && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n is int; }
+      function added() { return !exists(mine(request.auth.uid)) && existsAfter(mine(request.auth.uid)); }
+      function removed() { return exists(mine(request.auth.uid)) && !existsAfter(mine(request.auth.uid)); }
+      allow get: if true;
+      allow create: if signedIn() && okN() && request.resource.data.n == 1 && added();
+      allow update: if signedIn() && okN() && (
+        (request.resource.data.n == resource.data.n + 1 && added()) ||
+        (request.resource.data.n == resource.data.n - 1 && removed()));
+      // 誰按的只有本人看得到
+      match /by/{uid} {
+        allow get: if signedIn() && request.auth.uid == uid;
+        allow create: if signedIn() && request.auth.uid == uid && request.resource.data.keys().hasOnly(['ts']) && request.resource.data.ts is int && getAfter(total()).data.n == before() + 1;
+        allow delete: if signedIn() && request.auth.uid == uid && getAfter(total()).data.n == before() - 1;
+      }
+    }
+    // 短影音的愛心結束
   }
 }
